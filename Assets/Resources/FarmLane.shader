@@ -1,5 +1,9 @@
 Shader "Wheat Harvest/Farm Lane"
 {
+    Properties
+    {
+        _GroundDetail ("Grass, soil and gravel detail", 2D) = "gray" {}
+    }
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
@@ -18,6 +22,8 @@ Shader "Wheat Harvest/Farm Lane"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
+
+            sampler2D _GroundDetail;
 
             struct Output
             {
@@ -57,16 +63,20 @@ Shader "Wheat Harvest/Farm Lane"
             {
                 float2 p = i.world.xz;
                 float side = abs(i.track.x + (Soil(float2(i.track.y * .28, 4.9)) - .5) * .075);
-                float edge = Soil(p * 1.94);
-                float car = abs(side - lerp(.41,.37,i.track.w) + (edge - .5) * .043);
-                float rut = 1 - smoothstep(.09,.25,car);
-                float center = 1 - smoothstep(.095,.28,side);
+                float edge = Soil(p * 3.7);
+                float track = abs(side - lerp(.41,.37,i.track.w) + (edge - .5) * .054);
+                float trackAA = max(.011, fwidth(track) * .49);
+                float rut = 1 - smoothstep(.082-trackAA,.176+trackAA,track);
+                float shoulder = smoothstep(.089-trackAA,.129+trackAA,track)
+                    * (1 - smoothstep(.164-trackAA,.249+trackAA,track));
+                float center = 1 - smoothstep(.13,.31,side);
                 float age = Soil(p * .201 + 8.2);
-                float3 dust = lerp(float3(.638,.492,.337), float3(.781,.650,.474), rut * .70 + age * .28);
-                float grains = Soil(p * 6.6 + 12.3);
-                dust *= .87 + edge * .083 + age * .089 + grains * .060;
-                float alpha = (1 - smoothstep(.68,.97,side + (edge - .5) * .13))
-                    * (1 - center * (.45 + .40 * age)) * i.track.z;
+                float3 dust = lerp(float3(.598,.452,.314), float3(.803,.674,.492), rut * .74 + age * .18);
+                float gravel = tex2D(_GroundDetail,p * .262 + float2(age,edge) * .15).b - .5;
+                dust *= .968 + (edge - .5) * .083 + gravel * lerp(.82,.51,rut) - shoulder * .073;
+                float edgeAA = max(.020,fwidth(side) * .48);
+                float alpha = (1 - smoothstep(.70-edgeAA,.97+edgeAA,side + (edge - .5) * .171))
+                    * (1 - center * (.62 + .29 * age)) * i.track.z;
                 float light = .80 + .20 * smoothstep(.18,.84,dot(normalize(i.normal), normalize(float3(-.46,.72,-.52))));
                 fixed4 color = fixed4(dust * lerp(float3(.74,.82,.82),1.0,SHADOW_ATTENUATION(i)) * light, alpha);
                 UNITY_APPLY_FOG(i.fogCoord, color);

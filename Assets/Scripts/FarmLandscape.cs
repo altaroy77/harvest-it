@@ -59,13 +59,16 @@ namespace WheatHarvest
 
         internal static void BuildGround(Transform parent, CropCoverage coverage)
         {
+            Texture2D detail = Resources.Load<Texture2D>("FarmMaterials/GroundDetail");
             Material landscape = new Material(Resources.Load<Shader>("FarmGround"));
+            landscape.SetTexture("_GroundDetail", detail);
             coverage.Bind(landscape);
             for (int z = -9; z < 14; z++)
             for (int x = -12; x < 12; x++)
                 Tile(parent, landscape, x, z);
 
             Material road = new Material(Resources.Load<Shader>("FarmLane"));
+            road.SetTexture("_GroundDetail", detail);
             for (int i = 0; i < FarmPlan.Lanes.Length; i++)
                 Road(parent, road, FarmPlan.Lanes[i], i);
         }
@@ -199,6 +202,7 @@ namespace WheatHarvest
                 tint = Color.Lerp(grass, earth * soil, amount);
                 layers = new Vector2(amount, field.angle);
             }
+            tint.a = pad;
             return tint;
         }
 

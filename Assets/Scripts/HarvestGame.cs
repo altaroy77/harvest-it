@@ -114,7 +114,7 @@ namespace WheatHarvest
                 footstepsAgain=now+(running?.34f:.46f);
             }
 
-            handTool.Pose(now,delta,walking);
+            handTool.Pose(now,delta,walking,player.transform.InverseTransformDirection(player.velocity),player.isGrounded);
             if (Input.GetKeyDown(KeyCode.Alpha1))
                 SetTool(0);
             if (Input.GetKeyDown(KeyCode.Alpha2) && farm.Owns(Purchase.Scythe))

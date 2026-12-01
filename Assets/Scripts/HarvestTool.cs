@@ -5,6 +5,8 @@ namespace WheatHarvest
 {
     internal sealed class HarvestTool
     {
+        private readonly Camera camera;
+        private readonly Transform eye;
         private readonly Transform pivot;
         private readonly Transform boxAnchor;
         internal const int OverlayLayer = 30;
@@ -12,17 +14,18 @@ namespace WheatHarvest
         private readonly Transform[] held = new Transform[4];
         private float heldScale;
         private float timeLeft, swingDuration;
-        private int equipped;
+        private Vector2 toolSway;
+        private int equipped = FarmState.Stowed;
 
         internal HarvestTool(Camera worldCamera, FarmWorld world)
         {
             worldCamera.cullingMask &= ~(1 << OverlayLayer);
+            eye = worldCamera.transform;
             GameObject cameraObject = new GameObject("Tool camera");
-            cameraObject.transform.SetParent(worldCamera.transform, false);
-            Camera camera = cameraObject.AddComponent<Camera>();
+            cameraObject.transform.SetParent(eye, false);
+            camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.Depth;
             camera.depth = worldCamera.depth + 1;
-            camera.fieldOfView = 50;
             camera.nearClipPlane = .03f;
             camera.farClipPlane = 4;
             camera.cullingMask = 1 << OverlayLayer;
@@ -36,10 +39,10 @@ namespace WheatHarvest
             sickle = new GameObject("Sickle");
             sickle.transform.SetParent(pivot, false);
             world.Craft.Sickle(sickle.transform);
-            
 
             scythe = new GameObject("Scythe");
             scythe.transform.SetParent(pivot, false);
+            scythe.transform.localScale = Vector3.one * 1.30f;
             world.Craft.Scythe(scythe.transform);
             for (int i=0;i<held.Length;i++)
             {
@@ -64,19 +67,21 @@ namespace WheatHarvest
                 part.receiveShadows = false;
             }
             Equip(0);
-            Pose(0, 0, false);
         }
 
         internal void Equip(int tool)
         {
-            if (equipped != tool)
-                timeLeft = 0f;
+            if (equipped == tool)
+                return;
+            timeLeft = 0f;
             equipped = tool;
             sickle.SetActive(tool == 0);
             scythe.SetActive(tool == 1);
+            camera.fieldOfView = tool == 1 ? 70f : 50f;
+            PoseTool(0f);
         }
 
-        internal void ShowOverlay(bool visible) => pivot.parent.GetComponent<Camera>().enabled = visible;
+        internal void ShowOverlay(bool visible) => camera.enabled = visible;
         internal void HoldBox(FarmBox box) => box.Hold(boxAnchor);
 
         internal void Swing(float duration)
@@ -85,55 +90,90 @@ namespace WheatHarvest
             timeLeft = duration;
         }
 
-        internal void Pose(float seconds, float delta, bool walking)
+        internal void Pose(float seconds, float delta, bool walking, Vector3 localVelocity, bool grounded)
         {
             timeLeft = Mathf.Max(0f, timeLeft - delta);
             float phase = timeLeft > 0 ? 1f - timeLeft / swingDuration : 0f;
             float step = walking ? Mathf.Sin(seconds * 10f) * .009f : Mathf.Sin(seconds * 1.4f) * .003f;
             boxAnchor.localPosition = new Vector3(0,-.415f+step*.84f,1.14f);
-            if (equipped == 0)
-                SicklePose(phase, step);
-            else if (equipped == 1)
-                ScythePose(phase, step);
+            float air = grounded ? 0f : Mathf.Clamp(localVelocity.y / 5.45f, -1f, 1f);
+            float side = Mathf.Clamp(localVelocity.x, -5.35f, 5.35f);
+            Vector2 drift = new Vector2(step * 1.65f - side * .004f + air * .009f, step * .64f - air * .023f);
+            toolSway = Vector2.Lerp(toolSway, drift, 1f - Mathf.Exp(-14f * delta));
+            PoseTool(phase);
         }
 
-        private void SicklePose(float phase,float step)
+        private void PoseTool(float phase)
+        {
+            if (equipped == 0)
+                SicklePose(phase);
+            else if (equipped == 1)
+                ScythePose(phase);
+        }
+
+        private void SicklePose(float phase)
         {
             Vector3 rest = new Vector3(.365f,-.245f,.69f);
-            Vector3 ready = new Vector3(.64f,-.355f,.92f);
-            Vector3 release = new Vector3(-.065f,-.438f,.73f);
             Quaternion resting = Quaternion.Euler(62f,24f,-13f);
-            Quaternion reaching = Quaternion.Euler(76f,30f,-20f);
-            Quaternion cutting = Quaternion.Euler(78f,15f,-37f);
-            if (phase < .22f)
+            Vector3 ready = new Vector3(.408f,-.247f,.743f);
+            Quaternion reaching = Quaternion.Euler(65f,32f,-15f);
+            Vector3 release = new Vector3(.246f,-.291f,.721f);
+            Quaternion drawn = Quaternion.Euler(73f,13f,-26f);
+            Vector3 position;
+            Quaternion rotation;
+            if (phase < .20f)
             {
-                float t = Mathf.SmoothStep(0f,1f,phase/.22f);
-                pivot.localPosition = Vector3.Lerp(rest,ready,t) + Vector3.up*step;
-                pivot.localRotation = Quaternion.Slerp(resting,reaching,t);
+                float t = Mathf.SmoothStep(0f,1f,phase/.20f);
+                position = Vector3.Lerp(rest,ready,t);
+                rotation = Quaternion.Slerp(resting,reaching,t);
             }
-            else if (phase < .64f)
+            else if (phase < .58f)
             {
-                float t = Mathf.SmoothStep(0f,1f,(phase-.22f)/.42f);
-                Vector3 move = Vector3.Lerp(ready,release,t);
-                move.z += Mathf.Sin(t*Mathf.PI)*.17f;
-                move.y -= Mathf.Sin(t*Mathf.PI)*.074f;
-                pivot.localPosition = move;
-                pivot.localRotation = Quaternion.Slerp(reaching,cutting,t);
+                float t = Mathf.SmoothStep(0f,1f,(phase-.20f)/.38f);
+                position = Vector3.Lerp(ready,release,t) + Vector3.forward * (Mathf.Sin(t*Mathf.PI)*.039f);
+                rotation = Quaternion.Slerp(reaching,drawn,t);
             }
             else
             {
-                float t = Mathf.SmoothStep(0f,1f,(phase-.64f)/.36f);
-                pivot.localPosition = Vector3.Lerp(release,rest,t) + Vector3.up * (.085f*Mathf.Sin(t*Mathf.PI)+step);
-                pivot.localRotation = Quaternion.Slerp(cutting,resting,t);
+                float t = Mathf.SmoothStep(0f,1f,(phase-.58f)/.42f);
+                position = Vector3.Lerp(release,rest,t);
+                rotation = Quaternion.Slerp(drawn,resting,t);
             }
+            pivot.SetLocalPositionAndRotation(position + (Vector3)toolSway,
+                rotation * Quaternion.Euler(0f,0f,-toolSway.x*72f));
         }
 
-        private void ScythePose(float phase,float step)
+        private void ScythePose(float phase)
         {
-            float reach = Mathf.Sin(phase*Mathf.PI);
-            float sweep = Mathf.Sin(phase*Mathf.PI*2f)*reach;
-            pivot.localPosition=new Vector3(.67f-reach*.51f+sweep*.14f,-.59f+step-reach*.07f,1.15f+reach*.24f);
-            pivot.localRotation=Quaternion.Euler(11f+reach*45f,-8f-sweep*47f,-13f+reach*28f);
+            const float rest = 15f, ready = 38f, finish = -35f;
+            float angle, height, radius;
+            if (phase < .18f)
+            {
+                float t = Mathf.SmoothStep(0f,1f,phase/.18f);
+                angle = Mathf.Lerp(rest,ready,t);
+                height = Mathf.Lerp(-1.07f,-1.11f,t);
+                radius = Mathf.Lerp(1.93f,1.98f,t);
+            }
+            else if (phase < .68f)
+            {
+                float t = Mathf.SmoothStep(0f,1f,(phase-.18f)/.50f);
+                float reach = Mathf.Sin(t * Mathf.PI);
+                angle = Mathf.Lerp(ready,finish,t);
+                height = -1.11f - reach * .12f;
+                radius = 1.98f + reach * .14f;
+            }
+            else
+            {
+                float t = Mathf.SmoothStep(0f,1f,(phase-.68f)/.32f);
+                angle = Mathf.Lerp(finish,rest,t);
+                height = Mathf.Lerp(-1.11f,-1.07f,t);
+                radius = Mathf.Lerp(1.98f,1.93f,t);
+            }
+            Quaternion arc = Quaternion.AngleAxis(angle + toolSway.x * 64f, Vector3.up);
+            Quaternion bodyToView = Quaternion.Inverse(eye.localRotation);
+            Vector3 position = arc * new Vector3(.08f, height + toolSway.y * .57f, radius);
+            pivot.SetLocalPositionAndRotation(bodyToView * position,
+                bodyToView * arc * Quaternion.Euler(114f,0f,3.5f));
         }
 
         internal void ShowCargo(FarmState state,float seconds,float delta,bool walking)

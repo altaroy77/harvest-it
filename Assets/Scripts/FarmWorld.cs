@@ -71,6 +71,7 @@ namespace WheatHarvest
 
             Landscape();
             looseWheat = canopy.Bundle();
+            stockWheat = canopy.StoragePile();
             looseFinish = new Material(canopy.Finish(0,true));
             looseFinish.SetFloat("_Prop", 1f);
             Barn();
@@ -161,6 +162,7 @@ namespace WheatHarvest
             canopy.Dispose();
             coverage.Dispose();
             UnityEngine.Object.Destroy(looseWheat);
+            UnityEngine.Object.Destroy(stockWheat);
             UnityEngine.Object.Destroy(looseFinish);
         }
 

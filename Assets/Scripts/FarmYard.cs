@@ -6,7 +6,7 @@ namespace WheatHarvest
 {
     internal sealed partial class FarmWorld
     {
-        private Mesh looseWheat;
+        private Mesh looseWheat, stockWheat;
         private Material looseFinish;
         private readonly Dictionary<Font,Material> lettering = new Dictionary<Font,Material>();
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
@@ -187,9 +187,10 @@ namespace WheatHarvest
             Box(barn,"Wheat bin back rail",stall+new Vector3(0,.30f,-.755f),new Vector3(1.71f,.36f,.076f),posts);
             for (int i=0;i<storedWheat.Length;i++)
             {
-                Transform part = Bundle(barn,"Stored wheat");
-                part.localPosition = stall + new Vector3(-.55f + i%3*.55f, .22f + i/6 * .16f, -.47f + (i/3%2)*.75f);
-                part.localRotation = Quaternion.Euler(73f+(i%3)*8f,27f+i*47f,6f+i*13f);
+                Transform part = WheatPile(barn,"Stored wheat");
+                part.localPosition = stall + new Vector3((i%3-1)*.40f, .152f + i/6*.152f,
+                    i<12 ? -.33f+(i/3%2)*.66f : -.02f);
+                part.localRotation = Quaternion.Euler(0f,27f+i*47f,0f);
                 part.gameObject.SetActive(false);
                 storedWheat[i]=part;
             }
@@ -276,7 +277,8 @@ namespace WheatHarvest
                     if (i<visible)
                     {
                         float n=Mathf.Clamp01(fullness-i);
-                        storedWheat[i].localScale=Vector3.one*(layers*Mathf.Lerp(.43f,1.26f,Mathf.Sqrt(n)));
+                        storedWheat[i].localScale=new Vector3(.76f,1f,.81f)
+                            *(layers*Mathf.Lerp(.43f,1.26f,Mathf.Sqrt(n)));
                     }
                 }
             }
@@ -307,10 +309,14 @@ namespace WheatHarvest
             RefreshFarmHub(state,lower,upper,shipments);
         }
 
-        internal Transform Bundle(Transform parent,string name)
+        internal Transform Bundle(Transform parent,string name) => WheatProp(parent,name,looseWheat);
+
+        internal Transform WheatPile(Transform parent,string name) => WheatProp(parent,name,stockWheat);
+
+        private Transform WheatProp(Transform parent,string name,Mesh mesh)
         {
             Transform item=Group(parent,name,Vector3.zero);
-            item.gameObject.AddComponent<MeshFilter>().sharedMesh=looseWheat;
+            item.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=item.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=looseFinish;
             return item;

@@ -276,7 +276,7 @@ namespace WheatHarvest
                         commands.DrawMeshInstanced(canopy.Stand(detail, variety), 0, material, 0, chunk.stands[variety], count);
                     count = chunk.flattenedCount[variety];
                     if (count > 0)
-                        commands.DrawMeshInstanced(canopy.Fallen(variety), 0, material, 0, chunk.flattened[variety], count);
+                        commands.DrawMeshInstanced(canopy.Fallen(detail, variety), 0, material, 0, chunk.flattened[variety], count);
                 }
             }
         }

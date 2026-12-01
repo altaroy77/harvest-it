@@ -6,10 +6,12 @@ namespace WheatHarvest
     {
         private const int SliceWidth = 96;
         private const int Height = 256;
-        private const int Width = SliceWidth * 2;
+        // A transparent strip keeps opaque straw out of the ear silhouettes in their smaller mips.
+        internal const int StrawSlice = 3;
+        private const int Width = SliceWidth * (StrawSlice + 1);
         private static readonly Color Straw = FarmWorld.Hex(0xd9ac62);
-        private static readonly Color Honey = FarmWorld.Hex(0xe9c77e);
-        private static readonly Color Shade = FarmWorld.Hex(0xb4874b);
+        private static readonly Color Honey = FarmWorld.Hex(0xf1cf88);
+        private static readonly Color Shade = FarmWorld.Hex(0x9f713e);
 
         internal static Texture2D Create()
         {
@@ -18,9 +20,10 @@ namespace WheatHarvest
                 pixels[i] = new Color(Straw.r, Straw.g, Straw.b, 0f);
             for (int variety = 0; variety < 2; variety++)
                 PaintEar(pixels, variety);
+            PaintPackedStraw(pixels);
             Texture2D atlas = new Texture2D(Width, Height, TextureFormat.RGBA32, true)
             {
-                name = "Winter wheat ears",
+                name = "Winter wheat ears and packed straw",
                 filterMode = FilterMode.Trilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 anisoLevel = 4
@@ -57,10 +60,12 @@ namespace WheatHarvest
                 float fullness = Mathf.Sin((t * .76f + .1f) * Mathf.PI);
                 float x = center + side * (8.2f + fullness * 4.0f);
                 float length = .85f + WheatField.Noise(key, 177) * .23f;
-                Vector2 tip = Center(x + side * (14f + (1f - t) * 14f), y + (69f + t * 20f) * length);
-                Color beard = Color.Lerp(Straw, FarmWorld.Hex(0xe8c584), .45f + t * .37f);
+                float spread = (16f + (1f - t) * 12f) * (.86f + WheatField.Noise(key, 178) * .28f);
+                Vector2 tip = Center(Mathf.Clamp(x + side * spread, 5f, 90f),
+                    Mathf.Min(250f, y + (77f + t * 20f) * length));
+                Color beard = Color.Lerp(Straw, FarmWorld.Hex(0xf0d49c), .50f + t * .38f);
                 Stroke(pixels, Center(x + side * 4f, y + 13.5f), tip,
-                    variety == 0 ? 1.09f : .91f, .29f, beard);
+                    variety == 0 ? 1.36f : 1.13f, .47f, beard);
             }
 
             for (int i = 0; i < 8; i++)
@@ -70,15 +75,38 @@ namespace WheatHarvest
                 float t = i / 7f;
                 float y = 26f + i * 15.8f + (side == 1 ? 4.1f : 0f);
                 float fullness = Mathf.Sin((t * .74f + .105f) * Mathf.PI);
-                float radius = 6.4f + fullness * 4.9f;
+                float radius = 6.8f + fullness * 5.1f;
                 float length = 11.6f + fullness * 7.3f;
-                float x = 46f + t * 5.1f + side * (6.2f + fullness * 4.9f);
+                float x = 46f + t * 5.1f + side * (5.6f + fullness * 4.5f);
                 float angle = side * Mathf.Lerp(.57f, .25f, t);
                 Color glume = Color.Lerp(Straw, Honey, .14f + WheatField.Noise(key, 179) * .75f);
                 Husk(pixels, Center(x, y), radius, length, angle, glume, side);
                 Vector2 vein = Center(x + side * radius * .21f, y - length * .53f);
                 Vector2 point = Center(x + side * length * .48f, y + length * .87f);
                 Stroke(pixels, vein, point, .69f, .29f, Color.Lerp(glume, Honey, .63f));
+            }
+        }
+
+        private static void PaintPackedStraw(Color[] pixels)
+        {
+            const int left = StrawSlice * SliceWidth;
+            Color shade = FarmWorld.Hex(0x9c7139), dry = FarmWorld.Hex(0xd0a361);
+            for (int y = 0; y < Height; y++)
+            for (int x = 0; x < SliceWidth; x++)
+            {
+                float band = Mathf.PerlinNoise(x * .26f + y * .025f + 19.1f, y * .04f + 4.37f);
+                float fibres = WheatField.Noise(y * SliceWidth + x, 237);
+                pixels[y * Width + left + x] = Color.Lerp(shade, dry, .20f + band * .63f + fibres * .17f);
+            }
+            for (int i = 0; i < 670; i++)
+            {
+                Vector2 start = new Vector2(left + 3f + WheatField.Noise(i, 238) * (SliceWidth - 6f),
+                    WheatField.Noise(i, 239) * Height);
+                float length = 6f + WheatField.Noise(i, 248) * 58f;
+                Vector2 finish = start + new Vector2((WheatField.Noise(i, 249) - .46f) * length * .35f, length);
+                finish.x = Mathf.Clamp(finish.x, left + 3f, Width - 3f);
+                Color fibre = Color.Lerp(shade * .87f, FarmWorld.Hex(0xe4c084), WheatField.Noise(i, 250));
+                Stroke(pixels, start, finish, .56f + WheatField.Noise(i, 251) * .63f, .27f, fibre);
             }
         }
 
@@ -99,11 +127,11 @@ namespace WheatHarvest
                 if (radius > 1.11f)
                     continue;
                 float relief = Mathf.Sqrt(Mathf.Max(0f, 1f - radius));
-                float gleam = Mathf.Clamp01(relief * .82f + across * -.24f + up * .09f);
+                float gleam = Mathf.Clamp01(relief * .91f - across * .28f + up * .15f);
                 float seam = Mathf.Abs(across - side * .11f);
                 float crease = 1f - Mathf.SmoothStep(0f, .10f, seam);
-                Color shaded = Color.Lerp(Shade, color, .50f + gleam * .50f);
-                shaded *= 1f - crease * .068f * (1f - Mathf.Abs(up));
+                Color shaded = Color.Lerp(Shade,color,.25f + gleam*.75f);
+                shaded *= 1f - crease * .11f * (1f - Mathf.Abs(up));
                 Mix(pixels, x, y, shaded, Mathf.Clamp01((1.09f - radius) * 7f));
             }
         }

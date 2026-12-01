@@ -82,10 +82,10 @@ Shader "Wheat Harvest/Wheat Canopy"
             fixed4 frag(Interpolator i) : SV_Target
             {
                 fixed4 sampled = lerp(fixed4(1, 1, 1, 1), tex2D(_Ears, i.sample.xy), i.sample.z);
-                float threshold = lerp(.165, .095, i.sample.w);
+                float threshold = lerp(.165, .081, i.sample.w);
                 clip(sampled.a - threshold);
                 clip(i.fade - .014);
-                float coverage = saturate((sampled.a - threshold * .59) * lerp(1.55, 2.8, i.sample.w)) * i.fade;
+                float coverage = saturate((sampled.a - threshold * .59) * lerp(1.55, 3.1, i.sample.w)) * i.fade;
                 fixed4 color = fixed4(sampled.rgb * i.tint, coverage);
                 UNITY_APPLY_FOG(i.fogCoord, color);
                 return color;

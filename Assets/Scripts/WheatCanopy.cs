@@ -7,7 +7,7 @@ namespace WheatHarvest
     {
         internal const int Varieties = 3;
         private readonly Mesh[,] stand = new Mesh[3, Varieties];
-        private readonly Mesh[] fallen = new Mesh[Varieties];
+        private readonly Mesh[,] fallen = new Mesh[2, Varieties];
         private readonly Material[] finishes = new Material[3];
         private readonly Texture2D ears;
 
@@ -21,33 +21,41 @@ namespace WheatHarvest
             for (int detail = 0; detail < stand.GetLength(0); detail++)
             for (int variant = 0; variant < Varieties; variant++)
                 stand[detail, variant] = MakeStand(detail, variant);
+            for (int detail = 0; detail < fallen.GetLength(0); detail++)
             for (int variant = 0; variant < Varieties; variant++)
-                fallen[variant] = MakeFallen(variant);
+                fallen[detail, variant] = MakePile(variant, new Vector3(.35f,.131f,.36f), detail != 0);
         }
 
         internal Material Finish(int field, bool open) => finishes[open ? field : 2];
         internal Mesh Stand(int detail, int variety) => stand[detail, variety];
-        internal Mesh Fallen(int variety) => fallen[variety];
+        internal Mesh Fallen(int detail, int variety) => fallen[detail == 0 ? 0 : 1, variety];
+        internal Mesh StoragePile() => MakePile(7, new Vector3(.326f,.233f,.351f), true);
 
         internal Mesh Bundle()
         {
             Draft mesh = new Draft();
             Color straw = FarmWorld.Hex(0xc8a564);
-            for (int i = 0; i < 53; i++)
+            const int stalks = 82;
+            for (int i = 0; i < stalks; i++)
             {
                 float angle = i * 2.399963f;
                 Vector3 side = new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
                 Vector3 across = Vector3.Cross(Vector3.up,side);
-                float spread = Mathf.Sqrt((i + .5f) / 53f);
-                Vector3 root = side * spread * .079f + Vector3.down * (.37f + WheatField.Noise(i,230)*.072f);
-                Vector3 head = side * spread * (.12f + WheatField.Noise(i,232)*.105f)
-                    + Vector3.up * (.15f + WheatField.Noise(i,233)*.21f);
+                float spread = Mathf.Sqrt((i + .5f) / stalks);
+                Vector3 root = side * spread * .083f + Vector3.down * (.36f + WheatField.Noise(i,230)*.078f);
+                Vector3 gathered = side * spread * .051f + Vector3.down * .127f;
+                Vector3 head = side * spread * (.16f + WheatField.Noise(i,232)*.105f)
+                    + Vector3.up * (.093f + WheatField.Noise(i,233)*.272f - spread*.035f);
                 Color tint = Color.Lerp(straw,FarmWorld.Hex(0xb5904d),WheatField.Noise(i,234)*.7f);
-                mesh.Stem(root,head,across,.0027f,tint,0f,0f);
-                mesh.Stem(root,head,side,.0024f,tint*.91f,0f,0f);
-                Vector3 axis = Vector3.up * (.115f + WheatField.Noise(i,235)*.075f) + side*.036f;
-                mesh.Ear(head,axis,across*.065f,Color.white*.92f,i & 1,0f);
-                mesh.Ear(head,axis,side*.055f,Color.white*.88f,i & 1,0f);
+                mesh.Stem(root,gathered,across,.0029f,tint,0f,0f);
+                mesh.Stem(gathered,head,across,.00265f,tint,0f,0f);
+                mesh.Stem(gathered,head,side,.0024f,tint*.91f,0f,0f);
+                if (i % 3 != 0)
+                    mesh.Leaf(Vector3.Lerp(gathered,head,.34f),side,across,.39f,tint,i+311,2,.56f,0f);
+                Vector3 axis = Vector3.up * (.127f + WheatField.Noise(i,235)*.081f)
+                    + side*(.025f + spread*.08f);
+                mesh.EarPair(head,axis,across,side,.083f,i & 1,0f,
+                    Mathf.Lerp(.83f,1f,WheatField.Noise(i,236)));
             }
             return mesh.Build("A bundle of ripe wheat");
         }
@@ -64,10 +72,18 @@ namespace WheatHarvest
                 (new Vector3(-.013f,.651f, .018f), .68f, -53f, .188f, 61)
             };
             Mesh[] loads = new Mesh[layers.Length];
+            Vector3[] mounds =
+            {
+                new Vector3(.096f,.078f,.199f), new Vector3(.105f,.105f,.221f),
+                new Vector3(.118f,.093f,.214f), new Vector3(.137f,.106f,.233f),
+                new Vector3(.162f,.121f,.261f), new Vector3(.174f,.109f,.257f)
+            };
             Draft mesh = new Draft();
             for (int i = 0; i < layers.Length; i++)
             {
                 var layer = layers[i];
+                Vector3 bottom = layer.Center - Vector3.up * (i < 2 ? .043f : .063f);
+                mesh.PackedMat(bottom,mounds[i],layer.Heading,i*173,14);
                 LayBarrowWheat(mesh, layer.Center, layer.Length, layer.Heading, layer.Spread, layer.Stalks, i * 173);
                 loads[i] = mesh.Build($"Barrow wheat - {i + 1} piles");
             }
@@ -105,8 +121,7 @@ namespace WheatHarvest
                     Vector3 blade = lean * (stalk * .34f) + across * ((i & 1) == 0 ? -.040f : .042f);
                     mesh.Stem(joint,joint+blade+Vector3.up*.025f,across,.0065f,tone*1.10f,0f,0f);
                 }
-                mesh.Ear(neck,ear,across*.054f,Color.white*grain,key & 1,0f);
-                mesh.Ear(neck,ear,Vector3.up*.039f,Color.white*(grain*.92f),key & 1,0f);
+                mesh.EarPair(neck,ear,across,Vector3.up,.061f,key & 1,0f,grain);
             }
         }
 
@@ -133,7 +148,7 @@ namespace WheatHarvest
         {
             Draft mesh = new Draft();
             int columns = detail == 0 ? 3 : detail == 1 ? 5 : 6;
-            int rows = detail == 0 ? 3 : 5;
+            int rows = detail == 0 ? 3 : detail == 1 ? 5 : 6;
             for (int z = 0; z < rows; z++)
             for (int x = 0; x < columns; x++)
             {
@@ -143,10 +158,10 @@ namespace WheatHarvest
                 float angle = WheatField.Noise(key, 185) * Mathf.PI * 2f;
                 Vector3 lean = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 Vector3 across = Vector3.Cross(Vector3.up, lean);
-                float length = .69f + WheatField.Noise(key, 186) * .44f;
+                float length = .65f + WheatField.Noise(key, 186) * .48f;
                 float stem = .0038f + WheatField.Noise(key, 187) * .0017f;
                 Vector3 a = new Vector3(u * .53f, -.059f, v * .53f);
-                Vector3 b = new Vector3(u * .53f, length, v * .53f) + lean * (.024f + WheatField.Noise(key, 188) * .094f);
+                Vector3 b = new Vector3(u * .53f, length, v * .53f) + lean * (.041f + WheatField.Noise(key, 188) * .129f);
                 Vector3 mid = Vector3.Lerp(a, b, .59f) - lean * .015f;
                 Color straw = Color.Lerp(FarmWorld.Hex(0xc0914a), FarmWorld.Hex(0xd4b36b), WheatField.Noise(key, 189));
 
@@ -164,51 +179,59 @@ namespace WheatHarvest
                     float leafHeight = .41f + WheatField.Noise(key, 194) * .26f;
                     mesh.Leaf(Vector3.Lerp(a, b, leafHeight), lean, across, length, straw, key, detail);
                 }
+                if (detail == 2 && key % 3 != 1)
+                    mesh.Leaf(Vector3.Lerp(a, b, .20f + WheatField.Noise(key,193)*.12f),
+                        -lean, across, length*.73f, straw*.88f, key+177, 1, .77f);
 
                 int atlas = (key + variant) % 2;
-                float earLength = .167f + WheatField.Noise(key, 190) * .055f;
-                float width = .070f + WheatField.Noise(key, 191) * .018f;
+                float earLength = .183f + WheatField.Noise(key, 190) * .061f;
+                float width = .079f + WheatField.Noise(key, 191) * .021f;
                 float amber = .91f + WheatField.Noise(key, 192) * .12f;
-                Color grain = new Color(amber, amber, amber, 1f);
                 Vector3 axis = Vector3.up * earLength + lean * (.022f + WheatField.Noise(key, 193) * .051f);
-                if (detail == 0)
-                {
-                    Color distant = FarmWorld.Hex(0xd6ac60) * amber;
-                    mesh.DistantEar(b, axis * .67f, across * width * .40f, distant);
-                    mesh.DistantEar(b, axis * .67f, lean * width * .34f, distant * .94f);
-                }
-                else
-                {
-                    mesh.Ear(b, axis, across * width, grain, atlas);
-                    mesh.Ear(b + lean * .0008f, axis, lean * width * .88f, grain * .94f, atlas);
-                }
+                mesh.EarPair(b,axis,across,lean,width*(detail==0?1.12f:1f),atlas,1f,amber);
             }
             return mesh.Build("Wheat cluster " + detail + " / " + variant);
         }
 
-        private static Mesh MakeFallen(int variety)
+        private static Mesh MakePile(int variety, Vector3 size, bool detailed)
         {
             Draft mesh = new Draft();
-            Color straw = FarmWorld.Hex(0xd0ad63);
-            for (int i = 0; i < 30; i++)
+            int seed = variety * 311;
+            float direction = .76f + variety * 1.16f;
+            mesh.PackedMat(Vector3.zero,size,direction*Mathf.Rad2Deg,seed,detailed?14:8);
+            Color straw = FarmWorld.Hex(0xd4ad67);
+            int stalks = detailed ? 41 : 13;
+            for (int i = 0; i < stalks; i++)
             {
-                int key = variety * 311 + i;
-                float angle = .62f + variety * 1.31f + (WheatField.Noise(key, 201) - .5f) * .94f;
-                Vector3 lean = new Vector3(Mathf.Cos(angle), .024f, Mathf.Sin(angle));
+                int key = seed + i;
+                float angle = direction + (WheatField.Noise(key,201) - .5f) * 1.57f + (i % 4 == 2 ? Mathf.PI : 0f);
+                Vector3 lean = new Vector3(Mathf.Sin(angle),0f,Mathf.Cos(angle));
                 Vector3 across = Vector3.Cross(Vector3.up, lean);
-                Vector3 center = new Vector3((WheatField.Noise(key, 202) - .5f) * .41f,
-                    .073f + WheatField.Noise(key, 203) * .137f, (WheatField.Noise(key, 204) - .5f) * .44f);
-                float length = .32f + WheatField.Noise(key, 205) * .26f;
-                Vector3 end = center + lean * length;
-                Color tone = straw * (.86f + WheatField.Noise(key, 206) * .18f);
-                mesh.Stem(center - lean * length, end, across, .0065f, tone, 0f, 0f);
-                mesh.Ear(end, lean * .235f, across * .083f, Color.white, key & 1, 0f);
+                float radius = Mathf.Sqrt((i + .5f) / stalks);
+                float spread = i * 2.399963f + direction;
+                Vector3 center = new Vector3(Mathf.Cos(spread)*radius*size.x*.82f,
+                    size.y*(.38f + (1f-radius*radius)*.57f), Mathf.Sin(spread)*radius*size.z*.82f);
+                float length = size.z * (.65f + WheatField.Noise(key,205)*.69f) * (1f-radius*.24f);
+                Vector3 root = center - lean*(length*.53f) - Vector3.up*.016f;
+                Vector3 neck = center + lean*(length*.35f) + Vector3.up*(.019f + WheatField.Noise(key,206)*.042f);
+                Vector3 ear = lean*(length*.31f) + Vector3.up*(.013f + WheatField.Noise(key,207)*.017f);
+                Color tone = straw * (.70f + WheatField.Noise(key,208)*.34f);
+                mesh.Stem(root,neck,across,.0042f,tone,0f,0f);
+                if (detailed && i % 2 == 0)
+                    mesh.EarPair(neck,ear,across,Vector3.up,.061f,key & 1,0f,.97f);
+                else
+                    mesh.Ear(neck,ear,across*.067f,Color.white*.92f,key & 1,0f);
             }
-            return mesh.Build("Fallen wheat " + variety);
+            return mesh.Build($"Pressed wheat pile {variety} / {detailed}");
         }
 
         private sealed class Draft
         {
+            private static readonly Vector2[] StrawProfile =
+            {
+                new Vector2(.76f,0f), new Vector2(.99f,.19f), new Vector2(.91f,.52f),
+                new Vector2(.67f,.83f), new Vector2(.35f,.97f)
+            };
             private readonly List<Vector3> vertices = new List<Vector3>();
             private readonly List<Color32> colors = new List<Color32>();
             private readonly List<Vector2> uv = new List<Vector2>();
@@ -244,23 +267,24 @@ namespace WheatHarvest
                 FinishQuad(index);
             }
 
-            internal void Leaf(Vector3 origin, Vector3 lean, Vector3 across, float height, Color straw, int key, int detail)
+            internal void Leaf(Vector3 origin, Vector3 lean, Vector3 across, float height, Color straw,
+                int key, int detail, float reach = 1f, float wind = 1f)
             {
                 float sign = (key & 2) == 0 ? 1f : -1f;
-                Vector3 line = lean * sign * (.13f + WheatField.Noise(key, 195) * .17f);
-                float curl = .071f + height * .062f;
-                Vector3 width = across * (.0077f + WheatField.Noise(key, 196) * .006f);
+                Vector3 line = lean * sign * (.14f + WheatField.Noise(key, 195) * .18f) * reach;
+                float curl = (.076f + height * .071f) * reach;
+                Vector3 width = across * (.0079f + WheatField.Noise(key, 196) * .0064f);
                 Color leaf = Color.Lerp(straw, FarmWorld.Hex(0x989357), .17f + WheatField.Noise(key, 197) * .45f);
-                int segments = detail == 2 ? 4 : 2;
+                int segments = detail == 2 ? 3 : 2;
                 Vector3 Point(float t) =>
-                    origin + line * t + Vector3.up * (t * curl + Mathf.Sin(t * Mathf.PI) * curl * .49f);
+                    origin + line * t + Vector3.up * ((t*.66f + Mathf.Sin(t * Mathf.PI)*.67f) * curl);
                 float Taper(float t) => (.24f + .76f * Mathf.Sin(Mathf.PI * t)) * (1f - t * .98f);
                 for (int i = 0; i < segments; i++)
                 {
                     float a = i / (float)segments, b = (i + 1f) / segments;
                     Vector3 lower = Point(a), upper = Point(b);
                     Vector3 lowerWidth = width * Taper(a), upperWidth = width * Taper(b);
-                    float windA = Mathf.Lerp(.43f, .67f, a), windB = Mathf.Lerp(.43f, .67f, b);
+                    float windA = Mathf.Lerp(.43f, .67f, a)*wind, windB = Mathf.Lerp(.43f, .67f, b)*wind;
                     int index = vertices.Count;
                     Add(lower - lowerWidth, leaf * .82f, windA, 0f);
                     Add(lower + lowerWidth, leaf * 1.05f, windA, 0f);
@@ -281,28 +305,50 @@ namespace WheatHarvest
                 FinishQuad(first);
             }
 
-            internal void DistantEar(Vector3 start, Vector3 axis, Vector3 width, Color tone)
+            internal void EarPair(Vector3 root, Vector3 axis, Vector3 first, Vector3 second, float width,
+                int atlas, float wind, float tint)
             {
+                Ear(root,axis,first*width,Color.white*tint,atlas,wind);
+                Ear(root+first*.0008f,axis,second*(width*.85f),Color.white*(tint*.92f),atlas,wind);
+            }
+
+            internal void PackedMat(Vector3 bottom, Vector3 size, float yaw, int seed, int sides)
+            {
+                Quaternion rotation = Quaternion.Euler(0f,yaw,0f);
                 int first = vertices.Count;
-                Vector3 middle = start + axis * .60f;
-                Vector3 shoulder = start + axis * .21f;
-                Add(start - width * .24f, tone * .89f, .83f, 0f);
-                Add(start + width * .24f, tone * .95f, .83f, 0f);
-                Add(shoulder + width * .61f, tone, .87f, 0f);
-                Add(shoulder - width * .61f, tone * 1.05f, .87f, 0f);
-                Add(middle + width * .54f, tone, .94f, 0f);
-                Add(middle - width * .54f, tone * 1.05f, .94f, 0f);
-                Add(start + axis, tone * 1.08f, 1f, 0f);
-                FinishQuad(first);
-                triangles.Add(first + 3);
-                triangles.Add(first + 2);
-                triangles.Add(first + 4);
-                triangles.Add(first + 3);
-                triangles.Add(first + 4);
-                triangles.Add(first + 5);
-                triangles.Add(first + 5);
-                triangles.Add(first + 4);
-                triangles.Add(first + 6);
+                for (int level = 0; level < StrawProfile.Length; level++)
+                for (int side = 0; side < sides; side++)
+                {
+                    Vector2 band = StrawProfile[level];
+                    float angle = side*Mathf.PI*2f/sides;
+                    float edge = .91f + WheatField.Noise(side+seed,227)*.13f;
+                    float x = Mathf.Cos(angle)*band.x*edge, z = Mathf.Sin(angle)*band.x*edge;
+                    float rise = band.y*(.92f + WheatField.Noise(side+seed,228)*.14f);
+                    float light = .63f + band.y*.32f + WheatField.Noise(side+level*37+seed,229)*.105f;
+                    Vector2 uv = WheatGrainAtlas.UV(WheatGrainAtlas.StrawSlice,.5f+x*.47f,.5f+z*.43f+rise*.07f);
+                    Add(bottom+rotation*new Vector3(x*size.x,rise*size.y,z*size.z),Color.white*light,0f,1f,uv);
+                    if (level == 0)
+                        continue;
+                    int next = (side+1)%sides;
+                    int lower = first + (level-1)*sides;
+                    int upper = lower+sides;
+                    triangles.Add(lower+side);
+                    triangles.Add(lower+next);
+                    triangles.Add(upper+next);
+                    triangles.Add(lower+side);
+                    triangles.Add(upper+next);
+                    triangles.Add(upper+side);
+                }
+                int peak = vertices.Count;
+                Add(bottom+Vector3.up*size.y,Color.white*.99f,0f,1f,
+                    WheatGrainAtlas.UV(WheatGrainAtlas.StrawSlice,.5f,.565f));
+                int top = peak-sides;
+                for (int side = 0; side < sides; side++)
+                {
+                    triangles.Add(top+side);
+                    triangles.Add(top+(side+1)%sides);
+                    triangles.Add(peak);
+                }
             }
 
             internal Mesh Build(string name)

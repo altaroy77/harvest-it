@@ -99,7 +99,7 @@ namespace WheatHarvest
 
         internal void Step(Vector3 position, bool running)
         {
-            bool road = FarmLandscape.NearRoad(new Vector2(position.x, position.z));
+            bool road = FarmPlan.OnBarnRamp(position) || FarmLandscape.NearRoad(new Vector2(position.x, position.z));
             AudioClip[] surface = OnBarnBoards(position) ? wood : road ? lane : grass;
             Play(feet, Choose(surface, ref lastStep), running ? .81f : .63f, .039f);
         }
@@ -120,7 +120,10 @@ namespace WheatHarvest
 
         private static bool OnBarnBoards(Vector3 position)
         {
-            return FarmPlan.InWorkshop(position) || FarmPlan.InBarn(position) || FarmPlan.OnBarnRamp(position);
+            Vector3 local = position-FarmPlan.Barn;
+            bool sill = local.z > FarmPlan.BarnFront && local.z < FarmPlan.BarnSillEnd &&
+                Mathf.Abs(local.x-FarmPlan.BarnMid) < FarmPlan.BarnGateHalf;
+            return FarmPlan.InWorkshop(position) || FarmPlan.InBarn(position) || sill;
         }
 
         private static AudioSource Source(Transform parent, float spatial, float volume, AudioClip loop = null)

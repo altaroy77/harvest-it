@@ -159,17 +159,9 @@ namespace WheatHarvest
             WorldText(note,"Pencil on the paper",new Vector3(0,.077f,.004f),
                 "Перерыв засчитан.\nДэвид",.258f,.15f,true);
             DressDavidCorner(loft,seat);
+            DressBarnLoftStorage(loft);
 
-            Transform fork = Group(loft,"Hayfork resting against the wall",new Vector3(-5.32f,.04f,-8.64f));
-            fork.localRotation = Quaternion.Euler(-8f,10f,-12f);
-            Beam(fork,"Smooth fork handle",Vector3.up*.39f,Vector3.up*1.67f,.047f,Hex(0xa98258));
-            Beam(fork,"Iron socket joining head and handle",Vector3.up*.321f,Vector3.up*.453f,.058f,BarnIron);
-            Beam(fork,"Steel fork shoulder",new Vector3(-.19f,.32f,0),new Vector3(.19f,.32f,0),.033f,BarnIron);
-            for (int i=0;i<4;i++)
-            {
-                float x=(i-1.5f)*.113f;
-                Beam(fork,"Forged fork tine",new Vector3(x,.31f,0),new Vector3(x*1.13f,.043f,.074f),.022f,BarnIron);
-            }
+            BuildBarnHayfork(loft,new Vector3(-4.81f,.014f,-8.62f));
         }
 
         private static Mesh LoftBaleMesh()

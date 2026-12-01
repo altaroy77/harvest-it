@@ -68,7 +68,7 @@ namespace WheatHarvest
             return point;
         }
 
-        internal static void BuildGround(Transform parent, CropCoverage coverage)
+        internal static Material BuildGround(Transform parent, CropCoverage coverage)
         {
             Texture2D detail = Resources.Load<Texture2D>("FarmMaterials/GroundDetail");
             Material landscape = new Material(Resources.Load<Shader>("FarmGround"));
@@ -82,7 +82,23 @@ namespace WheatHarvest
             road.SetTexture("_GroundDetail", detail);
             for (int i = 0; i < FarmPlan.Lanes.Length; i++)
                 Road(parent, road, FarmPlan.Lanes[i], i);
+            return landscape;
         }
+
+        internal static float BarnYardSurfaceHeight(float x,float z)
+        {
+            // The barn is inside the two-metre terrain grid. Match its triangle split at the apron.
+            const float step = 2f;
+            float left = Mathf.Floor(x/step)*step, back = Mathf.Floor(z/step)*step;
+            float u = (x-left)/step, v = (z-back)/step;
+            if (u+v <= 1f)
+                return Height(left,back)*(1f-u-v) + Height(left+step,back)*u + Height(left,back+step)*v;
+            return Height(left+step,back+step)*(u+v-1f) + Height(left,back+step)*(1f-u)
+                + Height(left+step,back)*(1f-v);
+        }
+
+        internal static Color BarnYardColor(float x,float z) =>
+            SurfaceAt(x,z,FarmPlan.HollowX(z),System.Array.Empty<FieldSlice>(),out _);
 
         private static int Step(int x, int z)
         {

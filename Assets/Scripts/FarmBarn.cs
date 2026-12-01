@@ -9,6 +9,7 @@ namespace WheatHarvest
         private static readonly Color BarnTrim = Hex(0xdcd3bd), BarnIron = Hex(0x414442);
         private static readonly Color BarnTimber = Hex(0x795b43), BarnBoards = Hex(0xa8835f);
         private float barnFloorY;
+        private MeshCollider barnRamp;
 
         private void Barn()
         {
@@ -67,6 +68,7 @@ namespace WheatHarvest
             DressBarnStructure(barn);
             DressBarnStorage(barn);
             DressBarnFamilyStorage(barn);
+            BuildBarnPackingCorner(barn);
             BarnWork(barn, BarnTimber, BarnBoards);
             BuildFarmHub(barn);
         }
@@ -83,11 +85,11 @@ namespace WheatHarvest
             height = barnFloorY;
             if (FarmPlan.InBarn(position))
                 return true;
-            if (!FarmPlan.OnBarnRamp(position))
+            if (barnRamp == null || !FarmPlan.OnBarnRamp(position))
                 return false;
             Physics.SyncTransforms();
-            if (!Physics.Raycast(new Vector3(position.x,barnFloorY + .36f,position.z), Vector3.down,
-                out RaycastHit ramp, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            var ray = new Ray(new Vector3(position.x,barnFloorY + .48f,position.z),Vector3.down);
+            if (!barnRamp.Raycast(ray,out RaycastHit ramp,1.8f))
                 return false;
             height = ramp.point.y;
             return true;
@@ -96,7 +98,7 @@ namespace WheatHarvest
         internal Vector3 ParkedTractorPosition(Vector3 position, Vector3 bay, out bool relocated)
         {
             relocated = false;
-            if (!FarmPlan.InBarn(position,.95f))
+            if (!FarmPlan.InBarn(position,.95f) && !FarmPlan.OnBarnRamp(position))
                 return FarmLandscape.OnGround(position);
             position.y = TryBarnSupport(position,out float ground) ? ground : FarmLandscape.Height(position.x,position.z);
             Physics.SyncTransforms();
@@ -194,19 +196,7 @@ namespace WheatHarvest
             BuildingBox(barn, "Sliding iron rail", new Vector3(mid, BarnGateHeight + .043f, front + .36f),
                 new Vector3((right - left) * 2f + .56f, .056f, .06f), BarnIron,BuildingFinish.BarnIron);
 
-            float outerZ = FarmPlan.BarnRampEnd;
-            float soil = FarmLandscape.Height(barn.position.x + mid, barn.position.z + outerZ) - barn.position.y;
-            var inner = new Vector3(mid, low - .056f, front - .03f);
-            var outer = new Vector3(mid, soil - .035f, outerZ);
-            Transform pivot = Group(barn, "Loading ramp", (inner + outer) * .5f);
-            pivot.localRotation = Quaternion.LookRotation(outer - inner);
-            float length = Vector3.Distance(inner, outer), width = 2f * FarmPlan.BarnGateHalf;
-            BuildingBox(pivot, "Ramp backing", Vector3.zero, new Vector3(width, .1f, length),
-                BarnTimber, BuildingFinish.Timber, true);
-            for (int i = 0; i < 16; i++)
-                BuildingBox(pivot, "Weathered ramp plank", new Vector3((i - 7.5f) * width / 16f, .035f, 0),
-                    new Vector3(width / 16f - .009f, .043f, length),
-                    Color.Lerp(BarnBoards, BarnTimber, WheatField.Noise(i, 790) * .60f), BuildingFinish.BarnWood);
+            BuildBarnRamp(barn);
         }
 
         private void BarnRoof(Transform barn)
@@ -339,16 +329,7 @@ namespace WheatHarvest
             BuildLoftLadder(barn);
             FurnishLoft(barn);
 
-            var pulley = Group(barn, "Hayloft block and tackle", new Vector3(mid+.62f,5.57f,edge+.26f));
-            foreach (float z in new[] { -.09f, .09f })
-            {
-                Transform cheek = Primitive(PrimitiveType.Cylinder, pulley, "Cast pulley cheek", new Vector3(0,-.27f,z),
-                    new Vector3(.29f,.033f,.29f), BarnIron).transform;
-                cheek.localRotation = Quaternion.Euler(90f,0,0);
-            }
-            Box(pulley,"Hanging iron strap",new Vector3(0,-.135f,0),new Vector3(.113f,.28f,.082f),BarnIron);
-            Beam(pulley,"Fastened hemp rope",new Vector3(-.12f,-.27f,-.007f),new Vector3(-.12f,-2.36f,-.007f),.029f,Hex(0xa7885d));
-            Beam(pulley,"Return of the hemp rope",new Vector3(.12f,-.27f,-.007f),new Vector3(.12f,-.70f,-.007f),.029f,Hex(0xb09570));
+            BuildBarnHoist(barn,new Vector3(mid,5.65f,edge+.25f));
         }
 
         private void DressBarnStorage(Transform barn)

@@ -9,7 +9,8 @@ namespace WheatHarvest
         internal static readonly Vector3 Barn = new Vector3(-58f, 0f, -32f);
         internal const float BarnLeft = -10.75f, BarnRight = 3.25f, BarnBack = -9.05f, BarnFront = 2.45f;
         internal const float BarnMid = (BarnLeft + BarnRight) * .5f, BarnGateHalf = 2.36f;
-        internal const float BarnRampEnd = 4.12f, BarnBaseOffset = .14f, BarnFloor = .085f;
+        internal const float BarnRampEnd = 5.35f, BarnSillEnd = 3.08f, BarnRampShoulder = .67f;
+        internal const float BarnBaseOffset = .14f, BarnFloor = .085f;
         internal const float BarnLetterX = BarnMid + BarnGateHalf + .46f;
         internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
         internal static readonly Vector3 TractorShed = new Vector3(-77f, 0f, -36f);
@@ -32,8 +33,12 @@ namespace WheatHarvest
         internal static bool OnBarnRamp(Vector3 point)
         {
             Vector3 local = point - Barn;
-            return Mathf.Abs(local.x - BarnMid) < BarnGateHalf && local.z > BarnFront && local.z < BarnRampEnd;
+            return local.z > BarnFront && local.z < BarnRampEnd &&
+                Mathf.Abs(local.x - BarnMid) < BarnRampHalfWidth(local.z) + BarnRampShoulder;
         }
+
+        internal static float BarnRampHalfWidth(float localZ) =>
+            BarnGateHalf + .27f * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(BarnFront,BarnRampEnd,localZ));
 
         internal static bool InWorkshop(Vector3 point)
         {

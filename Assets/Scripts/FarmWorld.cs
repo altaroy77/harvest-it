@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
-    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth }
+    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass }
 
     internal sealed partial class FarmWorld
     {
@@ -16,6 +16,7 @@ namespace WheatHarvest
         private readonly Material colored;
         private readonly Material foliage;
         private readonly Material surface;
+        private Material terrainFinish;
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
         private readonly Dictionary<(Color, BuildingFinish, bool), Material> buildingFinishes =
             new Dictionary<(Color, BuildingFinish, bool), Material>();
@@ -266,7 +267,7 @@ namespace WheatHarvest
 
         private void Landscape()
         {
-            FarmLandscape.BuildGround(root, coverage);
+            terrainFinish = FarmLandscape.BuildGround(root, coverage);
             FarmVegetation.Build(root, foliage);
             Tree(FarmLandscape.OnGround(new Vector3(-67f, 0, -48.6f)), 1.38f, 18);
             Tree(FarmLandscape.OnGround(new Vector3(-127f, 0, -66f)), 1.19f, 12);

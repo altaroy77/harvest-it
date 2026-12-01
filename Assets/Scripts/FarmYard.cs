@@ -92,12 +92,7 @@ namespace WheatHarvest
         private void BarnWork(Transform barn, Color posts, Color floor)
         {
             Vector3 stall=new Vector3(-8.04f,FarmPlan.BarnFloor,-1.15f);
-            BuildingBox(barn,"Wheat pallet",stall+Vector3.up*.053f,new Vector3(1.69f,.10f,1.45f),floor,BuildingFinish.Timber);
-            for(int i=0;i<6;i++)
-                Box(barn,"Pallet slat",stall+new Vector3(-.69f+i*.273f,.116f,0f),new Vector3(.219f,.065f,1.49f),floor*(.87f+i*.02f));
-            foreach(int side in new[]{-1,1})
-                Box(barn,"Wheat bin rail",stall+new Vector3(side*.84f,.30f,-.03f),new Vector3(.08f,.36f,1.51f),posts);
-            Box(barn,"Wheat bin back rail",stall+new Vector3(0,.30f,-.755f),new Vector3(1.71f,.36f,.076f),posts);
+            BuildBarnWheatBay(barn,stall,posts,floor);
             barnWheatLoads = canopy.BarnLoads();
             Transform grainPile = WheatProp(barn,"Barn wheat pile",barnWheatLoads[0]);
             grainPile.localPosition = stall+Vector3.up*.152f;
@@ -106,12 +101,10 @@ namespace WheatHarvest
             Action(barn,"Loose wheat storage",stall+new Vector3(0,.36f,.18f),new Vector3(1.76f,.86f,1.71f),FarmAction.Store);
 
             Transform rack = Group(barn,"Stock rack",new Vector3(.89f,FarmPlan.BarnFloor,-4.04f));
+            BuildBarnStockRack(rack,posts,floor);
             for(int i=0;i<3;i++)
             {
                 float x=-.94f+i*.92f;
-                Box(rack,"Shelf section",new Vector3(x,.54f,0),new Vector3(.87f,.09f,.76f),floor);
-                Box(rack,"Shelf front rail",new Vector3(x,.57f,.37f),new Vector3(.83f,.068f,.047f),posts);
-                Box(rack,"Shelf bracket",new Vector3(x-.38f,.34f,.33f),new Vector3(.073f,.67f,.074f),posts);
                 stockProps[i] = ParcelModel(rack,(Product)(i+1),$"Visible {(Product)(i+1)} stock");
                 stockProps[i].localPosition=new Vector3(x,.78f,.04f);
                 var use = Action(rack,"Goods for shipment",new Vector3(x,.79f,.13f),new Vector3(.77f,.56f,.62f),FarmAction.Pack);

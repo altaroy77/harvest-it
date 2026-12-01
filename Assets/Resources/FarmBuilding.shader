@@ -155,12 +155,19 @@ Shader "Wheat Harvest/Farm Building"
                     baseTone = lerp(baseTone,float3(.36,.223,.153),rust*.66);
                     value = .79 + patina*.26;
                 }
-                else
+                else if (_Finish < 7.5)
                 {
                     float2 cloth = i.world.xz*float2(.73,.58) + w;
                     float warp = Noise(cloth*float2(121,33));
                     float weft = Noise(cloth*float2(34,116) + 2.4);
                     value = .75 + (warp+weft)*.24 + Noise(cloth*9.1)*.12;
+                }
+                else
+                {
+                    float tarnish = Noise(w*13.8 + i.world.xz*6.6);
+                    baseTone = lerp(baseTone*float3(.76,.72,.62),baseTone,tarnish);
+                    half rim = 1 - saturate(abs(dot(n,normalize(_WorldSpaceCameraPos-i.world))));
+                    value = .93 + .25*rim*rim;
                 }
                 half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
                 fixed4 color = fixed4(baseTone * value * light, 1);

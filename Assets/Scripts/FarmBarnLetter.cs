@@ -37,7 +37,7 @@ namespace WheatHarvest
             openLetter = Group(letterPaper,"Unfolded letter",Vector3.zero);
             BuildLetterSheet(openLetter,"Opened paper with a pressed fold",0,LetterHeight,true,false,paper);
             TextMesh upper = WriteLetterPanel(openLetter,"David's letter above the crease",.021f,.131f,
-                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.");
+                "Привет!\nСпасибо, что ты приехал и спасибо,\nчто согласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.");
             TextMesh lower = WriteLetterPanel(openLetter,"David's letter below the crease",.185f,.129f,
                 "Каталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.");
             float scale = Mathf.Min(upper.transform.localScale.x,lower.transform.localScale.x);

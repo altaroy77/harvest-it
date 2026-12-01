@@ -162,7 +162,11 @@ namespace WheatHarvest
         internal int Cut(HarvestStroke stroke, bool loadTrailer = false) =>
             fields[0].Cut(stroke, loadTrailer) + fields[1].Cut(stroke, loadTrailer);
 
-        internal int Gather(Vector3 point) => fields[0].Gather(point, false) + fields[1].Gather(point, false);
+        internal int Gather(Vector3 point)
+        {
+            int amount = fields[0].Gather(point, false);
+            return amount > 0 ? amount : fields[1].Gather(point, false);
+        }
 
         internal bool CanGather(Vector3 point) => fields[0].Gather(point, true) > 0 || fields[1].Gather(point, true) > 0;
         internal bool HasStandingWheat(Vector3 point) => fields[0].HasStandingNear(point) || fields[1].HasStandingNear(point);

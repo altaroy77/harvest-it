@@ -356,8 +356,7 @@ namespace WheatHarvest
         {
             Transform item = ParcelModel(root,crop.product,"Loose farm goods");
             bool wheat = crop.product == Product.Wheat || crop.product == Product.Bundle;
-            float scale = wheat ? Mathf.Lerp(.55f,1.20f,Mathf.Sqrt(Mathf.Clamp01(crop.units/96f))) : 1f;
-            item.localScale=Vector3.one*scale;
+            item.localScale=Vector3.one*LooseCropScale(crop);
             item.SetPositionAndRotation(crop.position,crop.rotation);
             BoxCollider shape=item.gameObject.AddComponent<BoxCollider>();
             shape.size=wheat ? new Vector3(.34f,.78f,.33f) : new Vector3(.43f,.39f,.33f);
@@ -371,6 +370,14 @@ namespace WheatHarvest
                 use.Body.AddForce(item.forward*.52f+Vector3.up*.18f,ForceMode.VelocityChange);
                 use.Body.AddTorque(item.right*2.4f+item.up*.65f,ForceMode.VelocityChange);
             }
+        }
+
+        internal static float LooseCropScale(LooseCrop crop)
+        {
+            if (crop.product != Product.Wheat && crop.product != Product.Bundle)
+                return 1f;
+            float full = crop.product == Product.Wheat ? FarmState.MaxHandCapacity : 96f;
+            return Mathf.Lerp(.55f,1.20f,Mathf.Sqrt(Mathf.Clamp01(crop.units/full)));
         }
 
         internal void CollectCrop(FarmUse use)

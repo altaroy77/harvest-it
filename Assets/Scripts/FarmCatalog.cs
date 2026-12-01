@@ -103,7 +103,7 @@ namespace WheatHarvest
                 case 1:
                     GUI.Label(new Rect(30,127,434,54),"Моток бечёвки",heading);
                     GUI.DrawTexture(new Rect(73,186,342,313),twineArt,ScaleMode.ScaleToFit);
-                    float twineBottom = Describe(537,130,420,"Позволяет вязать снопы у верстака и носить больше колосьев.",
+                    float twineBottom = Describe(537,130,420,"Позволяет вязать снопы у верстака.",
                         "Если узел развяжется, скажи, что проветривал колосья. Я так целое лето отчитывался.");
                     if(OrderButton(state.Owns(Purchase.Twine)?"Уже на верстаке":$"Взять за {FarmState.Cost(Purchase.Twine)} монет",
                         state.CanBuy(Purchase.Twine),twineBottom))

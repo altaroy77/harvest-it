@@ -109,7 +109,7 @@ namespace WheatHarvest
             if (crop.units == 0)
                 world.CollectCrop(use);
             else
-                use.transform.localScale=Vector3.one*Mathf.Lerp(.51f,1.20f,Mathf.Sqrt(crop.units/(float)farm.Capacity));
+                use.transform.localScale=Vector3.one*FarmWorld.LooseCropScale(crop);
             sound.Gather();
         }
 

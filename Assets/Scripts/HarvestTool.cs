@@ -140,7 +140,7 @@ namespace WheatHarvest
         {
             int product = state.carried > 0 ? 0 : state.packed > 0 ? (int)state.packedProduct : -1;
             int units = state.carried > 0 ? state.carried : state.packed;
-            float fullness = Mathf.Sqrt(Mathf.Clamp01(units/(float)(product==0?state.Capacity:8)));
+            float fullness = Mathf.Sqrt(Mathf.Clamp01(units/(float)(product==0?FarmState.MaxHandCapacity:8)));
             float scale = product < 0 ? 0f : Mathf.Lerp(.43f,1.17f,fullness);
             if (heldScale <= 0f && product >= 0)
                 heldScale=scale*.7f;

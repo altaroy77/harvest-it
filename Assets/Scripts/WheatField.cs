@@ -125,9 +125,56 @@ namespace WheatHarvest
             }
         }
 
-        internal int Cut(HarvestStroke stroke, bool loadTrailer) => Work(stroke.Origin, 2.2f, stroke, false, loadTrailer);
+        internal int Gather(Vector3 point, bool preview)
+        {
+            if (!farm.PlotOpen(id) || !farm.CanGather)
+                return 0;
+            const float reach = .73f, chunkMargin = .34f, pileRadius = reach + .38f;
+            Vector2 near = new Vector2(point.x, point.z);
+            Vector2Int first = Key(point.x - reach - chunkMargin, point.z - reach - chunkMargin);
+            Vector2Int last = Key(point.x + reach + chunkMargin, point.z + reach + chunkMargin);
+            byte[] state = farm.Plot(id);
+            float closest = reach * reach;
+            int pile = -1;
+            Chunk pileChunk = null;
+            for (int row = first.y; row <= last.y; row++)
+            for (int column = first.x; column <= last.x; column++)
+            {
+                if (!chunks.TryGetValue(new Vector2Int(column, row), out Chunk chunk))
+                    continue;
+                foreach (int i in chunk.plants)
+                {
+                    if ((layout.CanopySites[i] - near).sqrMagnitude > pileRadius * pileRadius
+                        || FarmState.CountCells(state[i], Crop.Cut) == 0)
+                        continue;
+                    Matrix4x4 placement = SiteTransform(layout.CanopySites[i], layout.Spacing, i, id);
+                    for (int cell = 0; cell < FarmState.CellsPerSite; cell++)
+                    {
+                        if (FarmState.Cell(state[i], cell) != Crop.Cut)
+                            continue;
+                        Vector3 center = placement.MultiplyPoint3x4(CellOffset(cell));
+                        float distance = (new Vector2(center.x, center.z) - near).sqrMagnitude;
+                        if (distance > closest)
+                            continue;
+                        if (preview)
+                            return 1;
+                        closest = distance;
+                        pile = i;
+                        pileChunk = chunk;
+                    }
+                }
+            }
+            if (pileChunk == null)
+                return 0;
 
-        internal int Gather(Vector3 point, bool preview) => Work(point, .73f, null, preview);
+            int gathered = 0;
+            for (int cell = 0; cell < FarmState.CellsPerSite; cell++)
+                if (farm.Gather(id, pile, cell))
+                    gathered++;
+            if (pileChunk.placements != null)
+                Rebuild(pileChunk);
+            return gathered;
+        }
 
         internal bool HasStandingNear(Vector3 origin)
         {
@@ -149,11 +196,12 @@ namespace WheatHarvest
             return false;
         }
 
-        private int Work(Vector3 origin, float radius, HarvestStroke? stroke, bool preview, bool loadTrailer = false)
+        internal int Cut(HarvestStroke stroke, bool loadTrailer)
         {
-            if (!farm.PlotOpen(id) || (stroke == null && !farm.CanGather))
+            if (!farm.PlotOpen(id))
                 return 0;
-            Crop wanted = stroke.HasValue ? Crop.Standing : Crop.Cut;
+            const float radius = 2.2f;
+            Vector3 origin = stroke.Origin;
             byte[] state = farm.Plot(id);
             int count = 0;
             Vector2 near = new Vector2(origin.x, origin.z);
@@ -173,19 +221,15 @@ namespace WheatHarvest
                     Matrix4x4 placement = SiteTransform(layout.CanopySites[i], layout.Spacing, i, id);
                     for (int cell = 0; cell < FarmState.CellsPerSite; cell++)
                     {
-                        if (FarmState.Cell(state[i], cell) != wanted)
+                        if (FarmState.Cell(state[i], cell) != Crop.Standing)
                             continue;
                         Vector3 center = placement.MultiplyPoint3x4(CellOffset(cell));
                         Vector2 point = new Vector2(center.x, center.z);
-                        if (stroke.HasValue ? !stroke.Value.Covers(point) : (point - near).sqrMagnitude > radius * radius)
-                            continue;
-                        if (preview)
-                            return 1;
-                        if (!(stroke.HasValue ? farm.Cut(id, i, cell) : farm.Gather(id, i, cell)))
+                        if (!stroke.Covers(point) || !farm.Cut(id, i, cell))
                             continue;
                         if (loadTrailer && farm.progress.CanFillTrailer)
                             farm.Gather(id, i, cell, toTrailer: true);
-                        cutSite |= stroke.HasValue;
+                        cutSite = true;
                         changed = true;
                         count++;
                     }

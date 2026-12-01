@@ -17,7 +17,8 @@ namespace WheatHarvest
         public UnityEngine.Vector3 position;
         public UnityEngine.Quaternion rotation;
 
-        internal bool IsValid() => (uint)product <= (uint)Product.Bread && units > 0 && units <= FarmState.MaxHandCapacity
+        internal bool IsValid() => (uint)product <= (uint)Product.Bread && units > 0
+            && units <= (product == Product.Wheat ? FarmState.LegacyWheatLoadLimit : 8)
             && float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z)
             && float.IsFinite(rotation.x) && float.IsFinite(rotation.y)
             && float.IsFinite(rotation.z) && float.IsFinite(rotation.w);
@@ -26,13 +27,14 @@ namespace WheatHarvest
     [Serializable]
     internal sealed class FarmState
     {
-        internal const int Version = 8;
+        internal const int Version = 9;
         private const int ProgressVersion = 7;
+        private const int SingleItemHandsVersion = 8;
         internal const int Stowed = -1;
         internal const int MaxDrops = 256;
         internal const int CellsPerSite = 4;
-        private const int CarryBonus = 8;
-        internal const int MaxHandCapacity = (42 + CarryBonus * 2) * CellsPerSite;
+        internal const int MaxHandCapacity = 4 * CellsPerSite;
+        internal const int LegacyWheatLoadLimit = 58 * CellsPerSite;
         private const byte CollectedSite = 0xaa;
         internal static readonly int[] PlotSizes = { FieldLayout.Plots[0].Plants.Length, FieldLayout.Plots[1].Plants.Length };
         internal static readonly int[] Prices = { 2, 17, 15, 23 };
@@ -65,7 +67,7 @@ namespace WheatHarvest
         public bool hasPosition;
         public float x, z, yaw, pitch;
 
-        internal int Capacity => ((Owns(Purchase.Twine) ? 42 : 24) + CarryBonus * progress.Rank(FarmSkill.Carry)) * CellsPerSite;
+        internal int Capacity => (2 + progress.Rank(FarmSkill.Carry)) * CellsPerSite;
         internal bool HasGoods => carried > 0 || packed > 0;
         internal bool CanPickUp => !HasGoods && heldBox == HandBox.None;
         internal bool CanGather => carried < Capacity && packed == 0 && heldBox == HandBox.None;
@@ -99,9 +101,7 @@ namespace WheatHarvest
 
             if (version >= 5)
             {
-                MigrateProgress();
-                MigrateHands();
-                version = Version;
+                FinishUpgrade();
                 return;
             }
             if (!ValidPlot(meadow, PlotSizes[0], true) || !ValidPlot(ridge, PlotSizes[1], true)
@@ -115,15 +115,34 @@ namespace WheatHarvest
             totalHarvested = ScaleOld(totalHarvested);
             stock[0] = ScaleOld(stock[0]);
             delivery.cargo[0] = ScaleOld(delivery.cargo[0]);
+            FinishUpgrade();
+        }
+
+        private void FinishUpgrade()
+        {
             MigrateProgress();
-            MigrateHands();
+            if (version < SingleItemHandsVersion && HasGoods)
+                tool = Stowed;
+            if (version < Version)
+                MigrateWheatLoad();
             version = Version;
         }
 
-        private void MigrateHands()
+        private void MigrateWheatLoad()
         {
-            if (version < Version && HasGoods)
-                tool = Stowed;
+            bool armful = carried > 0;
+            int amount = armful ? carried : packedProduct == Product.Wheat ? packed : 0;
+            if (amount <= 0 || amount > LegacyWheatLoadLimit || stock?.Length != 4
+                || stock[0] < 0 || progress == null || !progress.IsValid(machine))
+                return;
+            int excess = amount - Capacity;
+            if (excess <= 0 || excess > int.MaxValue - stock[0])
+                return;
+            stock[0] += excess;
+            if (armful)
+                carried -= excess;
+            else
+                packed -= excess;
         }
 
         private void MigrateProgress()

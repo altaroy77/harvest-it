@@ -16,7 +16,8 @@ namespace WheatHarvest
             float halfLength = size[axis] * .5f;
             float halfA = size[(axis + 1) % 3] * .5f;
             float halfB = size[(axis + 2) % 3] * .5f;
-            float chamfer = Mathf.Min(.016f, Mathf.Min(halfA, halfB) * .35f) * edgeWear;
+            float chamfer = Mathf.Max(HardEdge,Mathf.Min(.016f, Mathf.Min(halfA, halfB) * .35f) * edgeWear);
+            float endEase = Mathf.Min(HardEdge,halfLength*.04f);
             int seed = Mathf.RoundToInt((at.x * 17.37f + at.y * 41.19f + at.z * 68.21f) * 157f);
             var profile = new Vector2[8];
             var draft = new MeshDraft();
@@ -36,7 +37,7 @@ namespace WheatHarvest
                 float cupping = Mathf.Sin(t * Mathf.PI);
                 float a = halfA - (WheatField.Noise(section,seed+21) * .49f + .11f) * chamfer;
                 float b = halfB - (WheatField.Noise(section,seed+37) * .49f + .11f) * chamfer;
-                float span = Mathf.Lerp(-halfLength,halfLength,t);
+                float span = Mathf.Clamp(Mathf.Lerp(-halfLength,halfLength,t),-halfLength+endEase,halfLength-endEase);
                 float bowA = (WheatField.Noise(0,seed+45)-.5f) * chamfer * cupping;
                 float bowB = (WheatField.Noise(0,seed+52)-.5f) * chamfer * cupping;
                 float c0 = chamfer * (.55f + WheatField.Noise(section,seed+75) * .78f);
@@ -55,13 +56,28 @@ namespace WheatHarvest
                     rim[section,i] = Point(span,profile[i].x+bowA,profile[i].y+bowB);
             }
             int last = sections.Length-1;
+            Vector2 EndProfile(int section,int i)
+            {
+                int a = (axis+1)%3, b = (axis+2)%3;
+                return new Vector2(rim[section,i][a]*size[a],rim[section,i][b]*size[b]);
+            }
+            Vector3 EndCorner(int section,int i,float end)
+            {
+                int previous = (i+profile.Length-1)%profile.Length, next = (i+1)%profile.Length;
+                Vector2 inset = InsetCorner(EndProfile(section,previous),EndProfile(section,i),EndProfile(section,next),endEase);
+                return Point(end,inset.x,inset.y);
+            }
             for (int i = 0; i < profile.Length; i++)
             {
                 int next = (i+1) % profile.Length;
                 for (int section = 0; section < last; section++)
                     draft.Quad(rim[section,i],rim[section,next],rim[section+1,next],rim[section+1,i],Color.white);
-                draft.Triangle(Point(-halfLength,0,0),rim[0,next],rim[0,i],Color.white);
-                draft.Triangle(Point(halfLength,0,0),rim[last,i],rim[last,next],Color.white);
+                Vector3 low = EndCorner(0,i,-halfLength), lowNext = EndCorner(0,next,-halfLength);
+                Vector3 high = EndCorner(last,i,halfLength), highNext = EndCorner(last,next,halfLength);
+                draft.Quad(low,lowNext,rim[0,next],rim[0,i],Color.white);
+                draft.Quad(rim[last,i],rim[last,next],highNext,high,Color.white);
+                draft.Triangle(Point(-halfLength,0,0),lowNext,low,Color.white);
+                draft.Triangle(Point(halfLength,0,0),high,highNext,Color.white);
             }
             Transform timber = ColoredMesh(parent,name,draft);
             if (solid)
@@ -150,6 +166,8 @@ namespace WheatHarvest
                     Vector3 b = new Vector3(side*begin,.092f,next-.005f);
                     Vector3 c = new Vector3(side*(butt-nick),tip,next-.007f);
                     Vector3 d = new Vector3(side*butt,tip-.006f,z+.003f);
+                    Vector3 cTop = c-Vector3.right*(side*HardEdge), dTop = d-Vector3.right*(side*HardEdge);
+                    Vector3 cEdge = c-Vector3.up*HardEdge, dEdge = d-Vector3.up*HardEdge;
                     Vector3 cFoot = c-Vector3.up*.030f, dFoot = d-Vector3.up*.030f;
                     Color tone = Color.Lerp(weathered,faded,WheatField.Noise(seed,salt+11)*.85f);
                     void Face(Vector3 p,Vector3 q,Vector3 r,Vector3 s,Color color)
@@ -157,10 +175,18 @@ namespace WheatHarvest
                         if (side > 0) roof.Quad(p,q,r,s,color);
                         else roof.Quad(s,r,q,p,color);
                     }
-                    Face(a,b,c,d,tone);
-                    Face(d,c,cFoot,dFoot,Color.Lerp(tone,Hex(0x403a32),.34f));
-                    Face(a,d,dFoot,a-Vector3.up*.018f,tone);
-                    Face(b,b-Vector3.up*.018f,cFoot,c,tone);
+                    void Corner(Vector3 p,Vector3 q,Vector3 r)
+                    {
+                        if (side > 0) roof.Triangle(p,q,r,tone);
+                        else roof.Triangle(p,r,q,tone);
+                    }
+                    Face(a,b,cTop,dTop,tone);
+                    Face(dTop,cTop,cEdge,dEdge,tone);
+                    Face(dEdge,cEdge,cFoot,dFoot,Color.Lerp(tone,Hex(0x403a32),.34f));
+                    Face(a,dTop,dEdge,dFoot,tone);
+                    Corner(a,dFoot,a-Vector3.up*.018f);
+                    Face(b,b-Vector3.up*.018f,cFoot,cEdge,tone);
+                    Corner(b,cEdge,cTop);
                     z = next;
                 }
             }

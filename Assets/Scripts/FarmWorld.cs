@@ -214,6 +214,8 @@ namespace WheatHarvest
             shape.transform.SetParent(parent, false);
             shape.transform.localPosition = position;
             shape.transform.localScale = scale;
+            if (type == PrimitiveType.Cube || type == PrimitiveType.Cylinder)
+                ChamferPrimitive(shape,type);
             shape.GetComponent<Renderer>().sharedMaterial = Surface(color);
             if (!solid && shape.TryGetComponent(out Collider collider))
                 collider.enabled = false;

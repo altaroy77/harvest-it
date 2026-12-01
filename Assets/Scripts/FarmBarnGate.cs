@@ -67,36 +67,59 @@ namespace WheatHarvest
                     Vector2 offset = point-origin;
                     return new Vector3(Vector2.Dot(offset,across)/(2f*halfWidth),Vector2.Dot(offset,run)/length,(z-lap)/depth);
                 }
-                void Extrude(List<Vector2> points,float back,float front,bool easeFront)
+                void Extrude(List<Vector2> points,float back,float front,bool easeBack,bool easeFront)
                 {
                     Vector2 middle = Vector2.zero;
-                    foreach (Vector2 p in points) middle += p;
-                    middle /= points.Count;
-                    Vector3[] baseRing = new Vector3[points.Count];
-                    Vector3[] shoulder = new Vector3[points.Count];
-                    Vector3[] face = new Vector3[points.Count];
-                    float bevel = easeFront ? .0022f : 0f;
+                    var shoulder = new Vector2[points.Count*2];
+                    var inset = new Vector2[points.Count];
                     for (int i = 0; i < points.Count; i++)
                     {
-                        baseRing[i] = Point(points[i],back);
-                        shoulder[i] = Point(points[i],front-bevel);
-                        face[i] = Point(Vector2.MoveTowards(points[i],middle,bevel),front);
+                        Vector2 p = points[i];
+                        middle += p;
+                        Vector2 previous = points[(i+points.Count-1)%points.Count], next = points[(i+1)%points.Count];
+                        Vector2 incoming = (p-previous).normalized, outgoing = (next-p).normalized;
+                        inset[i] = InsetCorner(previous,p,next,HardEdge);
+                        shoulder[2*i] = inset[i]+new Vector2(incoming.y,-incoming.x)*HardEdge;
+                        shoulder[2*i+1] = inset[i]+new Vector2(outgoing.y,-outgoing.x)*HardEdge;
                     }
-                    for (int i = 0; i < points.Count; i++)
+                    middle /= points.Count;
+                    float nearBack = back+(easeBack ? HardEdge : 0f);
+                    float nearFront = front-(easeFront ? HardEdge : 0f);
+                    for (int i = 0; i < shoulder.Length; i++)
                     {
-                        int next = (i+1)%points.Count;
-                        draft.Quad(baseRing[i],baseRing[next],shoulder[next],shoulder[i],Color.white);
-                        if (easeFront) draft.Quad(shoulder[i],shoulder[next],face[next],face[i],Color.white);
-                        if (i <= 1) continue;
-                        draft.Triangle(baseRing[0],baseRing[i],baseRing[i-1],Color.white);
-                        draft.Triangle(face[0],face[i-1],face[i],Color.white);
+                        int j = (i+1)%shoulder.Length;
+                        bool corner = i/2 == j/2;
+                        Vector2 a = shoulder[i], b = shoulder[j];
+                        Vector3 lowA = Point(a,nearBack), lowB = Point(b,nearBack);
+                        Vector3 highA = Point(a,nearFront), highB = Point(b,nearFront);
+                        draft.Quad(lowA,lowB,highB,highA,Color.white);
+
+                        Vector3 frontA = Point(easeFront ? inset[i/2] : a,front);
+                        Vector3 frontB = Point(easeFront ? inset[j/2] : b,front);
+                        if (easeFront && corner)
+                            draft.Triangle(highA,highB,frontA,Color.white);
+                        else
+                        {
+                            if (easeFront) draft.Quad(highA,highB,frontB,frontA,Color.white);
+                            draft.Triangle(Point(middle,front),frontA,frontB,Color.white);
+                        }
+
+                        Vector3 backA = Point(easeBack ? inset[i/2] : a,back);
+                        Vector3 backB = Point(easeBack ? inset[j/2] : b,back);
+                        if (easeBack && corner)
+                            draft.Triangle(backA,lowB,lowA,Color.white);
+                        else
+                        {
+                            if (easeBack) draft.Quad(backA,backB,lowB,lowA,Color.white);
+                            draft.Triangle(Point(middle,back),backB,backA,Color.white);
+                        }
                     }
                 }
-                Extrude(strip,outer ? lap : GateTrimBack,outer ? GateTrimFace : lap,outer);
+                Extrude(strip,outer ? lap : GateTrimBack,outer ? GateTrimFace : lap,!outer,outer);
                 foreach (float direction in new[] {-1f,1f})
                 {
                     var end = CutGateProfile(strip,origin,crossing*direction,-halfWidth-.0015f);
-                    Extrude(end,outer ? GateTrimBack : lap,outer ? lap : GateTrimFace,!outer);
+                    Extrude(end,outer ? GateTrimBack : lap,outer ? lap : GateTrimFace,outer,!outer);
                 }
                 Transform timber = ColoredMesh(owner,name,draft);
                 timber.localPosition = new Vector3(origin.x,origin.y,lap);

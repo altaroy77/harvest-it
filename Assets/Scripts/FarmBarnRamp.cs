@@ -76,9 +76,17 @@ namespace WheatHarvest
                     float a = Mathf.Lerp(left,right,section/16f), b = Mathf.Lerp(left,right,(section+1)/16f);
                     Vector3 p = SurfacePoint(a,from)+Vector3.up*.005f, q = SurfacePoint(b,from)+Vector3.up*.005f;
                     Vector3 u = SurfacePoint(a,to)+Vector3.up*.005f, v = SurfacePoint(b,to)+Vector3.up*.005f;
-                    sill.Quad(p,u,v,q,wood);
                     if (row == 3)
-                        sill.Quad(u,v,v-Vector3.up*.022f,u-Vector3.up*.022f,wood*.75f);
+                    {
+                        Vector3 innerU = SurfacePoint(a,to-HardEdge)+Vector3.up*.005f;
+                        Vector3 innerV = SurfacePoint(b,to-HardEdge)+Vector3.up*.005f;
+                        Vector3 edgeU = u-Vector3.up*HardEdge, edgeV = v-Vector3.up*HardEdge;
+                        sill.Quad(p,innerU,innerV,q,wood);
+                        sill.Quad(innerU,edgeU,edgeV,innerV,wood);
+                        sill.Quad(edgeU,edgeV,v-Vector3.up*.022f,u-Vector3.up*.022f,wood*.75f);
+                    }
+                    else
+                        sill.Quad(p,u,v,q,wood);
                 }
                 foreach (float x in new[] {left+.16f,right-.16f,FarmPlan.BarnMid-.44f,FarmPlan.BarnMid+.56f})
                 {

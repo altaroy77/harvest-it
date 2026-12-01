@@ -32,7 +32,7 @@ namespace WheatHarvest
         }
 
         internal void Draw(HarvestGame game,FarmState state,bool paused,bool muted,bool showToolStrip,
-            bool saveFailed,string prompt)
+            bool saveFailed,string prompt,bool showDrop)
         {
             Matrix4x4 old=GUI.matrix;
             float scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
@@ -44,18 +44,27 @@ namespace WheatHarvest
             {
                 Fill(new Rect(width*.5f-2,height*.5f-2,4,4),new Color(.12f,.15f,.10f,.57f));
                 Fill(new Rect(width*.5f-1.3f,height*.5f-1.3f,2.6f,2.6f),new Color(.99f,.96f,.85f,.95f));
+                var hintArea=new Rect(width*.5f-300,height*.5f+25,600,34);
                 if(prompt!=null)
+                    DrawHint(hintArea,prompt);
+                if(showDrop)
                 {
-                    var rect=new Rect(width*.5f-300,height*.5f+25,600,34);
-                    hint.normal.textColor=new Color(.14f,.17f,.13f,.94f);
-                    GUI.Label(new Rect(rect.x+1.5f,rect.y+2f,rect.width,rect.height),prompt,hint);
-                    hint.normal.textColor=Ivory;
-                    GUI.Label(rect,prompt,hint);
+                    if(prompt!=null)
+                        hintArea.y+=29f;
+                    DrawHint(hintArea,"G  Бросить");
                 }
                 if(showToolStrip)
                     HandTools(state,width,height);
             }
             GUI.matrix=old;
+        }
+
+        private void DrawHint(Rect area,string prompt)
+        {
+            hint.normal.textColor=new Color(.14f,.17f,.13f,.94f);
+            GUI.Label(new Rect(area.x+1.5f,area.y+2f,area.width,area.height),prompt,hint);
+            hint.normal.textColor=Ivory;
+            GUI.Label(area,prompt,hint);
         }
 
         private void HandTools(FarmState state,float width,float height)

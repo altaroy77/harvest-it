@@ -162,6 +162,17 @@ namespace WheatHarvest
             return false;
         }
 
+        private string ReticleHint(float now,out bool showDrop)
+        {
+            showDrop = false;
+            if (dropHint != null && now < dropHintUntil)
+                return dropHint;
+            showDrop = dragged == null && !farm.CanPickUp;
+            if (farm.heldBox == HandBox.ScytheParcel)
+                return "E  Распаковать косу";
+            return showDrop && prompt == ClearHandsHint ? null : prompt;
+        }
+
         private bool FindDropPose(Vector3 halfSize,out Vector3 position,out Quaternion rotation)
         {
             Vector3 from = player.transform.position + Vector3.up*.83f;

@@ -131,8 +131,7 @@ namespace WheatHarvest
             string use=Hint(target);
             Vector3 ground=PickStalks();
             bool gather=use==null && dragged==null && world.CanGather(ground);
-            prompt=dragged!=null?"F  Отпустить":farm.heldBox==HandBox.ScytheParcel?"E  Распаковать косу    G  Положить"
-                :gather?"E  Подобрать пшеницу":use ?? (farm.heldBox==HandBox.Crate?"G  Положить ящик":null);
+            prompt=dragged!=null?"F  Отпустить":gather?"E  Подобрать пшеницу":use;
             if (Input.GetKeyDown(KeyCode.F))
             {
                 if (dragged != null)
@@ -540,8 +539,8 @@ namespace WheatHarvest
                 }
                 return;
             }
-            string hint=Time.unscaledTime<dropHintUntil && dropHint!=null ? dropHint : prompt;
-            hud.Draw(this,farm,paused,muted,!driving && !AnsweringPhone,saveFailed,hint);
+            string hint=ReticleHint(Time.unscaledTime,out bool showDrop);
+            hud.Draw(this,farm,paused,muted,!driving && !AnsweringPhone,saveFailed,hint,showDrop);
             if(!paused)
                 DrawDialogue(phone.Caption);
         }

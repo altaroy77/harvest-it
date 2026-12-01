@@ -68,7 +68,6 @@ namespace WheatHarvest
                 handTool.HoldBox(world.HeldBox(farm.heldBox));
             sound = new FarmSound(eye.transform);
             sound.AttachVan(world.Van.Body);
-            world.Van.Sync(farm.delivery,1f);
             muted = PlayerPrefs.GetInt("Muted",0) != 0;
             sound.SetMuted(muted);
             hud = new FarmHud();
@@ -325,10 +324,10 @@ namespace WheatHarvest
                 FarmAction.Oven => farm.Owns(Purchase.Bakery) ? farm.Stock(Product.Flour)>0?"E  Испечь хлеб":null
                     : farm.Owns(Purchase.Mill) && farm.coins>=FarmState.Cost(Purchase.Bakery)
                         ?"E  Починить печь · 255 монет":null,
-                FarmAction.Load => farm.delivery.phase==VanPhase.Parked && farm.packed>0
+                FarmAction.Load => farm.delivery.phase==VanPhase.Parked && world.Van.RearOpen && farm.packed>0
                     && farm.delivery.Units+(farm.packedProduct==Product.Wheat?1:FarmState.CellsPerSite)<=FarmDelivery.Capacity
                         ?"E  Положить груз в кузов":null,
-                FarmAction.Send => farm.delivery.phase==VanPhase.Parked && farm.delivery.Units>0 && farm.CanPickUp
+                FarmAction.Send => farm.delivery.phase==VanPhase.Parked && world.Van.RearOpen && farm.delivery.Units>0 && farm.CanPickUp
                     ?"E  Закрыть двери и отправить":null,
                 FarmAction.Loose => CanTakeLoose(use.Crop)
                     ? (farm.CanPickUp ? "E  Подобрать    F  Потянуть" : "E  Подобрать")
@@ -390,6 +389,8 @@ namespace WheatHarvest
                     else Buy(Purchase.Bakery);
                     break;
                 case FarmAction.Load:
+                    if (!world.Van.RearOpen)
+                        return;
                     bool wheat=farm.packedProduct==Product.Wheat || farm.packedProduct==Product.Bundle;
                     if(farm.delivery.LoadPacked(farm)>0)
                     {
@@ -398,7 +399,7 @@ namespace WheatHarvest
                     }
                     break;
                 case FarmAction.Send:
-                    if(!farm.CanPickUp || !farm.delivery.Send())
+                    if(!farm.CanPickUp || !world.Van.RearOpen || !farm.delivery.Send())
                         return;
                     StowTool();
                     break;
@@ -428,9 +429,10 @@ namespace WheatHarvest
         {
             VanPhase before=farm.delivery.phase;
             float elapsed=farm.delivery.seconds;
-            int payment=farm.delivery.Tick(farm,delta);
-            world.Van.Sync(farm.delivery,delta);
-            sound.Truck(world.Van.Moving,world.Van.Pace,delta);
+            bool advancing = world.Van.CanAdvance(farm.delivery,delta);
+            int payment = advancing ? farm.delivery.Tick(farm,delta,world.SupplyRun.OnRoad) : 0;
+            world.Van.Sync(farm.delivery,advancing ? delta : 0f);
+            sound.Truck(advancing && world.Van.Moving,world.Van.Pace,delta);
             if(before==VanPhase.Leaving && elapsed<DeliveryVan.DoorTime
                 && (farm.delivery.phase!=before || farm.delivery.seconds>=DeliveryVan.DoorTime))
                 sound.CloseVan();

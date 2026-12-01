@@ -37,6 +37,7 @@ namespace WheatHarvest
                 }
 
             BarnEntrance(barn, gateLeft, gateRight,state);
+            BuildLoadingYard(barn);
             BarnRoof(barn);
             BarnLoft(barn);
             DressBarnStructure(barn);

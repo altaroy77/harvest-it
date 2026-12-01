@@ -220,7 +220,7 @@ namespace WheatHarvest
         }
 
         private static void AddFieldstone(MeshDraft draft,Vector2 center,Vector2 span,float low,float high,
-            Color tint,int seed,System.Func<Color,Vector3,Color> weather)
+            Color tint,int seed,System.Func<Color,Vector3,Color> weather,float edgeBreak = 1f)
         {
             float Noise(int index) => WheatField.Noise(index,seed);
             const int sides = 8;
@@ -234,12 +234,12 @@ namespace WheatHarvest
                 bool rim = row == 0 || row == 3;
                 float y = row == 0 ? low : row == 3 ? high
                     : row == 1 ? low+height*.19f : high-height*.17f;
-                Vector2 bevel = Vector2.one*(rim ? .011f+.017f*Noise(row+51) : .001f);
+                Vector2 bevel = Vector2.one*(rim ? (.011f+.017f*Noise(row+51))*edgeBreak : .001f);
                 for (int octant=0;octant<sides;octant++)
                 {
                     int corner = octant/2;
                     Vector2 direction = outline[corner], adjacent = outline[(corner+(octant%2 == 0 ? 3 : 1))%4];
-                    float clip = Mathf.Min(.028f+.057f*Noise(octant+41),Mathf.Min(span.x,span.y)*.27f);
+                    float clip = Mathf.Min(.028f+.057f*Noise(octant+41),Mathf.Min(span.x,span.y)*.27f)*edgeBreak;
                     Vector2 point = center+Vector2.Scale(direction,half-bevel)+(adjacent-direction)*(.5f*clip);
                     point += new Vector2(Noise(corner*2+71)-.5f,Noise(corner*2+72)-.5f)*(rim ? .022f : .018f);
                     float split = (Noise(corner+row*8+91)-.5f)*(row == 3 ? .008f : .023f);

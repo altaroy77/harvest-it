@@ -92,6 +92,7 @@ namespace WheatHarvest
             SetLetterAddress(state.playerName);
             transportCrate.Restore(RaiseBarnProp(state.cratePose, .25f));
             Van = new DeliveryVan(this, root);
+            Van.Sync(state.delivery,1f);
             BuildWorkshop(state);
             (millDamage, millDoor, millSails, sailsCloth) = Mill();
             (bakeryDamage, bakeryDoor, chimney) = Bakery();

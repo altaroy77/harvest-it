@@ -85,7 +85,8 @@ namespace WheatHarvest
 
         private void BuildBarnPackingCorner(Transform barn)
         {
-            Transform bench = Group(barn,"Old weighing and packing bench",new Vector3(-2.51f,FarmPlan.BarnFloor,-8.44f));
+            Transform bench = Group(barn,"Old weighing and packing bench",new Vector3(2.60f,FarmPlan.BarnFloor,-2.57f));
+            bench.localRotation = Quaternion.Euler(0,-90f,0);
             BuildWeighingTable(bench);
             foreach (float x in new[] {-1.18f,1.18f})
             {
@@ -98,6 +99,7 @@ namespace WheatHarvest
             BuildSmallBarnCrate(bench,new Vector3(.82f,1.69f,-.096f),.61f,.35f,.18f);
             BuildSmallBarnCrate(bench,new Vector3(.71f,.018f,.061f),.83f,.62f,.34f);
             BuildSmallBarnCrate(bench,new Vector3(.73f,.357f,.032f),.70f,.57f,.24f);
+            BuildPackingSkid(bench,new Vector3(-.69f,.003f,.025f));
 
             BuildBarnBalance(bench,new Vector3(-.54f,1.017f,.045f));
             BuildMeasuringTub(bench,new Vector3(.41f,1.017f,.11f));

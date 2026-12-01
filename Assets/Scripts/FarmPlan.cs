@@ -14,6 +14,9 @@ namespace WheatHarvest
         internal const float BarnGateOpenOverlap = .22f;
         internal const float BarnLetterX = BarnMid + BarnGateHalf * 1.5f - BarnGateOpenOverlap;
         internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
+        internal static readonly Vector2 MarketBay = new Vector2(-56.60f,-27.78f);
+        internal const float MarketRoadX = -43.8f;
+        internal const float MarketBackAxle = 1.43f, MarketWheelOffset = .893f;
         internal static readonly Vector3 TractorShed = new Vector3(-77f, 0f, -36f);
         internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);
         internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
@@ -89,6 +92,23 @@ namespace WheatHarvest
             12,-22, 33,-25, 61,-30, 111,-31, 161,-21, 206,-10, 269,13, 332,43, 416,72, 507,58),
             wear: 1f, fadeIn: 8f, fadeOut: 8f);
 
+        internal static readonly Lane MarketApron = BuildMarketApron();
+
+        private static Lane BuildMarketApron()
+        {
+            float join = MainRoad.DistanceAtX(MarketRoadX);
+            Vector2 finish = MainRoad.At(join);
+            Vector2 road = (MainRoad.At(join+1.35f)-MainRoad.At(join-1.35f)).normalized;
+            Vector2 first = MarketBay+Vector2.right*5.60f, last = finish-road*4.30f;
+            var knots = new Vector2[41];
+            for (int i=0;i<knots.Length;i++)
+            {
+                float t = i/(float)(knots.Length-1), u = 1f-t;
+                knots[i] = u*u*u*MarketBay+3f*u*u*t*first+3f*u*t*t*last+t*t*t*finish;
+            }
+            return new Lane("Wheel tracks into the barn loading bay",2.01f,knots,wear:.63f,fadeIn:1.04f,fadeOut:2.08f);
+        }
+
         internal static readonly Lane[] Lanes =
         {
             MainRoad,
@@ -110,7 +130,8 @@ namespace WheatHarvest
             new Lane("Mill grain intake approach", 1.16f, Outline(-283.6f,167.2f, -285,169.8f,
                 -287.6f,170.8f, Mill.x + 1.22f,Mill.z - 4.15f), wear: .38f, fadeIn: 1.5f, fadeOut: 1.55f),
             new Lane("Far ridge boundary road", 1.53f, Outline(416,72, 431,125, 424,181, 426,248, 418,334, 396,410,
-                362,488, 305,565, 246,626, 199,683, 151,702))
+                362,488, 305,565, 246,626, 199,683, 151,702)),
+            MarketApron
         };
 
         private static readonly Vector2[] Hollow = Outline(15,-45, 16,45, 23,99, 55,152, 74,211, 72,269,
@@ -271,6 +292,14 @@ namespace WheatHarvest
                 index = ~index;
                 return Vector2.Lerp(Points[index - 1], Points[index],
                     Mathf.InverseLerp(Metres[index - 1], Metres[index], distance));
+            }
+
+            internal float DistanceAtX(float x)
+            {
+                for (int i=1;i<Points.Length;i++)
+                    if (x<=Points[i].x)
+                        return Mathf.Lerp(Metres[i-1],Metres[i],Mathf.InverseLerp(Points[i-1].x,Points[i].x,x));
+                return Metres[Metres.Length-1];
             }
 
             internal bool Near(Vector2 point, float radius)

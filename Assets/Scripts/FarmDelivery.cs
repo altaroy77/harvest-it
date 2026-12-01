@@ -59,14 +59,14 @@ namespace WheatHarvest
             return true;
         }
 
-        internal int Tick(FarmState state, float delta)
+        internal int Tick(FarmState state, float delta, bool courierOnRoad = false)
         {
             if (phase == VanPhase.Parked)
                 return 0;
             if (phase == VanPhase.Away)
             {
                 seconds = Mathf.Max(0f, seconds - delta);
-                if (seconds == 0f && (state.packed > 0 || Array.Exists(state.stock, amount => amount > 0)))
+                if (seconds == 0f && !courierOnRoad && (state.packed > 0 || Array.Exists(state.stock, amount => amount > 0)))
                     Change(VanPhase.Approaching);
                 return 0;
             }

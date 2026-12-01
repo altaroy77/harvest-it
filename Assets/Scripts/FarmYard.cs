@@ -13,10 +13,11 @@ namespace WheatHarvest
         private readonly Dictionary<Font,Material> lettering = new Dictionary<Font,Material>();
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
         private FarmBox transportCrate;
-        private readonly Transform[] stockProps = new Transform[3];
+        private readonly Transform[,] stockProps = new Transform[3,2];
+        private readonly int[] shownProducts = {-1,-1,-1};
         private Transform twineDisplay;
         private int ledgerState = -1;
-        private int shownWheat = -1, shownProducts = -1;
+        private int shownWheat = -1;
         private float ledgerNextUpdate;
 
         private FarmUse Action(Transform parent, string name, Vector3 at, Vector3 size, FarmAction action)
@@ -97,18 +98,28 @@ namespace WheatHarvest
             grainPile.gameObject.SetActive(false);
             Action(barn,"Loose wheat storage",stall+new Vector3(0,.36f,.18f),new Vector3(1.76f,.86f,1.71f),FarmAction.Store);
 
-            Transform rack = Group(barn,"Stock rack",new Vector3(.89f,FarmPlan.BarnFloor,-4.04f));
+            Transform rack = Group(barn,"Shipment staging rack beside the barn gates",new Vector3(.73f,FarmPlan.BarnFloor,1.944f));
+            rack.localRotation = Quaternion.Euler(0,180f,0);
             BuildBarnStockRack(rack,posts,floor);
             for(int i=0;i<3;i++)
             {
                 float x=-.94f+i*.92f;
-                stockProps[i] = ParcelModel(rack,(Product)(i+1),$"Visible {(Product)(i+1)} stock");
-                stockProps[i].localPosition=new Vector3(x,.78f,.04f);
+                Product product = (Product)(i+1);
+                for (int slot=0;slot<2;slot++)
+                {
+                    Transform goods = ParcelModel(rack,product,$"Staged {product}");
+                    goods.localPosition = new Vector3(x+(slot==0?-.171f:.178f),product == Product.Bundle ? .711f : .691f,slot==0?.098f:-.062f);
+                    goods.localRotation = product == Product.Bundle ? Quaternion.Euler(80f,slot==0?19f:-11f,0)
+                        : Quaternion.Euler(0,slot==0?-8f:13f,0);
+                    goods.localScale = Vector3.one*(product == Product.Bundle ? .68f : .78f);
+                    stockProps[i,slot] = goods;
+                    goods.gameObject.SetActive(false);
+                }
                 var use = Action(rack,"Goods for shipment",new Vector3(x,.79f,.13f),new Vector3(.77f,.56f,.62f),FarmAction.Pack);
-                use.Product=(Product)(i+1);
+                use.Product=product;
             }
 
-            MakeCrateLoose(barn,new Vector3(2.44f,FarmPlan.BarnFloor+.24f,1.69f));
+            MakeCrateLoose(barn,new Vector3(2.64f,FarmPlan.BarnFloor+.24f,1.83f));
         }
 
         private void BuildWorkstations(FarmState state)
@@ -121,8 +132,9 @@ namespace WheatHarvest
 
             BuildBreadOven();
 
-            Action(Van.Body,"Cargo compartment target",new Vector3(0,1.04f,-2.40f),new Vector3(1.30f,.62f,.53f),FarmAction.Load);
-            Action(Van.Body,"Rear door latch target",new Vector3(0,1.65f,-2.43f),new Vector3(1.31f,.60f,.53f),FarmAction.Send);
+            Action(Van.Body,"Load the van over its rear sill",new Vector3(0,1.04f,-2.40f),new Vector3(1.40f,.69f,.59f),FarmAction.Load);
+            Action(Van.DispatchLatch,"Close the cargo doors and send the van",new Vector3(0,.026f,.033f),
+                new Vector3(.34f,.45f,.23f),FarmAction.Send);
             foreach (LooseCrop drop in state.drops)
                 SpawnCrop(drop,false);
         }
@@ -140,15 +152,15 @@ namespace WheatHarvest
                     storedWheat.sharedMesh = barnWheatLoads[level-1];
                 }
             }
-            int products=0;
-            for(int i=0;i<stockProps.Length;i++)
-                if(state.stock[i+1]>0)
-                    products|=1<<i;
-            if (shownProducts!=products)
+            for (int i=0;i<shownProducts.Length;i++)
             {
-                shownProducts=products;
-                for(int i=0;i<stockProps.Length;i++)
-                    stockProps[i].gameObject.SetActive((products&(1<<i))!=0);
+                int units = state.stock[i+1];
+                int display = units == 0 ? 0 : units < 5 ? 1 : 2;
+                if (shownProducts[i] == display)
+                    continue;
+                shownProducts[i] = display;
+                for (int slot=0;slot<stockProps.GetLength(1);slot++)
+                    stockProps[i,slot].gameObject.SetActive(slot<display);
             }
             if (!update && now < ledgerNextUpdate && ledgerState==state.coins)
                 return;
@@ -164,7 +176,7 @@ namespace WheatHarvest
             state.CheckPhone(collected);
             float lower=100f * meadow / (state.meadow.Length * FarmState.CellsPerSite);
             float upper=100f * ridge / (state.ridge.Length * FarmState.CellsPerSite);
-            string shipments = state.delivery.phase == VanPhase.Parked ? "Фургон у двора"
+            string shipments = state.delivery.phase == VanPhase.Parked ? "Фургон у ворот"
                 : state.delivery.phase == VanPhase.Approaching ? "Фургон подъезжает"
                 : state.delivery.phase == VanPhase.Leaving || state.delivery.phase == VanPhase.Delivering
                     ? $"В пути  +{state.delivery.Quote} монет" : "Амбар открыт";

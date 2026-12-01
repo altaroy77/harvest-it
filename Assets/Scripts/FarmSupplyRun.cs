@@ -15,10 +15,11 @@ namespace WheatHarvest
         private float time;
         private bool moving, launched, skidded, closed;
         internal FarmBox Parcel { get; }
+        internal bool OnRoad => moving;
 
         internal FarmSupplyRun(FarmWorld world, Transform parent, FarmState state)
         {
-            courier = new DeliveryVan(world,parent);
+            courier = new DeliveryVan(world,parent,false);
             courier.Body.name = "Farm supply courier";
             engine = Source(courier.Body,.53f,72f);
             engine.loop = true;
@@ -68,7 +69,7 @@ namespace WheatHarvest
 
         internal bool Tick(FarmState state,float delta)
         {
-            if(state.scytheDelivery == ScytheDelivery.Ordered && !moving)
+            if(state.scytheDelivery == ScytheDelivery.Ordered && !moving && state.delivery.phase != VanPhase.Approaching)
             {
                 time = 0f;
                 moving = true;

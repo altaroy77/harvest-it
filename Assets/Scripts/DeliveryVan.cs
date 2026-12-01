@@ -5,8 +5,11 @@ namespace WheatHarvest
     internal sealed class DeliveryVan
     {
         internal const float DoorTime = .30f;
-        private static readonly float MarketEntry = RoadDistance(-196f), MarketStop = RoadDistance(-43f),
+        private const float ReverseTime = 4.12f, ShiftTime = .24f, OpenAngle = 107f;
+        private const float RoadArrival = FarmDelivery.ApproachTime-ReverseTime-ShiftTime;
+        private static readonly float MarketEntry = RoadDistance(-196f), MarketJunction = RoadDistance(FarmPlan.MarketRoadX),
             MarketExit = RoadDistance(161f);
+        private static readonly float ApronLength = FarmPlan.MarketApron.Metres[^1];
 
         private readonly FarmWorld world;
         private readonly Transform body;
@@ -14,8 +17,11 @@ namespace WheatHarvest
         private readonly Vector3[] wheelCenters = new Vector3[4];
         private readonly Transform[,] parcels = new Transform[12, 4];
         private readonly int[] displayedCargo = { -1, -1, -1, -1 };
+        private readonly Collider[] parkingContacts = new Collider[24];
 
         internal Transform Body => body;
+        internal Transform DispatchLatch { get; }
+        internal bool RearOpen => Quaternion.Angle(doors[0].localRotation,Quaternion.Euler(0,OpenAngle,0)) < 8f;
         internal Vector3 Tail => body.TransformPoint(new Vector3(0f, .4f, -2.68f));
         internal bool Moving { get; private set; }
         internal float Pace { get; private set; }
@@ -41,7 +47,7 @@ namespace WheatHarvest
             }
         }
 
-        internal DeliveryVan(FarmWorld world, Transform parent)
+        internal DeliveryVan(FarmWorld world, Transform parent,bool market = true)
         {
             this.world = world;
             body = new GameObject("Market delivery van").transform;
@@ -72,12 +78,24 @@ namespace WheatHarvest
                 doors[i] = new GameObject(i == 0 ? "Left cargo door" : "Right cargo door").transform;
                 doors[i].SetParent(body, false);
                 doors[i].localPosition = new Vector3(side*.93f,0f,-2.36f);
-                Box(doors[i], "Rear door", -side*.449f,1.57f,-.04f,.886f,1.47f,.09f, cream);
+                Box(doors[i], "Rear door", -side*.449f,1.57f,-.04f,.886f,1.47f,.09f, cream,market);
                 Box(doors[i], "Door panel", -side*.449f,1.60f,-.089f,.70f,1.18f,.024f, pale);
                 Box(doors[i], "Handle", -side*.78f,1.37f,-.111f,.12f,.044f,.058f, steel);
+                if (market && i == 1)
+                {
+                    DispatchLatch = Box(doors[i],"Interior dispatch handle",-.733f,1.47f,.055f,.19f,.048f,.072f,steel);
+                    Box(doors[i],"Stamped latch plate",-.733f,1.47f,.017f,.242f,.098f,.034f,shade);
+                }
                 Box(body, "Tail light", side*.75f,.805f,-2.385f,.19f,.15f,.07f, FarmWorld.Hex(0xb75646));
             }
             Box(body, "Rear bumper", 0,.565f,-2.43f,1.93f,.15f,.17f, steel);
+            if (market)
+            {
+                world.BuildingBox(body,"Riveted steel loading sill",new Vector3(0,.881f,-2.338f),
+                    new Vector3(1.81f,.068f,.083f),steel,BuildingFinish.BarnIron);
+                for (int bolt=0;bolt<7;bolt++)
+                    Box(body,"Flush sill rivet",-.75f+bolt*.25f,.905f,-2.386f,.023f,.019f,.015f,shade);
+            }
             Box(body, "Bonnet", 0,1.02f,1.73f,1.77f,.54f,1.42f, moss, true);
             Box(body, "Cab hood lip", 0,1.26f,1.93f,1.63f,.08f,.96f, moss);
             Box(body, "Cab lower", 0,1.055f,.84f,1.79f,.60f,1.29f, moss);
@@ -114,7 +132,7 @@ namespace WheatHarvest
                 float side = (i & 1) == 0 ? -1f : 1f;
                 wheels[i] = new GameObject("Wheel axle").transform;
                 wheels[i].SetParent(body, false);
-                wheelCenters[i] = new Vector3(side*.893f, .413f, i < 2 ? -1.43f : 1.53f);
+                wheelCenters[i] = new Vector3(side*FarmPlan.MarketWheelOffset,.413f,i < 2 ? -FarmPlan.MarketBackAxle : 1.53f);
                 wheels[i].localPosition = wheelCenters[i];
                 Transform tire = world.Primitive(PrimitiveType.Cylinder, wheels[i], "Rubber tire", Vector3.zero,
                     new Vector3(.824f,.121f,.824f), rubber).transform;
@@ -138,26 +156,10 @@ namespace WheatHarvest
             if (!present)
                 return;
 
-            float fraction = phase switch
-            {
-                VanPhase.Approaching => 1f - Mathf.Pow(1f - delivery.seconds / FarmDelivery.ApproachTime, 1.36f),
-                VanPhase.Leaving => Mathf.Pow(Mathf.InverseLerp(DoorTime,FarmDelivery.ExitTime,delivery.seconds),1.32f),
-                _ => 1f
-            };
-            Pace = phase == VanPhase.Approaching ? Mathf.InverseLerp(1f,.88f,fraction)
-                : Mathf.InverseLerp(0f,.23f,fraction);
-
-            float progress = phase == VanPhase.Leaving
-                ? Mathf.Lerp(MarketStop, MarketExit, fraction) : Mathf.Lerp(MarketEntry, MarketStop, fraction);
-            Vector3 at = RoadPosition(progress, .007f);
-            Vector3 behind = RoadPosition(progress - 1.35f), ahead = RoadPosition(progress + 1.35f);
-            body.SetPositionAndRotation(at, Quaternion.LookRotation(ahead - behind, Vector3.up));
-            float spin = (progress - MarketEntry) * Mathf.Rad2Deg / .415f;
-            foreach (Transform wheel in wheels)
-                wheel.localRotation = Quaternion.Euler(spin,0,0);
+            ParkMarketVan(phase,delivery.seconds);
             for (int i = 0; i < doors.Length; i++)
             {
-                float swing = phase == VanPhase.Parked ? (i == 0 ? 107f : -107f) : 0f;
+                float swing = phase == VanPhase.Parked ? (i == 0 ? OpenAngle : -OpenAngle) : 0f;
                 doors[i].localRotation = Quaternion.RotateTowards(doors[i].localRotation, Quaternion.Euler(0,swing,0), delta*380f);
             }
             bool cargoChanged=false;
@@ -169,6 +171,82 @@ namespace WheatHarvest
             if(cargoChanged)
                 ShowParcels();
         }
+
+        internal bool CanAdvance(FarmDelivery delivery,float delta)
+        {
+            if (delivery.phase != VanPhase.Approaching && delivery.phase != VanPhase.Leaving)
+                return true;
+            var pose = MarketPose(delivery.phase,delivery.seconds+delta);
+            if (!pose.inYard)
+                return true;
+            Physics.SyncTransforms();
+            int count = Physics.OverlapBoxNonAlloc(pose.position+Vector3.up*1.14f,new Vector3(1.00f,1.11f,2.60f),
+                parkingContacts,pose.rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for (int i=0;i<count;i++)
+            {
+                Collider hit = parkingContacts[i];
+                if (hit is CharacterController || (hit.TryGetComponent(out FarmUse use)
+                    && (use.Action == FarmAction.Wheelbarrow || use.Action == FarmAction.Crate || use.Action == FarmAction.Parcel)))
+                    return false;
+            }
+            return count<parkingContacts.Length;
+        }
+
+        private void ParkMarketVan(VanPhase phase,float seconds)
+        {
+            var pose = MarketPose(phase,seconds);
+            Pace = pose.pace;
+            body.SetPositionAndRotation(pose.position,pose.rotation);
+            float spin = pose.travel*Mathf.Rad2Deg/.414f;
+            for (int i=0;i<wheels.Length;i++)
+            {
+                Vector3 touch = body.TransformPoint(wheelCenters[i]-Vector3.up*.414f);
+                float offset = MarketGround(new Vector2(touch.x,touch.z),pose.inYard)-touch.y;
+                wheels[i].localPosition = wheelCenters[i]+body.InverseTransformDirection(Vector3.up*offset);
+                wheels[i].localRotation = Quaternion.Euler(spin,0,0);
+            }
+        }
+
+        private static (Vector3 position,Quaternion rotation,float travel,float pace,bool inYard) MarketPose(VanPhase phase,float seconds)
+        {
+            float road = MarketJunction, dock = 0f, pace = 0f;
+            if (phase == VanPhase.Approaching && seconds < RoadArrival+ShiftTime)
+            {
+                float progress = 1f-Mathf.Pow(1f-Mathf.Clamp01(seconds/RoadArrival),1.43f);
+                road = Mathf.Lerp(MarketEntry,MarketJunction,progress);
+                dock = ApronLength;
+                pace = Mathf.InverseLerp(1f,.91f,progress);
+            }
+            else if (phase == VanPhase.Approaching)
+            {
+                float backing = Mathf.InverseLerp(RoadArrival+ShiftTime,FarmDelivery.ApproachTime,seconds);
+                dock = ApronLength*(1f-Mathf.SmoothStep(0f,1f,backing));
+                pace = Mathf.Sin(backing*Mathf.PI)*.44f;
+            }
+            else if (phase == VanPhase.Leaving)
+            {
+                float progress = Mathf.InverseLerp(DoorTime,FarmDelivery.ExitTime,seconds);
+                float travel = Mathf.Pow(progress,1.57f)*(ApronLength+MarketExit-MarketJunction);
+                dock = Mathf.Min(ApronLength,travel);
+                road += Mathf.Max(0f,travel-ApronLength);
+                pace = Mathf.InverseLerp(0f,.25f,progress);
+            }
+
+            bool inYard = dock < ApronLength;
+            Vector2 point = inYard ? FarmPlan.MarketApron.At(dock) : FarmPlan.MainRoad.At(road);
+            Vector2 direction = inYard
+                ? (FarmPlan.MarketApron.At(dock+.32f)-FarmPlan.MarketApron.At(dock-.32f)).normalized
+                : (FarmPlan.MainRoad.At(road+1.35f)-FarmPlan.MainRoad.At(road-1.35f)).normalized;
+            if (dock == 0f)
+                direction = Vector2.right;
+            float rise = MarketGround(point+direction*1.52f,inYard), fall = MarketGround(point-direction*1.52f,inYard);
+            var heading = new Vector3(direction.x,(rise-fall)/3.04f,direction.y);
+            var position = new Vector3(point.x,(rise+fall)*.5f+.009f,point.y);
+            return (position,Quaternion.LookRotation(heading),road-MarketEntry+dock-ApronLength,pace,inYard);
+        }
+
+        private static float MarketGround(Vector2 point,bool inYard) =>
+            inYard ? FarmLandscape.BarnYardSurfaceHeight(point.x,point.y) : FarmLandscape.Height(point.x,point.y);
 
         private void ShowParcels()
         {
@@ -201,15 +279,7 @@ namespace WheatHarvest
             }
         }
 
-        internal static float RoadDistance(float x)
-        {
-            FarmPlan.Lane road = FarmPlan.MainRoad;
-            for (int i = 1; i < road.Points.Length; i++)
-                if (x <= road.Points[i].x)
-                    return Mathf.Lerp(road.Metres[i - 1], road.Metres[i],
-                        Mathf.InverseLerp(road.Points[i - 1].x, road.Points[i].x, x));
-            return road.Metres[road.Metres.Length - 1];
-        }
+        internal static float RoadDistance(float x) => FarmPlan.MainRoad.DistanceAtX(x);
 
         internal static Vector3 RoadPosition(float distance, float offset = 0f)
         {

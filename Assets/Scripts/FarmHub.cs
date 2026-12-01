@@ -429,10 +429,13 @@ namespace WheatHarvest
             SetText(ridgeProgress,state.PlotOpen(1)?$"{ridge:0.0}%":"Закрыто",.53f,.103f);
         }
 
-        internal Vector3 FarmSpawn(Vector3 position)
+        internal Vector3 FarmSpawn(Vector3 position, bool onLoft = false)
         {
+            bool loft = onLoft && IsOverLoft(position);
             bool workshop = FarmPlan.InWorkshop(position);
-            if (workshop)
+            if (loft)
+                position.y = LoftY + .025f;
+            else if (workshop)
                 position.y = farmHub.position.y + HubFloor + .018f;
             else if (TryBarnSupport(position, out float height))
                 position.y = height + .018f;
@@ -442,6 +445,8 @@ namespace WheatHarvest
             if (!Physics.CheckCapsule(position+Vector3.up*.29f,position+Vector3.up*1.41f,
                 .28f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 return position;
+            if (loft)
+                return LoftLadder.Upper;
             return workshop ? farmHub.TransformPoint(new Vector3(-.05f,HubFloor+.018f,.53f))
                 : FarmLandscape.OnGround(Spawn,.065f);
         }

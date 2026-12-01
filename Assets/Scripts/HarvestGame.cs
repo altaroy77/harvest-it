@@ -39,7 +39,8 @@ namespace WheatHarvest
             saveFailed = !save.CanWrite;
             Vector3 position = new Vector3(farm.x,0f,farm.z);
             world = new FarmWorld(farm);
-            position = world.FarmSpawn(farm.hasPosition && FarmPlan.Playable(position) ? position : FarmWorld.Spawn);
+            position = world.FarmSpawn(farm.hasPosition && FarmPlan.Playable(position) ? position : FarmWorld.Spawn,
+                farm.hasPosition && farm.onBarnLoft);
             var actor = new GameObject("Player");
             player = actor.AddComponent<CharacterController>();
             player.height = 1.71f;
@@ -111,6 +112,11 @@ namespace WheatHarvest
             yaw = Mathf.Repeat(yaw + Input.GetAxisRaw("Mouse X")*2.3f + 180f,360f)-180f;
             pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y")*2.12f,-74f,77f);
             Aim();
+            if (climbing)
+            {
+                UpdateLadder(now,delta);
+                return;
+            }
             bool walking = Move(delta);
             if (walking && now >= footstepsAgain)
             {
@@ -147,7 +153,7 @@ namespace WheatHarvest
             else if (dragged==null && Input.GetKeyDown(KeyCode.E) && use!=null && use!=ClearHandsHint)
             {
                 Interact(target);
-                if(AnsweringPhone || CurrentBook.HasCamera)
+                if(AnsweringPhone || CurrentBook.HasCamera || climbing)
                     return;
             }
             else if (target!=null && target.Action==FarmAction.Tie && use!=null && dragged==null
@@ -325,6 +331,8 @@ namespace WheatHarvest
                     : farm.CanPickUp ? "F  Потянуть" : ClearHandsHint,
                 FarmAction.Crate => BoxHint(use),
                 FarmAction.Wheelbarrow => WheelbarrowHint(),
+                FarmAction.Ladder when world.LoftLadder.CanReach(player.transform.position) => farm.CanPickUp
+                    ? "E  Взяться за лестницу" : ClearHandsHint,
                 FarmAction.Parcel when farm.scytheDelivery==ScytheDelivery.AtDoor => BoxHint(use),
                 _ => StoryHint(use.Action)
             };
@@ -334,6 +342,9 @@ namespace WheatHarvest
         {
             switch(use.Action)
             {
+                case FarmAction.Ladder:
+                    GrabLoftLadder();
+                    return;
                 case FarmAction.Letter:
                     world.ChangeLetter();
                     farm.letterRead=true;
@@ -494,8 +505,12 @@ namespace WheatHarvest
 
         private void Save()
         {
-            Vector3 position=driving?world.Tractor.ExitPoint:player.transform.position;
+            Vector3 position=driving ? world.Tractor.ExitPoint
+                : climbing ? (player.transform.position.y >= world.LoftLadder.MidHeight
+                    ? world.LoftLadder.Upper : world.LoftLadder.Lower)
+                : player.transform.position;
             farm.hasPosition=true;
+            farm.onBarnLoft=!driving && world.IsOnLoft(position);
             farm.x=position.x;
             farm.z=position.z;
             farm.yaw=yaw;

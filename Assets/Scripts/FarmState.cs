@@ -68,7 +68,7 @@ namespace WheatHarvest
         public List<LooseCrop> drops = new List<LooseCrop>();
         public FarmDelivery delivery = new FarmDelivery();
         public FarmProgress progress = new FarmProgress();
-        public bool hasPosition;
+        public bool hasPosition, onBarnLoft;
         public float x, z, yaw, pitch;
 
         internal int Capacity => (2 + progress.Rank(FarmSkill.Carry)) * CellsPerSite;

@@ -5,7 +5,7 @@ namespace WheatHarvest
     internal enum FarmAction
     {
         Letter, Store, Pack, Mill, Oven, Tie, Replant, Load, Send, Loose, Crate,
-        Phone, Hideaway, Shed, Tractor, Catalog, Parcel, Notebook, Wheelbarrow
+        Phone, Hideaway, Shed, Tractor, Catalog, Parcel, Notebook, Wheelbarrow, Ladder
     }
 
     internal sealed class FarmUse : MonoBehaviour

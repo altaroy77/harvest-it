@@ -42,11 +42,15 @@ namespace WheatHarvest
             Transform west = Group(barn, "West wall", new Vector3(left, 0, 0));
             Transform east = Group(barn, "Workshop wall", new Vector3(right, 0, 0));
             west.localRotation = east.localRotation = Quaternion.Euler(0, -90f, 0);
-            BarnSiding(west, back, -4.18f, low, BarnEave, 0, 669);
+            BarnSiding(west, back, -8.13f, low, BarnEave, 0, 661);
+            BarnSiding(west, -8.13f, -6.75f, low, 3.64f, 0, 663);
+            BarnSiding(west, -8.13f, -6.75f, 4.38f, BarnEave, 0, 665);
+            BarnSiding(west, -6.75f, -4.18f, low, BarnEave, 0, 669);
             BarnSiding(west, -4.18f, -2.80f, low, 1.99f, 0, 683);
             BarnSiding(west, -4.18f, -2.80f, 2.95f, BarnEave, 0, 691);
             BarnSiding(west, -2.80f, front, low, BarnEave, 0, 699);
-            BarnSideWindow(west, -3.49f);
+            BarnSideWindow(west, -3.49f, 2.47f, .96f);
+            BarnSideWindow(west, -7.44f, 4.01f, .74f);
             float hallLeft = FarmPlan.WorkshopJoin - FarmPlan.WorkshopPassage;
             float hallRight = FarmPlan.WorkshopJoin + FarmPlan.WorkshopPassage;
             BarnSiding(east, back, hallLeft, low, BarnEave, 0, 703, -1);
@@ -125,19 +129,20 @@ namespace WheatHarvest
             barrier.size = new Vector3(end - start, height, .16f);
         }
 
-        private void BarnSideWindow(Transform west, float center)
+        private void BarnSideWindow(Transform west, float center, float height, float opening)
         {
-            Transform frame = Group(west, "West daylight window", new Vector3(center, 2.47f, 0));
+            float half = opening * .5f;
+            Transform frame = Group(west, "West daylight window", new Vector3(center, height, 0));
             foreach (float x in new[] { -.689f, .689f })
-                BuildingBox(frame, "Window jamb", new Vector3(x, 0, 0), new Vector3(.137f, 1.035f, .24f),
+                BuildingBox(frame, "Window jamb", new Vector3(x, 0, 0), new Vector3(.137f, opening+.075f, .24f),
                     BarnTrim, BuildingFinish.Timber, true);
-            BuildingBox(frame, "Drip cap", Vector3.up * .502f, new Vector3(1.58f, .10f, .31f),
+            BuildingBox(frame, "Drip cap", Vector3.up * (half+.022f), new Vector3(1.58f, .10f, .31f),
                 BarnTrim, BuildingFinish.Timber, true);
-            BuildingBox(frame, "Weathered sill", -Vector3.up * .484f, new Vector3(1.61f, .108f, .40f),
+            BuildingBox(frame, "Weathered sill", -Vector3.up * (half+.004f), new Vector3(1.61f, .108f, .40f),
                 BarnTrim, BuildingFinish.Timber, true);
             foreach (float x in new[] { -.235f, .235f })
-                BuildingBox(frame, "Narrow mullion", new Vector3(x, 0, .033f), new Vector3(.052f, .91f, .10f),
-                    BarnTrim, BuildingFinish.Timber);
+                BuildingBox(frame, "Narrow mullion", new Vector3(x, 0, .033f), new Vector3(.052f, opening-.05f, .10f),
+                    BarnTrim, BuildingFinish.Timber, true);
             BuildingBox(frame, "Sash rail", new Vector3(0, .021f, .033f), new Vector3(1.32f, .063f, .10f),
                 BarnTrim, BuildingFinish.Timber);
             foreach (float x in new[] { -.587f, .59f })
@@ -211,14 +216,22 @@ namespace WheatHarvest
                     float a = Mathf.Lerp(left, right, i / 48f), b = Mathf.Lerp(left, right, (i + 1) / 48f);
                     float heightA = ridgeY - Mathf.Abs(a - mid) * fall, heightB = ridgeY - Mathf.Abs(b - mid) * fall;
                     Color paint = Color.Lerp(BarnRed, BarnRedShade, WheatField.Noise(i, face == front ? 807 : 810) * .62f);
-                    Vector3 lowerA = new Vector3(a, BarnEave - .025f, z);
-                    Vector3 lowerB = new Vector3(b, BarnEave - .025f, z);
-                    Vector3 upperA = new Vector3(a, heightA, z);
-                    Vector3 upperB = new Vector3(b, heightB, z);
-                    if (face == front)
-                        gables.Quad(lowerA, lowerB, upperB, upperA, paint);
+                    void Board(float bottom,float topA,float topB)
+                    {
+                        Vector3 lowerA = new Vector3(a,bottom,z), lowerB = new Vector3(b,bottom,z);
+                        Vector3 upperA = new Vector3(a,topA,z), upperB = new Vector3(b,topB,z);
+                        if (face == front)
+                            gables.Quad(lowerA,lowerB,upperB,upperA,paint);
+                        else
+                            gables.Quad(lowerB,lowerA,upperA,upperB,paint);
+                    }
+                    if (i>=22 && i<26)
+                    {
+                        Board(BarnEave-.025f,5.235f,5.235f);
+                        Board(6.465f,heightA,heightB);
+                    }
                     else
-                        gables.Quad(lowerB, lowerA, upperA, upperB, paint);
+                        Board(BarnEave-.025f,heightA,heightB);
                 }
             }
             ColoredMesh(barn, "Painted gable boards", gables);
@@ -229,7 +242,7 @@ namespace WheatHarvest
                 slope.localRotation = Quaternion.Euler(0, 0, -side * Mathf.Atan(fall) * Mathf.Rad2Deg);
                 float span = reach * Mathf.Sqrt(1f + fall * fall);
                 BuildingBox(slope, "Dark timber roof deck", new Vector3(side * span * .5f, 0, 0),
-                    new Vector3(span, .17f, roofDepth), Hex(0x655549), BuildingFinish.Timber);
+                    new Vector3(span, .17f, roofDepth), Hex(0x655549), BuildingFinish.Timber, true);
                 for (int i = 0; i < 11; i++)
                 {
                     float pitch = span / 11f;
@@ -254,7 +267,6 @@ namespace WheatHarvest
             Transform vent = Group(barn, "Louvered hayloft vent", position);
             if (reverse)
                 vent.localRotation = Quaternion.Euler(0, 180f, 0);
-            Box(vent, "Dark cavity behind louvers", Vector3.zero, new Vector3(1.40f, 1.32f, .08f), Hex(0x3b342c));
             foreach (float y in new[] { -.65f, .65f })
                 BuildingBox(vent, "Wide cream casing", new Vector3(0, y, .056f), new Vector3(1.62f, .108f, .158f),
                     BarnTrim, BuildingFinish.Timber);
@@ -273,21 +285,29 @@ namespace WheatHarvest
         {
             float mid = FarmPlan.BarnMid, left = FarmPlan.BarnLeft, right = FarmPlan.BarnRight;
             float back = FarmPlan.BarnBack, front = FarmPlan.BarnFront, peak = BarnPeak;
-            foreach (float z in new[] { back + .28f, -5.15f, -1.32f, front - .28f })
+            foreach (float z in new[] { back + .28f, LoftEdge, -1.32f, front - .28f })
             {
-                Box(barn, "Timber tie beam", new Vector3(mid, 4.32f, z), new Vector3(right - left - .14f, .26f, .25f), BarnTimber);
-                Beam(barn, "King post", new Vector3(mid, 4.32f, z), new Vector3(mid, peak - .21f, z), .23f, BarnTimber);
+                bool raised = z <= LoftEdge;
+                float tie = raised ? 5.69f : 4.32f;
+                float span = raised ? (right-left)*(peak-tie)/(peak-BarnEave) : right-left-.14f;
+                BuildingBox(barn, "Timber tie beam", new Vector3(mid, tie, z), new Vector3(span, .25f, .25f),
+                    BarnTimber, BuildingFinish.Timber, true);
+                Beam(barn, "King post", new Vector3(mid, tie, z), new Vector3(mid, peak - .21f, z), .23f, BarnTimber);
                 foreach (float x in new[] { left + .16f, right - .16f })
                 {
                     Beam(barn, "Principal rafter", new Vector3(x, BarnEave - .058f, z), new Vector3(mid, peak - .13f, z),
                         .24f, BarnTimber);
-                    Beam(barn, "Truss brace", new Vector3(mid, 4.49f, z), new Vector3(Mathf.Lerp(x, mid, .45f), 5.94f, z),
+                    Beam(barn, "Truss brace", new Vector3(mid, tie+.17f, z),
+                        new Vector3(Mathf.Lerp(x, mid, raised ? .69f : .45f), raised ? 6.78f : 5.94f, z),
                         .17f, BarnTimber);
                 }
             }
 
-            const float edge = -5.15f, deck = 3.19f;
+            const float edge = LoftEdge, deck = LoftSurface - .07f;
             float depth = edge - back;
+            BoxCollider floor = barn.gameObject.AddComponent<BoxCollider>();
+            floor.center = new Vector3(mid,deck,(edge+back)*.5f);
+            floor.size = new Vector3(right-left-.18f,.14f,depth);
             Box(barn, "Heavy loft rim joist", new Vector3(mid, deck - .15f, edge), new Vector3(right - left - .20f, .29f, .20f),
                 BarnTimber, true);
             for (int i = 0; i < 33; i++)
@@ -300,21 +320,10 @@ namespace WheatHarvest
             foreach (float x in new[] { -9.76f, -.58f, 2.85f })
                 BuildingBox(barn, "Loft bearing post", new Vector3(x, 1.69f, edge - .19f), new Vector3(.235f, 3.19f, .23f),
                     BarnTimber, BuildingFinish.Timber, true);
-            const float ladder = -9.71f;
-            foreach (float x in new[] { ladder - .32f, ladder + .32f })
-                Beam(barn, "Ladder stile", new Vector3(x, .12f, edge + .90f), new Vector3(x, 3.63f, edge - .12f), .086f, BarnBoards);
-            for (int i = 0; i < 10; i++)
-                Box(barn, "Ladder rung", new Vector3(ladder, .29f + i * .325f, edge + .85f - i * .095f),
-                    new Vector3(.64f, .054f, .073f), BarnTimber);
-            for (int i = 0; i < 7; i++)
-            {
-                Transform straw = WheatPile(barn, "Dry straw kept in the loft");
-                straw.localPosition = new Vector3(-8.04f + i % 4 * .76f, 3.30f + i / 4 * .18f, -6.03f - i / 4 * .76f);
-                straw.localRotation = Quaternion.Euler(0, i * 67f, 0);
-                straw.localScale = Vector3.one * 1.25f;
-            }
+            BuildLoftLadder(barn);
+            FurnishLoft(barn);
 
-            var pulley = Group(barn, "Hayloft block and tackle", new Vector3(mid+.62f,4.04f,edge));
+            var pulley = Group(barn, "Hayloft block and tackle", new Vector3(mid+.62f,5.57f,edge+.26f));
             foreach (float z in new[] { -.09f, .09f })
             {
                 Transform cheek = Primitive(PrimitiveType.Cylinder, pulley, "Cast pulley cheek", new Vector3(0,-.27f,z),
@@ -322,7 +331,7 @@ namespace WheatHarvest
                 cheek.localRotation = Quaternion.Euler(90f,0,0);
             }
             Box(pulley,"Hanging iron strap",new Vector3(0,-.135f,0),new Vector3(.113f,.28f,.082f),BarnIron);
-            Beam(pulley,"Fastened hemp rope",new Vector3(-.12f,-.27f,-.007f),new Vector3(-.12f,-1.23f,-.007f),.029f,Hex(0xa7885d));
+            Beam(pulley,"Fastened hemp rope",new Vector3(-.12f,-.27f,-.007f),new Vector3(-.12f,-2.36f,-.007f),.029f,Hex(0xa7885d));
             Beam(pulley,"Return of the hemp rope",new Vector3(.12f,-.27f,-.007f),new Vector3(.12f,-.70f,-.007f),.029f,Hex(0xb09570));
         }
 

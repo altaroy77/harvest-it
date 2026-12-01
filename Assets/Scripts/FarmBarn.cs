@@ -175,22 +175,8 @@ namespace WheatHarvest
                     new Vector3(.14f, BarnGateHeight - low, .15f), BarnTrim, BuildingFinish.BarnPaint);
                 Transform leaf = Group(barn, "Open sliding gate",
                     new Vector3(jamb + side * (panel * .5f + FarmPlan.BarnGateLeafGap), low + .044f, front + .19f));
-                BarnSiding(leaf, -panel * .5f, panel * .5f, 0, 3.13f, 0, 763 + side, interior:false);
-                foreach (float x in new[] { -panel * .5f + .049f, panel * .5f - .049f })
-                {
-                    ShapedBarnTimber(leaf, "Gate stile", new Vector3(x, 1.57f, .093f), new Vector3(.097f, 3.14f, .073f),
-                        BarnTrim, BuildingFinish.BarnPaint);
-                    BarnGateHanger(leaf,x);
-                }
-                foreach (float y in new[] { .052f, 1.58f, 3.08f })
-                    ShapedBarnTimber(leaf, "Gate rail", new Vector3(0, y, .096f), new Vector3(panel, .103f, .074f),
-                        BarnTrim, BuildingFinish.BarnPaint);
-                for (int i = 0; i < 2; i++)
-                {
-                    float y = .10f + i * 1.52f;
-                    BarnGateCrossbrace(leaf,panel,y);
-                }
-                BarnGatePull(leaf,-side*.89f);
+                BarnSiding(leaf, -panel * .5f, panel * .5f, 0, BarnGateLeafHeight, 0, 763 + side, interior:false);
+                BarnGateFrame(leaf,panel,side);
                 if (side > 0)
                     BuildBarnLetter(leaf);
             }

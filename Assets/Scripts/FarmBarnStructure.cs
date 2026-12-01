@@ -115,30 +115,14 @@ namespace WheatHarvest
         private void BarnGateHanger(Transform leaf,float x)
         {
             float rail = BarnGateHeight - FarmPlan.BarnFloor - .044f + .043f;
-            BuildingBox(leaf,"Forged roller strap",new Vector3(x,rail-.163f,.131f),
-                new Vector3(.105f,.361f,.030f),BarnIron,BuildingFinish.BarnIron);
+            BuildingBox(leaf,"Forged roller strap",new Vector3(x,rail-.119f,.157f),
+                new Vector3(.105f,.420f,.030f),BarnIron,BuildingFinish.BarnIron);
             Transform wheel = Primitive(PrimitiveType.Cylinder,leaf,"Sliding-door roller",
-                new Vector3(x,rail+.029f,.185f),new Vector3(.157f,.024f,.157f),BarnIron).transform;
+                new Vector3(x,rail+.089f,.185f),new Vector3(.157f,.024f,.157f),BarnIron).transform;
             wheel.localRotation = Quaternion.Euler(90f,0f,0f);
             Paint(wheel,Hex(0x56514a),BuildingFinish.BarnIron);
-            foreach (float y in new[] {rail-.07f,rail-.228f})
-                Box(leaf,"Door strap rivet",new Vector3(x,y,.152f),new Vector3(.037f,.034f,.015f),Hex(0x786a54));
-        }
-
-        private void BarnGateCrossbrace(Transform leaf, float width, float y)
-        {
-            const float plank = .095f, face = .101f;
-            Vector3 a = new Vector3(-width*.45f,y,face), b = new Vector3(width*.45f,y+1.43f,face);
-            Vector3 c = new Vector3(width*.45f,y,face), d = new Vector3(-width*.45f,y+1.43f,face);
-            Vector3 crossing = (a+b)*.5f;
-            Vector3 across = (d-c).normalized;
-            float shoulder = (plank*.5f+.004f)/Vector3.Cross((b-a).normalized,across).magnitude;
-            BarnBeam(leaf,"Continuous half-lapped gate brace",a,b,plank,BarnTrim,BuildingFinish.BarnPaint);
-            BarnBeam(leaf,"Lower shoulder of the gate lap",c,crossing-across*shoulder,plank,BarnTrim,BuildingFinish.BarnPaint);
-            BarnBeam(leaf,"Upper shoulder of the gate lap",crossing+across*shoulder,d,plank,BarnTrim,BuildingFinish.BarnPaint);
-            foreach (Vector3 peg in new[] { crossing,Vector3.Lerp(a,b,.055f),Vector3.Lerp(a,b,.945f),
-                Vector3.Lerp(c,d,.055f),Vector3.Lerp(c,d,.945f) })
-                BarnFastener(leaf,peg+Vector3.forward*.047f,.012f);
+            foreach (float y in new[] {rail-.125f,rail-.25f})
+                Box(leaf,"Door strap rivet",new Vector3(x,y,.174f),new Vector3(.037f,.034f,.015f),Hex(0x786a54));
         }
 
         private void BarnShingleCourses(Transform slope, int side, float span, float depth)
@@ -198,19 +182,6 @@ namespace WheatHarvest
                 cap.Quad(p,p+span,q+span,q,Color.white);
             }
             Paint(ColoredMesh(barn,"Folded sheet-metal ridge cap",cap),color,BuildingFinish.BarnIron,true);
-        }
-
-        private void BarnGatePull(Transform leaf,float x)
-        {
-            const float y = 1.34f;
-            const float z = .123f;
-            for (int side = -1; side <= 1; side += 2)
-                BuildingBox(leaf,"Latch backplate",new Vector3(x,y+side*.111f,z),
-                    new Vector3(.078f,.082f,.026f),BarnIron,BuildingFinish.BarnIron);
-            var grip = new MeshDraft();
-            grip.Tube(t=>new Vector3(x,y + (t-.5f)*.235f,z+.015f+.086f*Mathf.Sin(t*Mathf.PI)),
-                t=>Vector2.one*.016f,Vector3.right,14,9,Hex(0x565149));
-            Paint(ColoredMesh(leaf,"Bent iron gate pull",grip),Color.white,BuildingFinish.BarnIron,true);
         }
 
         private void DressBarnStructure(Transform barn)

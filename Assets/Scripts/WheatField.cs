@@ -29,7 +29,6 @@ namespace WheatHarvest
             internal Mesh mesh;
             internal GameObject stubble;
             internal Bounds bounds;
-            internal bool hasCleared;
         }
 
         internal WheatField(Transform parent, Material material, CropCoverage coverage, FarmState farm, int id)
@@ -281,21 +280,12 @@ namespace WheatHarvest
             }
         }
 
-        internal void FinishSowing()
-        {
-            coverage.Refresh(id, farm.Plot(id));
-            foreach (Chunk chunk in loaded)
-                if (chunk.hasCleared)
-                    Rebuild(chunk);
-        }
-
         private void Rebuild(Chunk chunk)
         {
             scratch.Clear();
             byte[] state = farm.Plot(id);
             Array.Clear(chunk.standingCount, 0, chunk.standingCount.Length);
             Array.Clear(chunk.flattenedCount, 0, chunk.flattenedCount.Length);
-            chunk.hasCleared = false;
             bool hasStubble = false;
             for (int i = 0; i < chunk.plants.Count; i++)
             {
@@ -315,9 +305,6 @@ namespace WheatHarvest
                             break;
                         case Crop.Cut:
                             chunk.flattened[variation][chunk.flattenedCount[variation]++] = local;
-                            break;
-                        case Crop.Collected:
-                            chunk.hasCleared = true;
                             break;
                     }
                     if (part != Crop.Standing)

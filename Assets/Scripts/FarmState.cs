@@ -27,10 +27,11 @@ namespace WheatHarvest
     [Serializable]
     internal sealed class FarmState
     {
-        internal const int Version = 10;
+        internal const int Version = 11;
         private const int ProgressVersion = 7;
         private const int SingleItemHandsVersion = 8;
         private const int SmallerArmfulVersion = 9;
+        private const int WheelbarrowVersion = 10;
         private const int PurchaseCount = (int)Purchase.Wheelbarrow + 1;
         internal const int Stowed = -1;
         internal const int MaxDrops = 256;
@@ -51,7 +52,6 @@ namespace WheatHarvest
         public byte[] meadow = new byte[PlotSizes[0]];
         public byte[] ridge = new byte[PlotSizes[1]];
         public string meadowRuns, ridgeRuns;
-        public float[] sowing = new float[2];
         public int totalHarvested, totalBaked;
         public bool letterRead;
         public MachineStage machine;
@@ -130,7 +130,7 @@ namespace WheatHarvest
                 tool = Stowed;
             if (version < SmallerArmfulVersion)
                 MigrateWheatLoad();
-            if (version < Version && unlocked?.Length == PurchaseCount - 1)
+            if (version < WheelbarrowVersion && unlocked?.Length == PurchaseCount - 1)
                 Array.Resize(ref unlocked,PurchaseCount);
             version = Version;
         }
@@ -227,9 +227,7 @@ namespace WheatHarvest
                 || stock == null || stock.Length != 4 || Array.Exists(stock, count => count < 0)
                 || unlocked == null || unlocked.Length != PurchaseCount
                 || wheelbarrowWheat < 0 || wheelbarrowWheat > FarmWheelbarrow.Capacity || !wheelbarrowPose.IsValid()
-                || (!Owns(Purchase.Wheelbarrow) && (wheelbarrowWheat != 0 || wheelbarrowPose.saved))
-                || sowing == null || sowing.Length != 2
-                || Array.Exists(sowing, duration => !(duration >= 0f && duration <= 24f)))
+                || (!Owns(Purchase.Wheelbarrow) && (wheelbarrowWheat != 0 || wheelbarrowPose.saved)))
                 return false;
             return carried >= 0 && carried <= Capacity && tool >= Stowed && tool <= 1
                 && (tool != 1 || Owns(Purchase.Scythe)) && (tool == Stowed || CanPickUp)
@@ -428,35 +426,6 @@ namespace WheatHarvest
             if (output == Product.Bread)
                 totalBaked += batches;
             return batches;
-        }
-
-        internal bool Sow(int plot)
-        {
-            if (!PlotOpen(plot) || sowing[plot] > 0f || !Array.Exists(Plot(plot), value => (value & 0xaa) != 0))
-                return false;
-            sowing[plot] = 24f;
-            progress.Mark(FarmMilestone.Sown);
-            return true;
-        }
-
-        internal bool Grow(int plot, float seconds)
-        {
-            if (sowing[plot] <= 0f)
-                return false;
-            sowing[plot] = Math.Max(0f, sowing[plot] - seconds);
-            if (sowing[plot] > 0f)
-                return false;
-            byte[] crops = Plot(plot);
-            for (int i = 0; i < crops.Length; i++)
-            {
-                if (crops[i] == CollectedSite)
-                    crops[i] = 0;
-                else
-                    for (int cell = 0; cell < CellsPerSite; cell++)
-                        if (Cell(crops[i], cell) == Crop.Collected)
-                            crops[i] = (byte)(crops[i] & ~(3 << (cell * 2)));
-            }
-            return true;
         }
     }
 }

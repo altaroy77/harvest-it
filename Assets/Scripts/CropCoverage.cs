@@ -88,12 +88,6 @@ namespace WheatHarvest
 
         private byte CoverageAt(int pixel) => (byte)(255 * standing[pixel] / total[pixel]);
 
-        internal void Refresh(int field, byte[] plot)
-        {
-            for (int i = 0; i < plot.Length; i++)
-                SetStanding(field, i, (byte)FarmState.CountCells(plot[i], Crop.Standing));
-        }
-
         internal void Upload()
         {
             if (!dirty)

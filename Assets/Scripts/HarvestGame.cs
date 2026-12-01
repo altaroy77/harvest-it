@@ -319,8 +319,6 @@ namespace WheatHarvest
                 FarmAction.Oven => farm.Owns(Purchase.Bakery) ? farm.Stock(Product.Flour)>0?"E  Испечь хлеб":null
                     : farm.Owns(Purchase.Mill) && farm.coins>=FarmState.Cost(Purchase.Bakery)
                         ?"E  Починить печь · 255 монет":null,
-                FarmAction.Replant => farm.PlotOpen(use.Plot) ? farm.sowing[use.Plot]==0 && farm.totalHarvested>0
-                    ?"E  Взять семена и засеять":null :farm.coins>=FarmState.Cost(Purchase.Ridge)?"E  Открыть поле · 110 монет":null,
                 FarmAction.Load => farm.delivery.phase==VanPhase.Parked && farm.packed>0
                     && farm.delivery.Units+(farm.packedProduct==Product.Wheat?1:FarmState.CellsPerSite)<=FarmDelivery.Capacity
                         ?"E  Положить груз в кузов":null,
@@ -379,13 +377,6 @@ namespace WheatHarvest
                 case FarmAction.Oven:
                     if(farm.Owns(Purchase.Bakery)) Produce(Product.Bread);
                     else Buy(Purchase.Bakery);
-                    break;
-                case FarmAction.Replant:
-                    if(farm.PlotOpen(use.Plot))
-                    {
-                        if(farm.Sow(use.Plot)) sound.Gather();
-                    }
-                    else Buy(Purchase.Ridge);
                     break;
                 case FarmAction.Load:
                     bool wheat=farm.packedProduct==Product.Wheat || farm.packedProduct==Product.Bundle;

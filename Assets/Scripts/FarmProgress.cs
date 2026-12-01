@@ -3,7 +3,7 @@ using System;
 namespace WheatHarvest
 {
     internal enum FarmSkill { Carry, Tie, Mower, Trailer, Steering }
-    internal enum FarmMilestone { Stored, Sold, FullVan, Tied, Milled, Baked, CutByTractor, Ridge, Sown, Harvested }
+    internal enum FarmMilestone { Stored, Sold, FullVan, Tied, Milled, Baked, CutByTractor, Ridge, Harvested = 9, HalfHarvested }
 
     [Serializable]
     internal sealed class FarmProgress
@@ -18,11 +18,13 @@ namespace WheatHarvest
             (FarmMilestone.Baked, "Испечь первый хлеб", 2),
             (FarmMilestone.CutByTractor, "Скосить первую полосу трактором", 2),
             (FarmMilestone.Ridge, "Открыть дальнее поле", 1),
-            (FarmMilestone.Sown, "Заново засеять поле", 1),
-            (FarmMilestone.Harvested, "Собрать 5% урожая карты", 2)
+            (FarmMilestone.Harvested, "Собрать 5% урожая карты", 2),
+            (FarmMilestone.HalfHarvested, "Собрать половину урожая карты", 1)
         };
 
         private const int SkillCount = 5;
+        // The retired milestone and its replacement share one point so old saves keep their skill budget.
+        private const int LegacySowingCredit = 1 << 8;
         internal const float MowerWidthStep = .22f;
         public int milestones;
         public int[] ranks = new int[SkillCount];
@@ -42,7 +44,7 @@ namespace WheatHarvest
         {
             get
             {
-                int points = 0;
+                int points = (milestones & LegacySowingCredit) != 0 && !Has(FarmMilestone.HalfHarvested) ? 1 : 0;
                 foreach (var entry in Milestones)
                     if (Has(entry.Milestone))
                         points += entry.Points;
@@ -64,7 +66,7 @@ namespace WheatHarvest
         }
 
         internal bool IsValid(MachineStage machine) =>
-            milestones >= 0 && milestones < (1 << Milestones.Length)
+            milestones >= 0 && milestones < (1 << ((int)FarmMilestone.HalfHarvested + 1))
             && ranks != null && ranks.Length == SkillCount && !Array.Exists(ranks, rank => rank < 0 || rank > 2)
             && (machine == MachineStage.Owned || (Rank(FarmSkill.Mower) | Rank(FarmSkill.Trailer) | Rank(FarmSkill.Steering)) == 0)
             && trailerWheat >= 0 && trailerWheat <= TrailerCapacity && Points >= 0;
@@ -81,7 +83,6 @@ namespace WheatHarvest
             if (baked) Mark(FarmMilestone.Baked);
             if (state.unlocked != null && state.unlocked.Length > (int)Purchase.Ridge && state.Owns(Purchase.Ridge))
                 Mark(FarmMilestone.Ridge);
-            if (state.sowing != null && Array.Exists(state.sowing, remaining => remaining > 0f)) Mark(FarmMilestone.Sown);
             if (state.machine != MachineStage.Waiting) Mark(FarmMilestone.Harvested);
 
             bool HasProduct(Product product)

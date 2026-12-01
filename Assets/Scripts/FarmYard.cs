@@ -140,7 +140,6 @@ namespace WheatHarvest
 
         private void BuildWorkstations(FarmState state)
         {
-            Color rough = Hex(0x997651), pale = Hex(0xdbbf89);
             Transform mill = Group(root,"Grain feed and flour chute",
                 FarmLandscape.OnGround(FarmPlan.Mill+new Vector3(3.22f,0,-1.91f)));
             BuildMillGrainFeed(mill);
@@ -148,20 +147,6 @@ namespace WheatHarvest
             millShelter = BuildMillShelter(mill);
 
             BuildBreadOven();
-
-            for (int i=0;i<2;i++)
-            {
-                Vector3 seat = FarmPlan.Barn + new Vector3(.69f+i*.91f,0,-1.80f);
-                seat.y = barnFloorY;
-                Transform seed = Group(root,"Seed crate",seat);
-                Box(seed,"Seed chest",new Vector3(0,.29f,0),new Vector3(.71f,.58f,.57f),rough,true);
-                Box(seed,"Seed chest lid",new Vector3(0,.60f,0),new Vector3(.76f,.065f,.63f),pale);
-                Transform tag = Group(seed,"Seed packet tag",new Vector3(0,.39f,.294f));
-                Box(tag,"Tied paper",Vector3.zero,new Vector3(.55f,.205f,.009f),pale);
-                WorldText(tag,"Seed packet name",new Vector3(0,.073f,.008f),i==0?"Семена\nБлижнее поле":"Семена\nДальнее поле",.46f,.14f,true);
-                var action = Action(seed,"Seed chest access",new Vector3(0,.48f,.13f),new Vector3(.73f,.39f,.63f),FarmAction.Replant);
-                action.Plot=i;
-            }
 
             Action(Van.Body,"Cargo compartment target",new Vector3(0,1.04f,-2.40f),new Vector3(1.30f,.62f,.53f),FarmAction.Load);
             Action(Van.Body,"Rear door latch target",new Vector3(0,1.65f,-2.43f),new Vector3(1.31f,.60f,.53f),FarmAction.Send);
@@ -211,9 +196,13 @@ namespace WheatHarvest
             ledgerNextUpdate=now+1.4f;
             ledgerState=state.coins;
             int meadow = FarmState.Collected(state.meadow), ridge = FarmState.Collected(state.ridge);
-            if ((long)(meadow + ridge) * 20 >= (state.meadow.Length + state.ridge.Length) * FarmState.CellsPerSite)
+            int collected = meadow + ridge;
+            int total = (state.meadow.Length + state.ridge.Length) * FarmState.CellsPerSite;
+            if (20L * collected >= total)
                 state.progress.Mark(FarmMilestone.Harvested);
-            state.CheckPhone(meadow + ridge);
+            if (2L * collected >= total)
+                state.progress.Mark(FarmMilestone.HalfHarvested);
+            state.CheckPhone(collected);
             float lower=100f * meadow / (state.meadow.Length * FarmState.CellsPerSite);
             float upper=100f * ridge / (state.ridge.Length * FarmState.CellsPerSite);
             string shipments = state.delivery.phase == VanPhase.Parked ? "Фургон у двора"

@@ -113,9 +113,6 @@ namespace WheatHarvest
         internal void Tick(FarmState state, float time, float delta)
         {
             Wheelbarrow?.Tick(delta,state.wheelbarrowWheat);
-            for (int i = 0; i < fields.Length; i++)
-                if (state.Grow(i, delta))
-                    fields[i].FinishSowing();
             if (state.Owns(Purchase.Mill))
                 millSails.Rotate(0f, 0f, delta * 20f, Space.Self);
             if (!state.Owns(Purchase.Bakery))

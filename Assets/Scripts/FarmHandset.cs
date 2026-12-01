@@ -55,11 +55,11 @@ namespace WheatHarvest
         {
             float t = Mathf.SmoothStep(0f,1f,progress);
             Transform view = eye.transform;
-            Vector3 ear = eye.ViewportToWorldPoint(new Vector3(.053f,.46f,.29f));
+            Vector3 rightEar = eye.ViewportToWorldPoint(new Vector3(.947f,.46f,.29f));
             Vector3 rise = Seat + mount.TransformVector(new Vector3(0,.15f,.03f));
-            Vector3 reach = ear + view.forward * .25f - view.up * .054f;
-            Vector3 point = Curve(Seat,rise,reach,ear,t);
-            Quaternion listening = view.rotation * Quaternion.Euler(7f,-113f,9f);
+            Vector3 reach = rightEar + view.forward * .25f - view.up * .054f;
+            Vector3 point = Curve(Seat,rise,reach,rightEar,t);
+            Quaternion listening = view.rotation * Quaternion.Euler(7f,113f,-9f);
             body.SetPositionAndRotation(point,Quaternion.Slerp(mount.rotation,listening,t));
             UpdateCord();
         }

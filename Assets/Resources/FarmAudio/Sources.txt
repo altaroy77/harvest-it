@@ -1,0 +1,17 @@
+Edited excerpts from CC0 1.0 recordings.
+grass - Fission9 - https://freesound.org/people/Fission9/sounds/521587/
+road - Sadiquecat - https://freesound.org/people/Sadiquecat/sounds/802067/
+birds - bajko - https://freesound.org/people/bajko/sounds/385280/
+rustle - TheSupremeMuffinPooter - https://freesound.org/people/TheSupremeMuffinPooter/sounds/525268/
+wind - szelestamas - https://freesound.org/people/szelestamas/sounds/620100/
+paper - Brokenphono - https://freesound.org/people/Brokenphono/sounds/344369/
+door - monotraum - https://freesound.org/people/monotraum/sounds/208695/
+motor - qubodup - https://freesound.org/people/qubodup/sounds/187564/
+wheat - bdvictor - https://freesound.org/people/bdvictor/sounds/240914/
+birds - squashy555 - https://freesound.org/people/squashy555/sounds/244357/
+snap - Glitchedtones - https://freesound.org/people/Glitchedtones/sounds/322416/
+sack - detamine - https://freesound.org/people/detamine/sounds/458373/
+wood - Anthousai - https://freesound.org/people/Anthousai/sounds/398782/
+
+David speech - original invented phoneme sequences synthesized with Kokoro-82M v1.0 (Apache 2.0 model) - https://huggingface.co/hexgrad/Kokoro-82M
+Booth idle signal - original game audio based on the 425 Hz Russian short-tone cadence documented by ITU-T - https://www.itu.int/ITU-T/inr/forms/files/tones-0203.pdf#page=21

@@ -1,0 +1,11 @@
+/Library/
+/Logs/
+/Temp/
+/UserSettings/
+/obj/
+/.vs/
+/Build/
+/Recovery/
+/Build-Windows.ps1
+/*.csproj
+/*.sln

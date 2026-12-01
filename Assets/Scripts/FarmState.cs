@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+
+namespace WheatHarvest
+{
+    internal enum Crop : byte { Standing, Cut, Collected }
+    internal enum Product { Wheat, Bundle, Flour, Bread }
+    internal enum Purchase { Scythe, Twine, Mill, Bakery, Ridge }
+    internal enum MachineStage { Waiting, Ringing, Heard, BoxOpened, HasKey, Owned }
+    internal enum ScytheDelivery { None, Ordered, AtDoor }
+
+    [Serializable]
+    internal sealed class LooseCrop
+    {
+        public Product product;
+        public int units;
+        public UnityEngine.Vector3 position;
+        public UnityEngine.Quaternion rotation;
+
+        internal bool IsValid() => (uint)product <= (uint)Product.Bread && units > 0 && units <= 168
+            && float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z)
+            && float.IsFinite(rotation.x) && float.IsFinite(rotation.y)
+            && float.IsFinite(rotation.z) && float.IsFinite(rotation.w);
+    }
+
+    [Serializable]
+    internal sealed class FarmState
+    {
+        internal const int Version = 6;
+        internal const int CellsPerSite = 4;
+        private const byte CollectedSite = 0xaa;
+        internal static readonly int[] PlotSizes = { FieldLayout.Plots[0].Plants.Length, FieldLayout.Plots[1].Plants.Length };
+        internal static readonly int[] Prices = { 2, 17, 15, 23 };
+        private static readonly int[] Costs = { 48, 36, 140, 255, 110 };
+
+        public int version = Version;
+        public int coins;
+        public int carried;
+        public int tool;
+        public int[] stock = new int[4];
+        public bool[] unlocked = new bool[5];
+        public byte[] meadow = new byte[PlotSizes[0]];
+        public byte[] ridge = new byte[PlotSizes[1]];
+        public string meadowRuns, ridgeRuns;
+        public float[] sowing = new float[2];
+        public int totalHarvested, totalBaked;
+        public bool letterRead;
+        public MachineStage machine;
+        public int phoneHangUps, phoneResumeLine;
+        public ScytheDelivery scytheDelivery;
+        public bool tractorParked;
+        public float tractorX, tractorZ, tractorYaw;
+        public int packed;
+        public Product packedProduct;
+        public List<LooseCrop> drops = new List<LooseCrop>();
+        public FarmDelivery delivery = new FarmDelivery();
+        public bool hasPosition;
+        public float x, z, yaw, pitch;
+
+        internal int Capacity => (Owns(Purchase.Twine) ? 42 : 24) * CellsPerSite;
+        internal bool FreeHands => carried == 0 && packed == 0;
+        internal bool Owns(Purchase purchase) => unlocked[(int)purchase];
+        internal bool PlotOpen(int plot) => plot == 0 || Owns(Purchase.Ridge);
+        internal static int Cost(Purchase purchase) => Costs[(int)purchase];
+        internal int Stock(Product product) => stock[(int)product];
+        internal byte[] Plot(int plot) => plot == 0 ? meadow : ridge;
+
+        internal void Upgrade()
+        {
+            delivery ??= new FarmDelivery();
+            drops ??= new List<LooseCrop>();
+            if (version < 1 || version > Version)
+                return;
+            if (version <= 2)
+            {
+                int oldMeadow = version == 1 ? FieldLayout.OriginalSizes[0] : FieldLayout.Plots[0].LegacyCount;
+                int oldRidge = version == 1 ? FieldLayout.OriginalSizes[1] : FieldLayout.Plots[1].LegacyCount;
+                if (!ValidPlot(meadow, oldMeadow, true) || !ValidPlot(ridge, oldRidge, true))
+                    return;
+                Array.Resize(ref meadow, PlotSizes[0]);
+                Array.Resize(ref ridge, PlotSizes[1]);
+            }
+            else if (meadowRuns != null || ridgeRuns != null)
+            {
+                meadow = Decode(meadowRuns, PlotSizes[0]);
+                ridge = Decode(ridgeRuns, PlotSizes[1]);
+                meadowRuns = ridgeRuns = null;
+            }
+
+            if (version >= 5)
+            {
+                version = Version;
+                return;
+            }
+            if (!ValidPlot(meadow, PlotSizes[0], true) || !ValidPlot(ridge, PlotSizes[1], true)
+                || stock == null || stock.Length != 4 || delivery.cargo == null || delivery.cargo.Length != 4)
+                return;
+            for (int i = 0; i < meadow.Length; i++)
+                meadow[i] = (byte)(meadow[i] * 0x55);
+            for (int i = 0; i < ridge.Length; i++)
+                ridge[i] = (byte)(ridge[i] * 0x55);
+            carried = ScaleOld(carried);
+            totalHarvested = ScaleOld(totalHarvested);
+            stock[0] = ScaleOld(stock[0]);
+            delivery.cargo[0] = ScaleOld(delivery.cargo[0]);
+            version = Version;
+        }
+
+        private static int ScaleOld(int amount) => amount < 0 ? amount : (int)Math.Min(int.MaxValue, (long)amount * CellsPerSite);
+
+        internal FarmState ForSave()
+        {
+            FarmState copy = (FarmState)MemberwiseClone();
+            copy.meadowRuns = Encode(meadow);
+            copy.ridgeRuns = Encode(ridge);
+            copy.meadow = copy.ridge = null;
+            return copy;
+        }
+
+        private static string Encode(byte[] plot)
+        {
+            List<byte> runs = new List<byte>();
+            for (int start = 0; start < plot.Length;)
+            {
+                int end = start + 1;
+                while (end < plot.Length && end - start < ushort.MaxValue && plot[end] == plot[start])
+                    end++;
+                int length = end - start;
+                runs.Add(plot[start]);
+                runs.Add((byte)length);
+                runs.Add((byte)(length >> 8));
+                start = end;
+            }
+            return Convert.ToBase64String(runs.ToArray());
+        }
+
+        private static byte[] Decode(string value, int size)
+        {
+            if (string.IsNullOrEmpty(value))
+                return null;
+            byte[] runs = Convert.FromBase64String(value);
+            if (runs.Length % 3 != 0 || runs.Length > size * 3)
+                return null;
+            byte[] decoded = new byte[size];
+            int position = 0;
+            for (int i = 0; i < runs.Length; i += 3)
+            {
+                int length = runs[i + 1] | (runs[i + 2] << 8);
+                if (length <= 0 || length > size - position)
+                    return null;
+                if (runs[i] != 0)
+                    Array.Fill(decoded, runs[i], position, length);
+                position += length;
+            }
+            return position == size ? decoded : null;
+        }
+
+        internal bool IsValid()
+        {
+            if (version != Version || coins < 0 || totalHarvested < 0 || totalBaked < 0
+                || delivery == null || !delivery.IsValid()
+                || (uint)machine > (uint)MachineStage.Owned || (uint)scytheDelivery > (uint)ScytheDelivery.AtDoor
+                || (scytheDelivery != ScytheDelivery.None && unlocked != null && unlocked.Length > 0 && Owns(Purchase.Scythe))
+                || (tractorParked && (machine != MachineStage.Owned || !float.IsFinite(tractorX)
+                    || !float.IsFinite(tractorZ) || !float.IsFinite(tractorYaw)))
+                || drops == null || drops.Count > 256 || drops.Exists(drop => drop == null || !drop.IsValid())
+                || packed < 0 || (uint)packedProduct > (uint)Product.Bread
+                || packed > (packedProduct == Product.Wheat ? Capacity : 8) || (packed > 0 && carried > 0)
+                || stock == null || stock.Length != 4 || Array.Exists(stock, count => count < 0)
+                || unlocked == null || unlocked.Length != 5
+                || sowing == null || sowing.Length != 2
+                || Array.Exists(sowing, duration => !(duration >= 0f && duration <= 24f)))
+                return false;
+            return carried >= 0 && carried <= Capacity && tool >= 0 && tool <= 1
+                && (tool == 0 || Owns(Purchase.Scythe))
+                && (!Owns(Purchase.Bakery) || Owns(Purchase.Mill))
+                && ValidPlot(meadow, PlotSizes[0]) && ValidPlot(ridge, PlotSizes[1]);
+        }
+
+        private static bool ValidPlot(byte[] plot, int size, bool legacy = false) => plot != null && plot.Length == size
+            && !Array.Exists(plot, value => legacy ? value > 2 : (value & (value >> 1) & 0x55) != 0);
+
+        internal static Crop Cell(byte site, int cell) => (Crop)((site >> (cell * 2)) & 3);
+
+        private void SetCell(int plot, int site, int cell, Crop crop)
+        {
+            byte[] data = Plot(plot);
+            int shift = cell * 2;
+            data[site] = (byte)((data[site] & ~(3 << shift)) | ((int)crop << shift));
+        }
+
+        internal static int CountCells(byte site, Crop crop)
+        {
+            int amount = 0;
+            for (int cell = 0; cell < CellsPerSite; cell++)
+                if (Cell(site, cell) == crop)
+                    amount++;
+            return amount;
+        }
+
+        internal static int Collected(byte[] plot)
+        {
+            int count = 0;
+            foreach (byte site in plot)
+                count += site == CollectedSite ? CellsPerSite : site == 0 || site == 0x55 ? 0 : CountCells(site, Crop.Collected);
+            return count;
+        }
+
+        internal bool CheckPhone(int collected)
+        {
+            if (machine != MachineStage.Waiting || (long)collected * 5 < (meadow.Length + ridge.Length) * CellsPerSite)
+                return false;
+            machine = MachineStage.Ringing;
+            return true;
+        }
+
+        internal bool OrderScythe()
+        {
+            if (Owns(Purchase.Scythe) || scytheDelivery != ScytheDelivery.None || coins < Cost(Purchase.Scythe))
+                return false;
+            coins -= Cost(Purchase.Scythe);
+            scytheDelivery = ScytheDelivery.Ordered;
+            return true;
+        }
+
+        internal bool ReceiveScythe()
+        {
+            if (scytheDelivery != ScytheDelivery.AtDoor)
+                return false;
+            scytheDelivery = ScytheDelivery.None;
+            unlocked[(int)Purchase.Scythe] = true;
+            return true;
+        }
+
+        internal bool Cut(int plot, int index, int cell)
+        {
+            if (!PlotOpen(plot) || Cell(Plot(plot)[index], cell) != Crop.Standing)
+                return false;
+            SetCell(plot, index, cell, Crop.Cut);
+            return true;
+        }
+
+        internal bool Gather(int plot, int index, int cell)
+        {
+            if (!PlotOpen(plot) || carried >= Capacity || packed > 0 || Cell(Plot(plot)[index], cell) != Crop.Cut)
+                return false;
+            SetCell(plot, index, cell, Crop.Collected);
+            carried++;
+            totalHarvested++;
+            return true;
+        }
+
+        internal bool Pack(Product product)
+        {
+            if (!FreeHands)
+                return false;
+            int index = (int)product;
+            int amount = Math.Min(stock[index], product == Product.Wheat ? Capacity : 8);
+            if (amount <= 0)
+                return false;
+            packedProduct = product;
+            packed = amount;
+            stock[index] -= amount;
+            return true;
+        }
+
+        internal void Unpack()
+        {
+            stock[(int)packedProduct] += packed;
+            packed = 0;
+        }
+
+        internal int Unload()
+        {
+            int amount = carried;
+            carried = 0;
+            stock[(int)Product.Wheat] += amount;
+            return amount;
+        }
+
+        internal bool Buy(Purchase purchase)
+        {
+            if (purchase == Purchase.Scythe || Owns(purchase) || coins < Cost(purchase)
+                || (purchase == Purchase.Bakery && !Owns(Purchase.Mill)))
+                return false;
+            coins -= Cost(purchase);
+            unlocked[(int)purchase] = true;
+            return true;
+        }
+
+        internal int Produce(Product output, bool all)
+        {
+            Product input;
+            int quantity;
+            switch (output)
+            {
+                case Product.Bundle when Owns(Purchase.Twine):
+                    input = Product.Wheat;
+                    quantity = 6 * CellsPerSite;
+                    break;
+                case Product.Flour when Owns(Purchase.Mill):
+                    input = Product.Wheat;
+                    quantity = 4 * CellsPerSite;
+                    break;
+                case Product.Bread when Owns(Purchase.Bakery):
+                    input = Product.Flour;
+                    quantity = 1;
+                    break;
+                default:
+                    return 0;
+            }
+
+            int batches = stock[(int)input] / quantity;
+            if (!all)
+                batches = Math.Min(1, batches);
+            stock[(int)input] -= batches * quantity;
+            stock[(int)output] += batches;
+            if (output == Product.Bread)
+                totalBaked += batches;
+            return batches;
+        }
+
+        internal bool Sow(int plot)
+        {
+            if (!PlotOpen(plot) || sowing[plot] > 0f || !Array.Exists(Plot(plot), value => (value & 0xaa) != 0))
+                return false;
+            sowing[plot] = 24f;
+            return true;
+        }
+
+        internal bool Grow(int plot, float seconds)
+        {
+            if (sowing[plot] <= 0f)
+                return false;
+            sowing[plot] = Math.Max(0f, sowing[plot] - seconds);
+            if (sowing[plot] > 0f)
+                return false;
+            byte[] crops = Plot(plot);
+            for (int i = 0; i < crops.Length; i++)
+            {
+                if (crops[i] == CollectedSite)
+                    crops[i] = 0;
+                else
+                    for (int cell = 0; cell < CellsPerSite; cell++)
+                        if (Cell(crops[i], cell) == Crop.Collected)
+                            crops[i] = (byte)(crops[i] & ~(3 << (cell * 2)));
+            }
+            return true;
+        }
+    }
+}

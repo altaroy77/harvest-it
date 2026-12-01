@@ -10,6 +10,7 @@ namespace WheatHarvest
         private readonly Mesh[,] fallen = new Mesh[2, Varieties];
         private readonly Material[] finishes = new Material[3];
         private readonly Texture2D ears;
+        internal Mesh[] Armfuls { get; }
 
         internal WheatCanopy()
         {
@@ -24,6 +25,7 @@ namespace WheatHarvest
             for (int detail = 0; detail < fallen.GetLength(0); detail++)
             for (int variant = 0; variant < Varieties; variant++)
                 fallen[detail, variant] = MakePile(variant, new Vector3(.35f,.131f,.36f), detail != 0);
+            Armfuls = MakeArmfuls();
         }
 
         internal Material Finish(int field, bool open) => finishes[open ? field : 2];
@@ -34,30 +36,66 @@ namespace WheatHarvest
         internal Mesh Bundle()
         {
             Draft mesh = new Draft();
-            Color straw = FarmWorld.Hex(0xc8a564);
             const int stalks = 82;
             for (int i = 0; i < stalks; i++)
             {
                 float angle = i * 2.399963f;
                 Vector3 side = new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
-                Vector3 across = Vector3.Cross(Vector3.up,side);
                 float spread = Mathf.Sqrt((i + .5f) / stalks);
                 Vector3 root = side * spread * .083f + Vector3.down * (.36f + WheatField.Noise(i,230)*.078f);
                 Vector3 gathered = side * spread * .051f + Vector3.down * .127f;
                 Vector3 head = side * spread * (.16f + WheatField.Noise(i,232)*.105f)
                     + Vector3.up * (.093f + WheatField.Noise(i,233)*.272f - spread*.035f);
-                Color tint = Color.Lerp(straw,FarmWorld.Hex(0xb5904d),WheatField.Noise(i,234)*.7f);
-                mesh.Stem(root,gathered,across,.0029f,tint,0f,0f);
-                mesh.Stem(gathered,head,across,.00265f,tint,0f,0f);
-                mesh.Stem(gathered,head,side,.0024f,tint*.91f,0f,0f);
-                if (i % 3 != 0)
-                    mesh.Leaf(Vector3.Lerp(gathered,head,.34f),side,across,.39f,tint,i+311,2,.56f,0f);
                 Vector3 axis = Vector3.up * (.127f + WheatField.Noise(i,235)*.081f)
                     + side*(.025f + spread*.08f);
-                mesh.EarPair(head,axis,across,side,.083f,i & 1,0f,
-                    Mathf.Lerp(.83f,1f,WheatField.Noise(i,236)));
+                AddBundleStalk(mesh,i,root,gathered,head,side,axis,.083f);
             }
             return mesh.Build("A bundle of ripe wheat");
+        }
+
+        private static Mesh[] MakeArmfuls()
+        {
+            const int stalksPerUnit = 5;
+            var armful = new Draft();
+            var stages = new Mesh[FarmState.MaxHandCapacity];
+            for (int unit = 0; unit < stages.Length; unit++)
+            {
+                float ring = Mathf.Sqrt((unit + .5f) / stages.Length);
+                float angle = unit * 2.399963f + .41f;
+                var radial = new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                for (int i = 0; i < stalksPerUnit; i++)
+                {
+                    int key = unit * stalksPerUnit + i;
+                    float turn = key * 2.399963f;
+                    var side = new Vector3(Mathf.Cos(turn),0f,Mathf.Sin(turn));
+                    Vector3 grip = radial * (ring*.097f) + side * (.008f + WheatField.Noise(key,261)*.021f);
+                    Vector3 root = grip*1.16f + Vector3.down * (.294f + WheatField.Noise(key,262)*.082f);
+                    Vector3 gathered = grip + Vector3.down * .112f;
+                    Vector3 head = new Vector3(radial.x*.267f,0f,radial.z*.201f)*ring
+                        + side * (.025f + WheatField.Noise(key,263)*.065f)
+                        + Vector3.up * (.104f + WheatField.Noise(key,264)*.216f - ring*.046f);
+                    Vector3 axis = Vector3.up * (.134f + WheatField.Noise(key,265)*.054f)
+                        + radial*(ring*.053f) + side*.026f;
+                    AddBundleStalk(armful,key,root,gathered,head,side,axis,.075f);
+                }
+                // Every larger load retains the existing stalks in place and adds a new group.
+                stages[unit] = armful.Build($"Carried wheat, {unit + 1} units");
+            }
+            return stages;
+        }
+
+        private static void AddBundleStalk(Draft mesh,int key,Vector3 root,Vector3 gathered,Vector3 head,
+            Vector3 side,Vector3 axis,float earWidth)
+        {
+            Vector3 across = Vector3.Cross(Vector3.up,side);
+            Color tint = Color.Lerp(FarmWorld.Hex(0xc8a564),FarmWorld.Hex(0xb5904d),WheatField.Noise(key,234)*.7f);
+            mesh.Stem(root,gathered,across,.0029f,tint,0f,0f);
+            mesh.Stem(gathered,head,across,.00265f,tint,0f,0f);
+            mesh.Stem(gathered,head,side,.0024f,tint*.91f,0f,0f);
+            if (key % 3 != 0)
+                mesh.Leaf(Vector3.Lerp(gathered,head,.34f),side,across,.39f,tint,key+311,2,.56f,0f);
+            mesh.EarPair(head,axis,across,side,earWidth,key & 1,0f,
+                Mathf.Lerp(.83f,1f,WheatField.Noise(key,236)));
         }
 
         internal Mesh[] BarrowLoads()
@@ -138,6 +176,8 @@ namespace WheatHarvest
             foreach (Mesh mesh in stand)
                 Object.Destroy(mesh);
             foreach (Mesh mesh in fallen)
+                Object.Destroy(mesh);
+            foreach (Mesh mesh in Armfuls)
                 Object.Destroy(mesh);
             foreach (Material material in finishes)
                 Object.Destroy(material);

@@ -17,6 +17,8 @@ namespace WheatHarvest
         internal const int OverlayLayer = 30;
         private readonly GameObject sickle, scythe;
         private readonly Transform[] held = new Transform[4];
+        private readonly Mesh[] wheatArmfuls;
+        private readonly MeshFilter heldWheat;
         private float heldScale;
         private float swingElapsed, swingDuration;
         private Vector2 toolSway;
@@ -49,6 +51,7 @@ namespace WheatHarvest
             scythe.transform.SetParent(pivot, false);
             scythe.transform.localScale = Vector3.one * 1.30f;
             world.Craft.Scythe(scythe.transform);
+            wheatArmfuls = world.WheatArmfuls;
             for (int i=0;i<held.Length;i++)
             {
                 held[i]=world.ParcelModel(cameraObject.transform,(Product)i,"Carried crop");
@@ -63,6 +66,9 @@ namespace WheatHarvest
                 }
                 held[i].gameObject.SetActive(false);
             }
+            heldWheat=held[(int)Product.Wheat].GetComponent<MeshFilter>();
+            heldWheat.sharedMesh=wheatArmfuls[0];
+            heldWheat.transform.localRotation=Quaternion.Euler(17f,-12f,16f);
 
             foreach (Transform part in pivot.GetComponentsInChildren<Transform>(true))
                 part.gameObject.layer = OverlayLayer;
@@ -209,20 +215,31 @@ namespace WheatHarvest
 
         internal void ShowCargo(FarmState state,float seconds,float delta,bool walking)
         {
-            int product = state.carried > 0 ? 0 : state.packed > 0 ? (int)state.packedProduct : -1;
+            int product = state.carried > 0 ? (int)Product.Wheat : state.packed > 0 ? (int)state.packedProduct : -1;
             int units = state.carried > 0 ? state.carried : state.packed;
-            float fullness = Mathf.Sqrt(Mathf.Clamp01(units/(float)(product==0?FarmState.MaxHandCapacity:8)));
+            for(int i=0;i<held.Length;i++)
+                if(held[i].gameObject.activeSelf!=(product==i))
+                    held[i].gameObject.SetActive(product==i);
+            float bob = walking ? Mathf.Sin(seconds*10f)*.012f : 0f;
+            if (product == (int)Product.Wheat)
+            {
+                Mesh shape = wheatArmfuls[Mathf.Clamp(units,1,wheatArmfuls.Length)-1];
+                if (heldWheat.sharedMesh != shape)
+                    heldWheat.sharedMesh = shape;
+                float narrowView = Mathf.InverseLerp(16f/9f,4f/3f,camera.aspect);
+                heldWheat.transform.localPosition = new Vector3(-.228f+.064f*narrowView,-.372f+bob,1.04f+.071f*narrowView);
+                heldScale = 0f;
+                return;
+            }
+
+            float fullness = Mathf.Sqrt(Mathf.Clamp01(units/8f));
             float scale = product < 0 ? 0f : Mathf.Lerp(.43f,1.17f,fullness);
             if (heldScale <= 0f && product >= 0)
                 heldScale=scale*.7f;
             heldScale=Mathf.Lerp(heldScale,scale,1f-Mathf.Exp(-18f*delta));
-            for(int i=0;i<held.Length;i++)
-                if(held[i].gameObject.activeSelf!=(product==i))
-                    held[i].gameObject.SetActive(product==i);
             if(product>=0)
             {
                 held[product].localScale=Vector3.one*heldScale;
-                float bob = walking ? Mathf.Sin(seconds*10f)*.012f : 0f;
                 held[product].localPosition=new Vector3(-.25f-fullness*.055f,Mathf.Lerp(-.275f,-.405f,fullness)+bob,.87f);
             }
         }

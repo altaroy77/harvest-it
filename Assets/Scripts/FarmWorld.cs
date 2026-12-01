@@ -37,6 +37,7 @@ namespace WheatHarvest
         private static readonly int TrailUniform = Shader.PropertyToID("_FieldTrail");
         internal readonly FarmCraft Craft;
         internal readonly DeliveryVan Van;
+        internal Mesh[] WheatArmfuls => canopy.Armfuls;
 
         internal FarmWorld(FarmState state)
         {

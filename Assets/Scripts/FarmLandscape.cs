@@ -6,16 +6,16 @@ namespace WheatHarvest
     internal static class FarmLandscape
     {
         private const int TileSpan = 128;
-        private static readonly Color Meadow = FarmWorld.Hex(0x778e50);
-        private static readonly Color Grass = FarmWorld.Hex(0xa2ad65);
-        private static readonly Color Damp = FarmWorld.Hex(0x5e825c);
-        private static readonly Color Loam = FarmWorld.Hex(0x967555);
+        private static readonly Color Meadow = FarmWorld.Hex(0x718054);
+        private static readonly Color Grass = FarmWorld.Hex(0x999e6d);
+        private static readonly Color Damp = FarmWorld.Hex(0x607a55);
+        private static readonly Color Loam = FarmWorld.Hex(0x8e7358);
         private static readonly float BarnGrade = NaturalHeight(FarmPlan.Barn.x, FarmPlan.Barn.z);
         private static readonly Color[] Outlying =
         {
-            FarmWorld.Hex(0xacaa64), FarmWorld.Hex(0xc3aa65), FarmWorld.Hex(0xb9a46c),
-            FarmWorld.Hex(0xc8ad6b), FarmWorld.Hex(0x87975a), FarmWorld.Hex(0xa59068),
-            FarmWorld.Hex(0x96a063), FarmWorld.Hex(0xb99d5d), FarmWorld.Hex(0x93a269)
+            FarmWorld.Hex(0x9f9e66), FarmWorld.Hex(0xb8a269), FarmWorld.Hex(0xad9d70),
+            FarmWorld.Hex(0xbaaa73), FarmWorld.Hex(0x81915d), FarmWorld.Hex(0xa08c69),
+            FarmWorld.Hex(0x8f9965), FarmWorld.Hex(0xae985f), FarmWorld.Hex(0x8a9966)
         };
 
         internal static float Height(float x, float z)
@@ -194,7 +194,7 @@ namespace WheatHarvest
             float bakeYard = Yard(point, new Vector2(FarmPlan.Bakery.x, FarmPlan.Bakery.z - 2), 14f, 10f);
             float millYard = Yard(point, new Vector2(FarmPlan.Mill.x - 1, FarmPlan.Mill.z), 12f, 10f);
             float pad = Mathf.Max(barnYard, bakeYard, millYard);
-            Color tint = Color.Lerp(grass, FarmWorld.Hex(0xa8936c), pad * .86f);
+            Color tint = Color.Lerp(grass, FarmWorld.Hex(0xa08b70), pad * .86f);
             layers = new Vector2(0f, .5f);
             for (int i = 0; i < fields.Length; i++)
             {

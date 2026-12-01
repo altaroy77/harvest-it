@@ -6,6 +6,7 @@ Shader "Wheat Harvest/Farm Building"
         _Finish ("Material", Float) = 0
         _VertexTint ("Use mesh board colors", Float) = 0
         [HideInInspector] _QuietWoodGrain ("Quiet wood grain", Float) = 0
+        [HideInInspector] _PerBoardGrain ("Board grain offset", Float) = 0
         [HideInInspector] _Cull ("Cull mode", Float) = 2
         _WoodGrain ("Weathered timber", 2D) = "gray" {}
     }
@@ -34,11 +35,12 @@ Shader "Wheat Harvest/Farm Building"
                 fixed3 boardTint : COLOR;
                 SHADOW_COORDS(2)
                 UNITY_FOG_COORDS(3)
-                float3 timber : TEXCOORD4;
+                float4 timber : TEXCOORD4;
             };
             float _Finish;
             float _VertexTint;
             float _QuietWoodGrain;
+            float _PerBoardGrain;
             fixed4 _Tint;
             sampler2D _WoodGrain;
             float Hash(float2 p)
@@ -88,6 +90,7 @@ Shader "Wheat Harvest/Farm Building"
                     else
                         o.timber.xy = float2(face.y > .7 ? p.x : p.y,p.z);
                     o.timber.z = v.vertex.y + .5;
+                    o.timber.w = v.color.a*_PerBoardGrain;
                 }
                 TRANSFER_SHADOW(o)
                 UNITY_TRANSFER_FOG(o, o.pos);
@@ -134,7 +137,7 @@ Shader "Wheat Harvest/Farm Building"
                 else if (_Finish < 5.5)
                 {
                     float3 woodTone = baseTone;
-                    float offset = frac(dot(unity_ObjectToWorld._m03_m13_m23,float3(.147,.219,.386)));
+                    float offset = frac(dot(unity_ObjectToWorld._m03_m13_m23,float3(.147,.219,.386)) + i.timber.w);
                     float2 grainUV = i.timber.xy * float2(2.16,.52) + float2(offset,offset * 2.71);
                     float fibers = dot(tex2D(_WoodGrain,grainUV).rgb,float3(.27,.57,.16));
                     float pores = Noise(grainUV * float2(48,9));

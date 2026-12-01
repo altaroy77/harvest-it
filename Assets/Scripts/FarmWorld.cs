@@ -18,8 +18,8 @@ namespace WheatHarvest
         private readonly Material surface;
         private Material terrainFinish;
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
-        private readonly Dictionary<(Color, BuildingFinish, bool, bool), Material> buildingFinishes =
-            new Dictionary<(Color, BuildingFinish, bool, bool), Material>();
+        private readonly Dictionary<(Color, BuildingFinish, bool, bool, bool), Material> buildingFinishes =
+            new Dictionary<(Color, BuildingFinish, bool, bool, bool), Material>();
         private readonly Shader buildingShader;
         private readonly Texture woodGrain;
         private readonly Mesh boulder;
@@ -234,9 +234,10 @@ namespace WheatHarvest
             return part;
         }
 
-        private void Paint(Transform part, Color color, BuildingFinish finish, bool vertexTint = false, bool quietWoodGrain = false)
+        private void Paint(Transform part, Color color, BuildingFinish finish, bool vertexTint = false,
+            bool quietWoodGrain = false, bool perBoardGrain = false)
         {
-            var profile = (color, finish, vertexTint, quietWoodGrain);
+            var profile = (color, finish, vertexTint, quietWoodGrain, perBoardGrain);
             if (!buildingFinishes.TryGetValue(profile, out Material material))
             {
                 material = new Material(buildingShader);
@@ -244,6 +245,7 @@ namespace WheatHarvest
                 material.SetFloat("_Finish", (float)finish);
                 material.SetFloat("_VertexTint",vertexTint ? 1f : 0f);
                 material.SetFloat("_QuietWoodGrain",quietWoodGrain ? 1f : 0f);
+                material.SetFloat("_PerBoardGrain",perBoardGrain ? 1f : 0f);
                 if (vertexTint)
                     material.SetFloat("_Cull",(float)CullMode.Off);
                 if (woodGrain != null && (finish == BuildingFinish.Timber || finish == BuildingFinish.BarnPaint ||

@@ -184,11 +184,17 @@ Shader "Wheat Harvest/Farm Building"
                         value += (Noise(fibers)-.5) * .073;
                     }
                 }
-                else
+                else if (_Finish < 11.5)
                 {
                     float cloud = Noise(w * 29.0);
                     float fibers = Noise(w * float2(945.0,720.0));
                     value = .962 + cloud * .055 + (fibers-.5) * .041;
+                }
+                else
+                {
+                    float oxide = Noise(w * float2(38.0,13.0) + i.world.xz*4.8);
+                    baseTone = lerp(baseTone,float3(.41,.32,.25),smoothstep(.48,.85,oxide)*.21);
+                    value = .91 + oxide*.16;
                 }
                 half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
                 fixed4 color = fixed4(baseTone * value * light, 1);

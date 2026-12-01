@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace WheatHarvest
@@ -197,7 +196,7 @@ namespace WheatHarvest
             DressDavidCorner(loft,seat);
             DressBarnLoftStorage(loft);
 
-            BuildBarnHayfork(loft,new Vector3(-4.81f,.014f,-8.62f));
+            BuildBarnHayfork(loft,-4.81f);
         }
 
         private static Mesh LoftBaleMesh(int shape)
@@ -329,21 +328,7 @@ namespace WheatHarvest
                     straw.Tube(t=>knot+new Vector3(side*t*.059f,.035f*Mathf.Sin(t*2.35f),side*t*t*.033f),
                         t=>Vector2.one*Mathf.Lerp(.005f,.0013f,t),Vector3.forward,8,6,tie);
             }
-            Mesh mesh = straw.Create("Pressed hay with loose stalks and recessed twine");
-            Vector3[] normals = mesh.normals;
-            Vector3[] points = mesh.vertices;
-            var directions = new Dictionary<Vector3Int,Vector3>();
-            Vector3Int SeamKey(int i) => Vector3Int.RoundToInt(points[i]*100000f);
-            for (int i = 0; i < pressedSurfaceVertices; i++)
-            {
-                Vector3Int key = SeamKey(i);
-                directions.TryGetValue(key,out Vector3 direction);
-                directions[key] = direction+normals[i];
-            }
-            for (int i = 0; i < pressedSurfaceVertices; i++)
-                normals[i] = directions[SeamKey(i)].normalized;
-            mesh.normals = normals;
-            return mesh;
+            return straw.Create("Pressed hay with loose stalks and recessed twine",pressedSurfaceVertices);
         }
     }
 }

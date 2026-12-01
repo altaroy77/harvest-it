@@ -9,7 +9,7 @@ namespace WheatHarvest
         private static readonly Color BarnRepairWood = Hex(0xb1946e);
 
         private Transform ShapedBarnTimber(Transform parent, string name, Vector3 at, Vector3 size,
-            Color tint, BuildingFinish finish, bool solid = false, float edgeWear = 1f)
+            Color tint, BuildingFinish finish, bool solid = false, float edgeWear = 1f, float footTaper = 1f)
         {
             // Work in metres so the worn edges stay the same size on a long beam and a short cleat.
             int axis = size.x > size.y && size.x > size.z ? 0 : size.y > size.z ? 1 : 2;
@@ -35,8 +35,9 @@ namespace WheatHarvest
             {
                 float t = sections[section];
                 float cupping = Mathf.Sin(t * Mathf.PI);
-                float a = halfA - (WheatField.Noise(section,seed+21) * .49f + .11f) * chamfer;
-                float b = halfB - (WheatField.Noise(section,seed+37) * .49f + .11f) * chamfer;
+                float taper = Mathf.Lerp(footTaper,1f,Mathf.InverseLerp(0f,.75f,t));
+                float a = halfA*taper - (WheatField.Noise(section,seed+21) * .49f + .11f) * chamfer;
+                float b = halfB*taper - (WheatField.Noise(section,seed+37) * .49f + .11f) * chamfer;
                 float span = Mathf.Clamp(Mathf.Lerp(-halfLength,halfLength,t),-halfLength+endEase,halfLength-endEase);
                 float bowA = (WheatField.Noise(0,seed+45)-.5f) * chamfer * cupping;
                 float bowB = (WheatField.Noise(0,seed+52)-.5f) * chamfer * cupping;

@@ -4,31 +4,80 @@ namespace WheatHarvest
 {
     internal sealed partial class FarmWorld
     {
-        private void BuildBarnHayfork(Transform loft,Vector3 at)
+        private void BuildBarnHayfork(Transform loft,float x)
         {
-            Transform fork = Group(loft,"Hayfork with curved iron tines",at);
-            fork.localRotation = Quaternion.Euler(-8f,14f,-6f);
-            var shaft = new MeshDraft();
-            shaft.Tube(t=>new Vector3(.014f*Mathf.Sin(t*2.7f),.402f+1.23f*t,.006f*t),
-                t=>Vector2.one*Mathf.Lerp(.022f,.016f,t),Vector3.forward,16,12,BarnRepairWood);
-            Paint(ColoredMesh(fork,"Worn oval ash shaft",shaft),Color.white,BuildingFinish.BarnWood,true);
-            Color iron = Hex(0x5d5c51);
-            var head = new MeshDraft();
-            head.TurnedProfile(new[] {
-                new Vector2(.307f,.015f),new Vector2(.341f,.033f),new Vector2(.439f,.029f),
-                new Vector2(.456f,.024f),new Vector2(.439f,.021f),new Vector2(.307f,.012f)
-            },Vector3.up,16,iron);
-            head.Tube(t=>new Vector3(Mathf.Lerp(-.194f,.194f,t),.305f+.049f*Mathf.Sin(t*Mathf.PI),.007f),
-                t=>new Vector2(.016f,.020f),Vector3.up,18,8,iron);
-            for (int i = 0; i < 4; i++)
+            const float length = 1.68f;
+            Color iron = Hex(0x6e6c63), burnished = Hex(0xb8b3a5), ash = Hex(0xbe9461);
+            Vector3 TineAt(int tine,float t)
             {
-                float x = (i-1.5f)*.116f;
-                head.Tube(t=>new Vector3(x*(1f+.08f*t),Mathf.Lerp(.323f,.026f,t),.012f+.110f*t*t),
-                    t=>new Vector2(Mathf.Lerp(.014f,.0017f,t*t),Mathf.Lerp(.011f,.0016f,t*t)),
-                    Vector3.right,12,8,Color.Lerp(iron,Hex(0x807460),i*.13f));
+                float s = (tine-1.5f)/1.5f;
+                float spread = Mathf.SmoothStep(0f,1f,t);
+                return new Vector3(s*Mathf.Lerp(.061f,.147f,spread),.321f-(.323f-.003f*Mathf.Abs(s))*t,
+                    .003f+.153f*t*t+.0043f*s*t);
             }
-            Paint(ColoredMesh(fork,"Socket and four tapered forged tines",head),Color.white,BuildingFinish.BarnIron,true);
-            BarnFastener(fork,new Vector3(0,.413f,.030f),.0105f);
+            Vector3 ShaftAt(float t) => new Vector3(.011f*Mathf.Sin(Mathf.PI*t),Mathf.Lerp(.420f,length,t),.001f-.007f*t*t);
+
+            Transform fork = Group(loft,"Forged four-tine hayfork",Vector3.zero);
+            Quaternion lean = Quaternion.Euler(-9.2f,19f,-.45f);
+            fork.localRotation = lean;
+            // Put the working tips against the floor and the knob against the inner wall face.
+            float lowestTip = float.PositiveInfinity;
+            for (int i = 0; i < 4; i++)
+                lowestTip = Mathf.Min(lowestTip,(lean*TineAt(i,1f)).y);
+            float rest = FarmPlan.BarnBack+.112f-(lean*ShaftAt(.986f)).z;
+            fork.localPosition = new Vector3(x,.0018f-lowestTip,rest);
+
+            var shaft = new MeshDraft();
+            shaft.Tube(ShaftAt,t=>
+            {
+                float handle = Mathf.Lerp(.0185f,.0148f,t) + .0041f*Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.83f,.976f,t));
+                float end = Mathf.InverseLerp(.968f,1f,t);
+                float cap = Mathf.Sqrt(Mathf.Max(.048f,1f-end*end));
+                return new Vector2(handle,handle*.82f)*cap;
+            },Vector3.forward,84,16,ash);
+            Paint(ColoredMesh(fork,"Oval ash shaft with a rounded palm end",shaft,shaft.VertexCount),Color.white,BuildingFinish.BarnWood,true,quietWoodGrain:true);
+
+            var shoulder = new MeshDraft();
+            shoulder.Tube(t=>new Vector3(0,.312f+t*.095f,.004f*(1f-t)),
+                t=>new Vector2(Mathf.Lerp(.077f,.021f,Mathf.Pow(t,.59f)),Mathf.Lerp(.011f,.021f,t)),
+                Vector3.forward,18,14,iron);
+            Paint(ColoredMesh(fork,"Forged shoulders spread from below the socket",shoulder,shoulder.VertexCount),Color.white,BuildingFinish.ForgedSteel,true);
+
+            Transform socket = BarnTurnedMetal(fork,"Tapered iron socket and rolled ferrule",new[] {
+                new Vector2(.371f,.018f),new Vector2(.384f,.0235f),new Vector2(.459f,.023f),
+                new Vector2(.472f,.0215f),new Vector2(.480f,.024f),new Vector2(.490f,.0235f),
+                new Vector2(.493f,.020f),new Vector2(.487f,.0186f),new Vector2(.402f,.015f),new Vector2(.376f,.014f)
+            },Hex(0x5b5750),BuildingFinish.ForgedSteel);
+            BarnFastener(socket,new Vector3(0,.448f,.0237f),.0062f);
+
+            const int lengthSteps = 30, sides = 12;
+            for (int tine = 0; tine < 4; tine++)
+            {
+                var blade = new MeshDraft();
+                Vector3 Point(float t,int side)
+                {
+                    Vector3 center = TineAt(tine,t);
+                    Vector3 tangent = (TineAt(tine,Mathf.Min(1f,t+.003f))-TineAt(tine,Mathf.Max(0f,t-.003f))).normalized;
+                    Vector3 across = Vector3.Cross(tangent,Vector3.forward).normalized, other = Vector3.Cross(tangent,across);
+                    float angle = 2f*Mathf.PI*side/sides;
+                    float taper = Mathf.Pow(1f-t,.63f);
+                    return center + across*(Mathf.Cos(angle)*(.00105f+.0113f*taper))
+                        + other*(Mathf.Sin(angle)*(.00083f+.0075f*taper));
+                }
+                Color Shade(float t) => Color.Lerp(iron,burnished,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.68f,1f,t))*.81f);
+                for (int row = 0; row < lengthSteps; row++)
+                {
+                    float a = row/(float)lengthSteps, b = (row+1)/(float)lengthSteps;
+                    for (int side = 0; side < sides; side++)
+                        blade.Quad(Point(a,side),Point(a,side+1),Point(b,side+1),Point(b,side),Shade(a),Shade(a),Shade(b),Shade(b));
+                }
+                for (int side = 0; side < sides; side++)
+                {
+                    blade.Triangle(TineAt(tine,0f),Point(0f,side+1),Point(0f,side),iron);
+                    blade.Triangle(TineAt(tine,1f),Point(1f,side),Point(1f,side+1),burnished);
+                }
+                Paint(ColoredMesh(fork,"Curved forged tine with a burnished tip",blade,blade.VertexCount),Color.white,BuildingFinish.ForgedSteel,true);
+            }
         }
 
         private void BuildBarnHoist(Transform barn,Vector3 at)

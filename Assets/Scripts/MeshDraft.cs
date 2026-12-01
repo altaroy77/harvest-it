@@ -156,10 +156,25 @@ namespace WheatHarvest
             mesh.RecalculateBounds();
         }
 
-        internal Mesh Create(string name)
+        internal Mesh Create(string name,int smoothVertices = 0)
         {
             Mesh mesh = new Mesh { name = name };
             Write(mesh);
+            if (smoothVertices > 0)
+            {
+                Vector3[] normals = mesh.normals;
+                var directions = new Dictionary<Vector3Int,Vector3>();
+                Vector3Int SeamKey(int i) => Vector3Int.RoundToInt(vertices[i]*100000f);
+                for (int i = 0; i < smoothVertices; i++)
+                {
+                    Vector3Int key = SeamKey(i);
+                    directions.TryGetValue(key,out Vector3 direction);
+                    directions[key] = direction+normals[i];
+                }
+                for (int i = 0; i < smoothVertices; i++)
+                    normals[i] = directions[SeamKey(i)].normalized;
+                mesh.normals = normals;
+            }
             return mesh;
         }
     }

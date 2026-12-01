@@ -173,13 +173,7 @@ namespace WheatHarvest
         {
             var bench = Group(farmHub,"Bundling workbench",new Vector3(1.73f,HubFloor,-1.04f));
             bench.localRotation=Quaternion.Euler(0,-90f,0);
-            HubWood(bench,"Scarred work surface",new Vector3(0,.96f,0),new Vector3(1.84f,.12f,.72f),HubPine,true);
-            HubWood(bench,"Workbench apron",new Vector3(0,.81f,.26f),new Vector3(1.67f,.18f,.12f),HubEndgrain);
-            HubWood(bench,"Tool shelf",new Vector3(0,.29f,-.05f),new Vector3(1.62f,.08f,.51f),HubSiding);
-            foreach (float x in new[] {-.78f,.78f})
-            foreach (float z in new[] {-.25f,.25f})
-                HubWood(bench,"Workbench leg",new Vector3(x,.46f,z),new Vector3(.13f,.93f,.13f),HubEndgrain);
-            Box(bench,"Drawer pull",new Vector3(-.55f,.81f,.334f),new Vector3(.18f,.04f,.05f),HubSteel);
+            BuildBundlingTable(bench);
             HubWood(bench,"Oiled peg rail",new Vector3(0,1.37f,-.29f),new Vector3(1.56f,.29f,.075f),HubEndgrain);
             for (int i=0; i<5; i++)
                 Box(bench,"Hammered peg",new Vector3(-.64f+i*.32f,1.41f,-.219f),
@@ -205,14 +199,9 @@ namespace WheatHarvest
             foreach (float y in new[] {-.076f,.056f})
                 HubWood(saw,"Contoured saw grip",new Vector3(.257f,y,0),new Vector3(.151f,.049f,.061f),HubPine);
             HubWood(saw,"Saw grip end",new Vector3(.314f,-.011f,0),new Vector3(.050f,.144f,.063f),HubPine);
-            Crate(bench,new Vector3(-.46f,.34f,-.024f),.27f);
-            Crate(bench,new Vector3(.43f,.34f,-.027f),.30f);
-            var vise = Group(bench,"Bench vise",new Vector3(-.66f,1.03f,.25f));
-            Box(vise,"Vise base",new Vector3(0,.012f,0),new Vector3(.27f,.072f,.21f),HubSteel);
-            foreach (float z in new[] {-.072f,.075f})
-                Box(vise,"Vise jaw",new Vector3(0,.096f,z),new Vector3(.195f,.12f,.061f),HubSteel);
-            Box(vise,"Vise screw",new Vector3(0,.052f,.131f),new Vector3(.04f,.04f,.18f),HubSteel);
-            Box(vise,"Vise handle",new Vector3(0,.052f,.23f),new Vector3(.29f,.025f,.027f),HubSteel);
+            BuildSmallBarnCrate(bench,new Vector3(-.46f,.330f,-.024f),.31f,.274f,.190f);
+            BuildSmallBarnCrate(bench,new Vector3(.43f,.330f,-.027f),.34f,.286f,.238f);
+            BuildWorkbenchVise(bench,new Vector3(-.66f,1.020f,.25f));
 
             twineDisplay=Group(bench,"Twine and bundling station",new Vector3(.43f,1.026f,.075f));
             BuildTwineSpool(twineDisplay);

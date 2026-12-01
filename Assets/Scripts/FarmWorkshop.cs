@@ -147,12 +147,7 @@ namespace WheatHarvest
         {
             Transform desk = Group(room,"Farm ordering desk",position);
             Color oak = Hex(0x896544), edge = Hex(0x4e4235), enamel = Hex(0x586952);
-            BuildingBox(desk,"Desk top",new Vector3(0,.82f,0),new Vector3(2.12f,.12f,.83f),oak,BuildingFinish.Timber,true);
-            foreach (float x in new[] {-.94f,.94f})
-            foreach (float z in new[] {-.31f,.31f})
-                BuildingBox(desk,"Desk leg",new Vector3(x,.41f,z),new Vector3(.093f,.78f,.094f),edge,BuildingFinish.Timber);
-            Box(desk,"Letter drawer",new Vector3(.33f,.708f,.389f),new Vector3(.48f,.133f,.052f),oak);
-            Box(desk,"Drawer handle",new Vector3(.33f,.715f,.43f),new Vector3(.12f,.035f,.045f),Hex(0xa78a58));
+            BuildOrderingTable(desk,oak,edge);
             Transform chair = Group(desk,"Wooden chair",new Vector3(-.32f,0,.79f));
             chair.localRotation = Quaternion.Euler(0f,-18f,0f);
             BuildingBox(chair,"Chair seat",new Vector3(0,.44f,0),new Vector3(.42f,.076f,.42f),oak,BuildingFinish.Timber);

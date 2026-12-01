@@ -86,20 +86,9 @@ namespace WheatHarvest
         private void BuildBarnPackingCorner(Transform barn)
         {
             Transform bench = Group(barn,"Old weighing and packing bench",new Vector3(-2.51f,FarmPlan.BarnFloor,-8.44f));
-            foreach (float x in new[] {-1.26f,1.26f})
-            foreach (float z in new[] {-.246f,.246f})
-                BuildingBox(bench,"Through-tenoned pine legs",new Vector3(x,.459f,z),
-                    new Vector3(.121f,.912f,.115f),BarnOldWood,BuildingFinish.BarnWood,true);
-            for (int i = 0; i < 5; i++)
-                BuildingBox(bench,"Jointed packing bench top",new Vector3(0,.977f,(i-2)*.138f),
-                    new Vector3(2.82f,.077f,.131f),Color.Lerp(BarnBoards,BarnTimber,WheatField.Noise(i,1524)*.79f),
-                    BuildingFinish.BarnWood,true);
-            foreach (float z in new[] {-.278f,.278f})
-                BuildingBox(bench,"Pegged worktop apron",new Vector3(0,.862f,z),
-                    new Vector3(2.64f,.182f,.06f),BarnTimber,BuildingFinish.BarnWood);
+            BuildWeighingTable(bench);
             foreach (float x in new[] {-1.18f,1.18f})
             {
-                BarnFastener(bench,new Vector3(x,.872f,.314f),.019f);
                 BarnBeam(bench,"Diagonal shelf bracket",new Vector3(x,1.26f,-.493f),new Vector3(x,1.64f,-.084f),.062f,BarnOldWood);
             }
             for (int i = 0; i < 4; i++)
@@ -177,7 +166,7 @@ namespace WheatHarvest
             }
         }
 
-        private void BarnTurnedMetal(Transform parent,string name,Vector2[] profile,Color tint,BuildingFinish finish)
+        private Transform BarnTurnedMetal(Transform parent,string name,Vector2[] profile,Color tint,BuildingFinish finish)
         {
             const int segments = 36;
             var vertices = new Vector3[profile.Length*segments];
@@ -202,6 +191,7 @@ namespace WheatHarvest
             bowl.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             bowl.gameObject.AddComponent<MeshRenderer>();
             Paint(bowl,tint,finish);
+            return bowl;
         }
 
         private void BuildBarnBasket(Transform parent,Vector3 at)

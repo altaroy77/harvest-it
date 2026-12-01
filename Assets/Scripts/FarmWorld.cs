@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
-    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass, BaledStraw, BarnShakes, LetterPaper }
+    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass, BaledStraw, BarnShakes, LetterPaper, ForgedSteel }
 
     internal sealed partial class FarmWorld
     {
@@ -261,10 +261,10 @@ namespace WheatHarvest
             return group;
         }
 
-        internal Transform ColoredMesh(Transform parent, string name, MeshDraft draft)
+        internal Transform ColoredMesh(Transform parent, string name, MeshDraft draft, int smoothVertices = 0)
         {
             Transform part = Group(parent, name, Vector3.zero);
-            part.gameObject.AddComponent<MeshFilter>().sharedMesh = draft.Create(name);
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh = draft.Create(name,smoothVertices);
             part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = colored;
             return part;
         }

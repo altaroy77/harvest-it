@@ -7,6 +7,7 @@ namespace WheatHarvest
         private readonly CharacterController motor;
         private readonly Transform[] hub = new Transform[4], wheel = new Transform[4];
         private readonly Transform mower;
+        private const float CutterHalfWidth = 1.19f;
         private FarmTrailer trailer;
         private float speed, heading, vertical, spin, nextCut;
         private bool cutting;
@@ -56,6 +57,7 @@ namespace WheatHarvest
             mower.SetParent(Body,false);
             mower.localPosition=new Vector3(0,.25f,1.55f);
             BuildMower(world);
+            BuildSteeringEquipment(world);
             Transform use = new GameObject("Climb on the tractor").transform;
             use.SetParent(Body,false);
             use.localPosition=new Vector3(0,1f,-.49f);
@@ -68,8 +70,10 @@ namespace WheatHarvest
 
         internal void SyncEquipment(FarmWorld world, FarmState state)
         {
-            mower.localScale = new Vector3(state.progress.MowerWidth,1f,1f);
-            motor.slopeLimit = 37f + state.progress.Rank(FarmSkill.Steering)*4f;
+            ShowMowerEquipment(state.progress.Rank(FarmSkill.Mower));
+            int steeringRank=state.progress.Rank(FarmSkill.Steering);
+            ShowSteeringEquipment(steeringRank);
+            motor.slopeLimit = 37f + steeringRank*4f;
             if (state.progress.TrailerCapacity > 0)
             {
                 trailer ??= new FarmTrailer(world,Body);
@@ -107,13 +111,14 @@ namespace WheatHarvest
                 wheel[i].localRotation=Quaternion.Euler(i<2?spin:spin*1.61f,0,0);
                 if(i>=2) hub[i].localRotation=Quaternion.Euler(0,steer*27f,0);
             }
+            steeringFace.localRotation=Quaternion.Euler(0,-steer*108f,0);
             mower.localPosition=new Vector3(0,cutting?.21f:.33f,1.55f);
             trailer?.Follow(Body,speed,delta);
             nextCut-=delta;
             if(!cutting || speed<.35f || nextCut>0f)
                 return 0;
             nextCut=.12f;
-            var stroke = new HarvestStroke(mower.position,Body.forward,false,1.19f*state.progress.MowerWidth);
+            var stroke = new HarvestStroke(mower.position,Body.forward,false,CutterHalfWidth*state.progress.MowerWidth);
             int cut = world.Cut(stroke,state.progress.CanFillTrailer);
             if (cut > 0)
             {

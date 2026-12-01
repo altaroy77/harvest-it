@@ -192,7 +192,10 @@ namespace WheatHarvest
         {
             if(!notebook.View.Ready || !farm.progress.Learn(skill,farm.machine))
                 return;
-            world.Tractor.SyncEquipment(world,farm);
+            if (FarmProgress.IsTractorSkill(skill))
+                world.Tractor.SyncEquipment(world,farm);
+            else if (skill == FarmSkill.Tie)
+                world.SyncBundlingStation(farm);
             sound.Unlock();
             Save();
         }

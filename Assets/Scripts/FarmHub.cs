@@ -10,6 +10,8 @@ namespace WheatHarvest
         private const float HubDoorLeft = .29f, HubDoorRight = 1.94f;
         private const float HubDoorHeight = 2.20f;
         private Transform farmHub;
+        private GameObject tyingCradle, tyingPress;
+        private BoxCollider twineUse;
         private TextMesh hubLedger, hubReceipt, meadowProgress, ridgeProgress;
         private static readonly Color HubSiding = Hex(0x9e7854), HubTrim = Hex(0x666d53);
         private static readonly Color HubEndgrain = Hex(0x644832), HubPine = Hex(0xb59061);
@@ -216,7 +218,62 @@ namespace WheatHarvest
 
             twineDisplay=Group(bench,"Twine and bundling station",new Vector3(.43f,1.026f,.075f));
             BuildTwineSpool(twineDisplay);
-            Action(twineDisplay,"Work with twine",new Vector3(0,.116f,0),new Vector3(.44f,.27f,.38f),FarmAction.Tie);
+            twineUse = Action(twineDisplay,"Work with twine",Vector3.zero,Vector3.one,FarmAction.Tie).GetComponent<BoxCollider>();
+            BuildBundlingEquipment(bench);
+        }
+
+        private void BuildBundlingEquipment(Transform bench)
+        {
+            Transform cradle = Group(bench,"Tying cradle and twine guides",new Vector3(-.097f,1.022f,.05f));
+            tyingCradle = cradle.gameObject;
+            Color oak = Hex(0x9b713f), blue = Hex(0x526762), brass = Hex(0xb3945c);
+            HubWood(cradle,"Trough base",new Vector3(0,.024f,0),new Vector3(.656f,.052f,.316f),oak);
+            foreach (float x in new[] {-.252f,.207f})
+            foreach (float side in new[] {-1f,1f})
+            {
+                var jaw = HubWood(cradle,"Splayed oak cradle jaw",new Vector3(x,.097f,side*.098f),
+                    new Vector3(.094f,.164f,.043f),HubPine);
+                jaw.localEulerAngles=Vector3.right*(side*37f);
+                Box(cradle,"Jaw iron mounting shoe",new Vector3(x,.050f,side*.10f),
+                    new Vector3(.127f,.031f,.092f),blue);
+                Primitive(PrimitiveType.Cylinder,cradle,"Bent bolt cap",new Vector3(x,.066f,side*.126f),
+                    new Vector3(.023f,.006f,.023f),brass);
+            }
+            Box(cradle,"Twine guide post",new Vector3(.295f,.085f,-.09f),new Vector3(.043f,.124f,.053f),blue);
+            var guide = new MeshDraft();
+            guide.Tube(t=>new Vector3(.295f+Mathf.Cos(t*Mathf.PI*2f)*.034f,.151f+Mathf.Sin(t*Mathf.PI*2f)*.034f,-.087f),
+                t=>Vector2.one*.0067f,Vector3.forward,26,8,brass,true);
+            ColoredMesh(cradle,"Brass twine eye",guide);
+
+            Transform press = Group(cradle,"Lever tying press",Vector3.zero);
+            tyingPress = press.gameObject;
+            foreach (float x in new[] {-.272f,.218f})
+            {
+                Box(press,"Cast lever pedestal",new Vector3(x,.151f,-.122f),new Vector3(.075f,.227f,.079f),blue);
+                Box(press,"Bolted foot",new Vector3(x,.052f,-.119f),new Vector3(.128f,.036f,.105f),HubSteel);
+                Transform joint = Primitive(PrimitiveType.Cylinder,press,"Pivot bushing",new Vector3(x,.268f,-.122f),
+                    new Vector3(.086f,.050f,.086f),brass).transform;
+                joint.localEulerAngles=Vector3.forward*90f;
+                Beam(press,"Leather-lined compression arm",new Vector3(x,.273f,-.121f),new Vector3(x,.205f,.126f),.048f,blue);
+                HubWood(press,"Rounded press shoe",new Vector3(x,.193f,.072f),new Vector3(.093f,.046f,.134f),HubEndgrain);
+            }
+            Beam(press,"Lever cross shaft",new Vector3(-.33f,.273f,-.122f),new Vector3(.276f,.273f,-.122f),.041f,HubSteel);
+            Vector3 from = new Vector3(-.29f,.273f,-.122f), end = new Vector3(-.31f,.408f,.144f);
+            Beam(press,"Press handle bar",from,end,.035f,blue);
+            Transform grip = Primitive(PrimitiveType.Cylinder,press,"Turned ash handle",end,
+                new Vector3(.054f,.072f,.054f),oak).transform;
+            grip.localRotation=Quaternion.FromToRotation(Vector3.up,end-from);
+        }
+
+        internal void SyncBundlingStation(FarmState state)
+        {
+            int rank = state.progress.Rank(FarmSkill.Tie);
+            bool equipped = state.Owns(Purchase.Twine);
+            twineDisplay.gameObject.SetActive(equipped);
+            tyingCradle.SetActive(equipped && rank >= 1);
+            tyingPress.SetActive(rank >= 2);
+            twineUse.center = rank == 0 ? new Vector3(0,.116f,0) : new Vector3(-.29f,.198f,-.013f);
+            twineUse.size = rank == 0 ? new Vector3(.44f,.27f,.38f) : new Vector3(1.20f,.44f,.47f);
         }
 
         private void BuildTwineSpool(Transform parent)

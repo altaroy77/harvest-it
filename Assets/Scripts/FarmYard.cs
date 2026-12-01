@@ -227,15 +227,12 @@ namespace WheatHarvest
 
         private void BuildWorkstations(FarmState state)
         {
-            Color rough = Hex(0x997651), pale = Hex(0xdbbf89), iron = Hex(0x64675b);
+            Color rough = Hex(0x997651), pale = Hex(0xdbbf89);
             Transform mill = Group(root,"Grain feed and flour chute",
-                FarmLandscape.OnGround(FarmPlan.Mill+new Vector3(-1.05f,0,-3.15f)));
-            Box(mill,"Miller's platform",new Vector3(0,.12f,0),new Vector3(.98f,.26f,.73f),rough);
-            Transform hopper=Box(mill,"Hopper",new Vector3(0,.92f,0),new Vector3(.78f,.48f,.65f),rough);
-            hopper.localRotation=Quaternion.Euler(0,9f,0);
-            Box(mill,"Hopper rim",new Vector3(0,1.17f,0),new Vector3(.85f,.12f,.72f),pale);
-            Box(mill,"Feed gate",new Vector3(0,.70f,-.35f),new Vector3(.23f,.16f,.12f),iron);
+                FarmLandscape.OnGround(FarmPlan.Mill+new Vector3(3.22f,0,-1.91f)));
+            BuildMillGrainFeed(mill);
             Action(mill,"Repair or run the mill",new Vector3(0,.89f,-.14f),new Vector3(.90f,.83f,.65f),FarmAction.Mill);
+            millShelter = BuildMillShelter(mill);
 
             BuildBreadOven();
 
@@ -293,8 +290,6 @@ namespace WheatHarvest
                 for(int i=0;i<stockProps.Length;i++)
                     stockProps[i].gameObject.SetActive((products&(1<<i))!=0);
             }
-            if (twineDisplay.gameObject.activeSelf != state.Owns(Purchase.Twine))
-                twineDisplay.gameObject.SetActive(state.Owns(Purchase.Twine));
             if (!update && now < ledgerNextUpdate && ledgerState==state.coins)
                 return;
             ledgerNextUpdate=now+1.4f;

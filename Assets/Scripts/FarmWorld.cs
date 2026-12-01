@@ -97,6 +97,8 @@ namespace WheatHarvest
         {
             coverage.SetRipeness(state.Owns(Purchase.Ridge));
             bool mill = state.Owns(Purchase.Mill), bakery = state.Owns(Purchase.Bakery);
+            SyncBundlingStation(state);
+            SyncRestoration(mill,bakery);
             millDamage.SetActive(!mill);
             sailsCloth.SetActive(mill);
             millDoor.sharedMaterial = Surface(mill ? Hex(0x96714d) : Hex(0x644633));
@@ -234,11 +236,12 @@ namespace WheatHarvest
             return group;
         }
 
-        internal void ColoredMesh(Transform parent, string name, MeshDraft draft)
+        internal Transform ColoredMesh(Transform parent, string name, MeshDraft draft)
         {
             Transform part = Group(parent, name, Vector3.zero);
             part.gameObject.AddComponent<MeshFilter>().sharedMesh = draft.Create(name);
             part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = colored;
+            return part;
         }
 
         private void Landscape()
@@ -347,8 +350,7 @@ namespace WheatHarvest
                 new Vector2(.32f,2.565f),new Vector2(4.99f,2.275f),new Vector2(5.12f,2.26f),
                 new Vector2(5.12f,.025f)
             },Vector3.up,48,stone);
-            ColoredMesh(mill,"Tapered limewashed tower",tower);
-            Paint(mill.Find("Tapered limewashed tower"),stone,BuildingFinish.Stone);
+            millTower = ColoredMesh(mill,"Tapered limewashed tower",tower);
             for (int row = 0; row < 8; row++)
             for (int i = 0; i < 16; i++)
             {
@@ -380,8 +382,7 @@ namespace WheatHarvest
                     tiles.Quad(ShinglePoint(0f,a),ShinglePoint(0f,b),ShinglePoint(0f,b)+Vector3.down*.102f,
                         ShinglePoint(0f,a)+Vector3.down*.102f,timber);
             }
-            ColoredMesh(mill, "Conical shingle roof", tiles);
-            Paint(mill.Find("Conical shingle roof"), roof, BuildingFinish.Shingles);
+            millRoof = ColoredMesh(mill,"Conical shingle roof",tiles);
             Primitive(PrimitiveType.Sphere,mill,"Terracotta finial",new Vector3(0,7.143f,0),
                 new Vector3(.173f,.257f,.173f),roof);
             Renderer door = BuildMillDoor(mill,timber);
@@ -444,7 +445,7 @@ namespace WheatHarvest
         {
             Transform bakery = Group(root, "Bakery", FarmLandscape.OnGround(FarmPlan.Bakery, -.08f));
             Color plaster = Hex(0xe4c898), brick = Hex(0xb57954), timber = Hex(0x74543e);
-            BuildingBox(bakery, "Plaster walls", new Vector3(0, 1.27f, 0), new Vector3(5.15f, 2.54f, 4.0f),
+            bakeryWalls = BuildingBox(bakery, "Plaster walls", new Vector3(0, 1.27f, 0), new Vector3(5.15f, 2.54f, 4.0f),
                 plaster, BuildingFinish.Plaster, true);
             BuildingBox(bakery, "Rubble foundation", new Vector3(0, .18f, 0), new Vector3(5.28f, .52f, 4.11f),
                 Hex(0xa3957a), BuildingFinish.Stone);
@@ -476,6 +477,7 @@ namespace WheatHarvest
             Beam(damage, "Board", new Vector3(-.62f, -.39f, 0f), new Vector3(.63f, .47f, 0f), .14f, Hex(0x967253));
             Beam(damage, "Board", new Vector3(-.62f, .46f, -.04f), new Vector3(.63f, -.38f, -.04f), .14f, Hex(0x89694e));
             Crate(bakery, new Vector3(1.87f, 0, -2.1f), .44f);
+            bakeryCanopy = BuildBakeryCanopy(bakery);
             return (damage.gameObject, door.GetComponent<Renderer>(), chimney);
         }
 

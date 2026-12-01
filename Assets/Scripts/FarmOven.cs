@@ -114,6 +114,7 @@ namespace WheatHarvest
             }
             Action(oven,"Repair or light the oven",new Vector3(0,.845f,-.566f),
                 new Vector3(.91f,.80f,.37f),FarmAction.Oven);
+            ovenBoarding = BuildOvenBoarding(oven);
         }
     }
 }

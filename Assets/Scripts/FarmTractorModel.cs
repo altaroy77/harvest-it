@@ -10,6 +10,7 @@ namespace WheatHarvest
         private static readonly Color Iron = FarmWorld.Hex(0x57534c);
         private static readonly Color Rubber = FarmWorld.Hex(0x343032);
         private static readonly Color Brass = FarmWorld.Hex(0x9d8760);
+        private Transform steeringFace;
 
         private void BuildBodywork(FarmWorld world)
         {
@@ -150,6 +151,7 @@ namespace WheatHarvest
             var wheelRoot = new GameObject("Three-spoke steering wheel").transform;
             wheelRoot.SetParent(Body,false);
             wheelRoot.SetLocalPositionAndRotation(new Vector3(0,1.413f,-.251f),Quaternion.Euler(-28f,0,0));
+            steeringFace = EquipmentGroup(wheelRoot,"Rotating steering rim");
             const float radius=.181f;
             Color finish=FarmWorld.Hex(0x514344);
             var steering=new MeshDraft();
@@ -168,8 +170,8 @@ namespace WheatHarvest
                 steering.Quad(a0+depth,b0+depth,b0,a0,finish*.81f);
                 steering.Quad(c0+depth,d0+depth,d0,c0,finish*.85f);
             }
-            world.ColoredMesh(wheelRoot,"Rim and tapered three-spoke casting",steering);
-            world.Primitive(PrimitiveType.Cylinder,wheelRoot,"Central wheel button",Vector3.up*.005f,new Vector3(.094f,.027f,.094f),Brass);
+            world.ColoredMesh(steeringFace,"Rim and tapered three-spoke casting",steering);
+            world.Primitive(PrimitiveType.Cylinder,steeringFace,"Central wheel button",Vector3.up*.005f,new Vector3(.094f,.027f,.094f),Brass);
             world.Primitive(PrimitiveType.Cylinder,wheelRoot,"Steering column",Vector3.down*.118f,new Vector3(.055f,.126f,.055f),Iron);
             world.Box(wheelRoot,"Lower column mounting plate",Vector3.down*.232f,new Vector3(.163f,.036f,.131f),Brass*.88f);
         }
@@ -177,28 +179,16 @@ namespace WheatHarvest
         private void BuildMower(FarmWorld world)
         {
             var blades=new MeshDraft();
-            Color knife=FarmWorld.Hex(0xa2a3a0), edge=FarmWorld.Hex(0xc3bfb3);
+            Color knife = FarmWorld.Hex(0xa2a3a0);
             world.Box(mower,"Heavy iron cutter spine",new Vector3(0,.021f,0),new Vector3(2.33f,.081f,.13f),Iron);
-            world.Box(mower,"Cutter rail bright edge",new Vector3(0,.006f,.071f),new Vector3(2.23f,.025f,.075f),Brass*.83f);
+            world.Box(mower,"Cutter rail bright edge",new Vector3(0,.006f,.071f),new Vector3(2.33f,.025f,.075f),Brass*.83f);
             for (int i=0; i<17; i++)
             {
-                float x=(i-8)*.128f;
-                Vector3 a=new Vector3(x-.049f,.022f,.086f), b=new Vector3(x+.049f,.022f,.086f);
-                Vector3 tip=new Vector3(x,.007f,.233f);
-                blades.Triangle(a,tip,b,knife);
-                blades.Triangle(a,a-Vector3.up*.027f,tip,edge);
-                blades.Triangle(tip,b-Vector3.up*.027f,b,edge*.88f);
-                blades.Triangle(a-Vector3.up*.027f,b-Vector3.up*.027f,tip,Iron);
-                blades.Bicone(new Vector3(x,.056f,.037f),Vector3.up*.009f,.019f,Iron*.82f);
+                AddCutterTooth(blades,(i-8)*.128f,knife);
             }
             world.ColoredMesh(mower,"Serrated triangular knives and pins",blades);
             foreach (float side in new[] {-1f,1f})
             {
-                var guard=world.Box(mower,"Red end guard",new Vector3(side*1.133f,.045f,.059f),
-                    new Vector3(.119f,.126f,.263f),Enamel);
-                guard.localEulerAngles=new Vector3(-13f,0,side*14f);
-                world.Box(mower,"End guard wear strip",new Vector3(side*1.148f,-.008f,.061f),
-                    new Vector3(.106f,.024f,.247f),DarkEnamel);
                 var link=world.Box(mower,"Raised diagonal mounting link",new Vector3(side*.219f,.225f,-.175f),
                     new Vector3(.079f,.086f,.509f),DarkEnamel);
                 link.localEulerAngles=new Vector3(53f,side*16f,0);
@@ -210,6 +200,7 @@ namespace WheatHarvest
             Transform cap=world.Primitive(PrimitiveType.Cylinder,mower,"Round crank cover",new Vector3(0,.123f,.065f),
                 new Vector3(.154f,.024f,.154f),Brass*.75f).transform;
             cap.localRotation=Quaternion.Euler(90f,0,0);
+            BuildMowerEquipment(world);
         }
     }
 }

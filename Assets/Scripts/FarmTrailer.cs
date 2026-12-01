@@ -5,7 +5,9 @@ namespace WheatHarvest
     internal sealed class FarmTrailer
     {
         private readonly Transform body;
-        private readonly Transform[] wheels = new Transform[2], wheat = new Transform[12];
+        private const int BundlesPerLoad = 12;
+        private readonly Transform[] wheels = new Transform[2], wheat = new Transform[BundlesPerLoad*2];
+        private readonly GameObject upperBoards;
         private float angle, wheelTurn;
         private const float WheelRadius = .30f, DrawbarLength = 1.53f;
 
@@ -59,6 +61,7 @@ namespace WheatHarvest
                     DrawbarLength+.082f*Mathf.Sin(t*Mathf.PI*2f)),
                 t=>Vector2.one*.016f,Vector3.up,28,8,edge,true);
             world.ColoredMesh(body,"Forged drawbar eye",coupling);
+            upperBoards=BuildUpperBoards(world,edge,steel);
             for (int i=0; i<wheat.Length; i++)
             {
                 wheat[i] = world.Bundle(body,"Loose wheat in the trailer");
@@ -72,10 +75,49 @@ namespace WheatHarvest
 
         internal void ShowCargo(int units, int capacity)
         {
-            int visible = Mathf.CeilToInt(units * wheat.Length / (float)capacity);
+            upperBoards.SetActive(capacity > FarmDelivery.Capacity);
+            int visible = Mathf.CeilToInt(units * BundlesPerLoad / (float)FarmDelivery.Capacity);
             for (int i=0; i<wheat.Length; i++)
                 if (wheat[i].gameObject.activeSelf != (i < visible))
                     wheat[i].gameObject.SetActive(i < visible);
+        }
+
+        private GameObject BuildUpperBoards(FarmWorld world, Color edge, Color steel)
+        {
+            Transform extension = new GameObject("High sides for the second trailer load").transform;
+            extension.SetParent(body,false);
+            Color pine = FarmWorld.Hex(0xc19561);
+            for (int row = 0; row < 3; row++)
+            {
+                float y = .991f+row*.142f;
+                Color board = Color.Lerp(pine,FarmWorld.Hex(0xd0a875),row*.24f);
+                foreach (float side in new[] {-1f,1f})
+                {
+                    world.BuildingBox(extension,"Fresh bolt-on side board",new Vector3(side*.687f,y,0),
+                        new Vector3(.072f,.135f,1.91f),board,BuildingFinish.Timber);
+                    world.BuildingBox(extension,"Fresh upper tailgate board",new Vector3(0,y,side*.92f),
+                        new Vector3(1.32f,.135f,.069f),board*.93f,BuildingFinish.Timber);
+                }
+            }
+            var rivets = new MeshDraft();
+            foreach (float side in new[] {-1f,1f})
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    world.Box(extension,"Removable extension stake",new Vector3(side*.73f,1.11f,j*.81f),
+                        new Vector3(.071f,.51f,.12f),edge);
+                    world.Box(extension,"Cast corner socket",new Vector3(side*.749f,.903f,j*.81f),
+                        new Vector3(.074f,.11f,.144f),steel);
+                    for (int pin = 0; pin < 3; pin++)
+                        rivets.Bicone(new Vector3(side*.773f,.993f+pin*.137f,j*.81f),Vector3.right*(side*.009f),.022f,steel);
+                }
+                world.Box(extension,"Upper tailgate hinge strap",new Vector3(side*.53f,1.102f,-.961f),
+                    new Vector3(.075f,.446f,.034f),edge);
+                world.Box(extension,"Upper tailgate catch",new Vector3(side*.54f,1.147f,-.988f),
+                    new Vector3(.156f,.057f,.055f),steel);
+            }
+            world.ColoredMesh(extension,"Extension fasteners",rivets);
+            return extension.gameObject;
         }
 
         internal void Follow(Transform tractor, float velocity, float delta)

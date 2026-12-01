@@ -23,6 +23,7 @@ namespace WheatHarvest
         };
 
         private const int SkillCount = 5;
+        internal const float MowerWidthStep = .22f;
         public int milestones;
         public int[] ranks = new int[SkillCount];
         public int trailerWheat;
@@ -34,7 +35,7 @@ namespace WheatHarvest
         internal int TrailerCapacity => Rank(FarmSkill.Trailer) * FarmDelivery.Capacity;
         internal bool CanFillTrailer => trailerWheat < TrailerCapacity;
         internal float TieInterval => Rank(FarmSkill.Tie) switch { 1 => .65f, 2 => .42f, _ => 1f };
-        internal float MowerWidth => 1f + Rank(FarmSkill.Mower) * .22f;
+        internal float MowerWidth => 1f + Rank(FarmSkill.Mower) * MowerWidthStep;
         internal float SteeringResponse => 1f + Rank(FarmSkill.Steering) * .20f;
 
         internal int Points

@@ -521,8 +521,11 @@ namespace WheatHarvest
 
         private void LateUpdate()
         {
-            if(view!=null)
-                world.PrepareCrops(view);
+            if(view==null)
+                return;
+            if(farm.heldBox==HandBox.Crate)
+                handTool.KeepCrateLevel();
+            world.PrepareCrops(view);
         }
 
         private void OnDestroy()

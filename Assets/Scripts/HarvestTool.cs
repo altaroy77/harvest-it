@@ -9,6 +9,8 @@ namespace WheatHarvest
         private readonly Transform eye;
         private readonly Transform pivot;
         private readonly Transform boxAnchor;
+        private static readonly Quaternion CrateYaw = Quaternion.Euler(0f,-7f,0f);
+        private static readonly Quaternion ParcelTilt = Quaternion.Euler(12f,-7f,0f);
         internal const int OverlayLayer = 30;
         private readonly GameObject sickle, scythe;
         private readonly Transform[] held = new Transform[4];
@@ -34,7 +36,7 @@ namespace WheatHarvest
             pivot.SetParent(cameraObject.transform, false);
             boxAnchor = new GameObject("Held box position").transform;
             boxAnchor.SetParent(cameraObject.transform,false);
-            boxAnchor.SetLocalPositionAndRotation(new Vector3(0,-.415f,1.14f),Quaternion.Euler(12f,-7f,0f));
+            boxAnchor.SetLocalPositionAndRotation(new Vector3(0,-.415f,1.14f),ParcelTilt);
 
             sickle = new GameObject("Sickle");
             sickle.transform.SetParent(pivot, false);
@@ -82,7 +84,17 @@ namespace WheatHarvest
         }
 
         internal void ShowOverlay(bool visible) => camera.enabled = visible;
-        internal void HoldBox(FarmBox box) => box.Hold(boxAnchor);
+
+        internal void HoldBox(FarmBox box)
+        {
+            if (box.Kind == HandBox.Crate)
+                KeepCrateLevel();
+            else
+                boxAnchor.localRotation = ParcelTilt;
+            box.Hold(boxAnchor);
+        }
+
+        internal void KeepCrateLevel() => boxAnchor.rotation = eye.parent.rotation * CrateYaw;
 
         internal void Swing(float duration)
         {

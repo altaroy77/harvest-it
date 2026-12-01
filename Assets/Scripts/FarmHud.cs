@@ -31,7 +31,7 @@ namespace WheatHarvest
             scythe=ToolPicture(true);
         }
 
-        internal void Draw(HarvestGame game,FarmState state,bool paused,bool muted,bool tools,
+        internal void Draw(HarvestGame game,FarmState state,bool paused,bool muted,bool showToolStrip,
             bool saveFailed,string prompt)
         {
             Matrix4x4 old=GUI.matrix;
@@ -39,7 +39,7 @@ namespace WheatHarvest
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1f));
             float width=Screen.width/scale,height=Screen.height/scale;
             if(paused)
-                Pause(game,width,height,muted,tools,saveFailed);
+                Pause(game,width,height,muted,saveFailed);
             else
             {
                 Fill(new Rect(width*.5f-2,height*.5f-2,4,4),new Color(.12f,.15f,.10f,.57f));
@@ -52,7 +52,7 @@ namespace WheatHarvest
                     hint.normal.textColor=Ivory;
                     GUI.Label(rect,prompt,hint);
                 }
-                if(tools)
+                if(showToolStrip)
                     HandTools(state,width,height);
             }
             GUI.matrix=old;
@@ -73,9 +73,9 @@ namespace WheatHarvest
             }
         }
 
-        private void Pause(HarvestGame game,float width,float height,bool muted,bool tools,bool saveFailed)
+        private void Pause(HarvestGame game,float width,float height,bool muted,bool saveFailed)
         {
-            const float cardWidth=392f, cardHeight=400f;
+            const float cardWidth=392f, cardHeight=348f;
             Fill(new Rect(0,0,width,height),new Color(.105f,.16f,.14f,.52f));
             float x=(width-cardWidth)*.5f,y=(height-cardHeight)*.5f;
             Fill(new Rect(x-3,y+13,cardWidth+13f,cardHeight-1f),new Color(.10f,.13f,.095f,.41f));
@@ -87,8 +87,6 @@ namespace WheatHarvest
             if(GUI.Button(button,"Продолжить",menuButton)) game.SetPause(false);
             button.y+=53;
             if(GUI.Button(button,muted?"Включить звук":"Выключить звук",menuButton)) game.Mute();
-            button.y+=53;
-            if(GUI.Button(button,tools?"Скрыть панель орудий":"Показать панель орудий",menuButton)) game.ToggleToolStrip();
             button.y+=53;
             if(GUI.Button(button,"Выйти из игры",menuButton)) Application.Quit();
             if(saveFailed)
@@ -132,7 +130,7 @@ namespace WheatHarvest
 
         private static Texture2D Notepaper()
         {
-            const int w=196,h=200;
+            const int w=196,h=174;
             var texture=new Texture2D(w,h,TextureFormat.RGBA32,false) { wrapMode=TextureWrapMode.Clamp };
             var pixels=new Color[w*h];
             Color warm=FarmWorld.Hex(0xf1dfae),dark=FarmWorld.Hex(0xcbb388);

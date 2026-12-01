@@ -14,7 +14,7 @@ namespace WheatHarvest
         private Camera view;
         private Rigidbody dragged;
         private float yaw, pitch, vertical, cutAgain, gatherAgain, tieAgain, footstepsAgain, saveAgain;
-        private bool paused, muted, saveFailed, showTools;
+        private bool paused, muted, saveFailed;
         private HarvestStroke swing;
         private FarmUse target;
         private string prompt;
@@ -70,7 +70,6 @@ namespace WheatHarvest
             sound.AttachVan(world.Van.Body);
             world.Van.Sync(farm.delivery,1f);
             muted = PlayerPrefs.GetInt("Muted",0) != 0;
-            showTools = PlayerPrefs.GetInt("ShowHandTools",1) != 0;
             sound.SetMuted(muted);
             hud = new FarmHud();
             SetUpFarmStories();
@@ -456,13 +455,6 @@ namespace WheatHarvest
             }
         }
 
-        internal void ToggleToolStrip()
-        {
-            showTools=!showTools;
-            PlayerPrefs.SetInt("ShowHandTools",showTools?1:0);
-            PlayerPrefs.Save();
-        }
-
         internal void Mute()
         {
             muted=!muted;
@@ -549,7 +541,7 @@ namespace WheatHarvest
                 return;
             }
             string hint=Time.unscaledTime<dropHintUntil && dropHint!=null ? dropHint : prompt;
-            hud.Draw(this,farm,paused,muted,showTools && !driving && !AnsweringPhone,saveFailed,hint);
+            hud.Draw(this,farm,paused,muted,!driving && !AnsweringPhone,saveFailed,hint);
             if(!paused)
                 DrawDialogue(phone.Caption);
         }

@@ -111,21 +111,28 @@ namespace WheatHarvest
                 use.Product=(Product)(i+1);
             }
 
-            Transform letter = Group(barn,"David's folded letter",new Vector3(FarmPlan.BarnLetterX,1.61f,FarmPlan.BarnFront+.24f));
-            letter.localRotation=Quaternion.Euler(0f,0f,4f);
-            foldedLetter=Group(letter,"Folded letter",Vector3.forward*.104f);
-            Box(foldedLetter,"Folded paper",Vector3.zero,new Vector3(.32f,.22f,.024f),Hex(0xf4ddae));
-            Box(foldedLetter,"Paper crease",new Vector3(0,-.031f,.014f),new Vector3(.288f,.011f,.006f),Hex(0xcbac80));
-            WorldText(foldedLetter,"Handwritten address",new Vector3(0,.065f,.018f),"Тебе",.197f,.098f,true);
-            openLetter=Group(letter,"Unfolded letter",new Vector3(0,-.24f,.168f));
-            Box(openLetter,"Opened paper",Vector3.zero,new Vector3(.98f,1.02f,.016f),Hex(0xf1dfb8));
-            Box(openLetter,"Paper fold",new Vector3(0,.052f,.010f),new Vector3(.946f,.007f,.006f),Hex(0xdec89e));
-            WorldText(openLetter,"David's handwriting",new Vector3(0,.445f,.013f),
-                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.\nКаталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.",
-                .864f,.882f,true);
-            openLetter.gameObject.SetActive(false);
-            Action(letter,"Read the letter",new Vector3(0,-.19f,.161f),new Vector3(.93f,.73f,.18f),FarmAction.Letter);
             MakeCrateLoose(barn,new Vector3(2.44f,FarmPlan.BarnFloor+.24f,1.69f));
+        }
+
+        private void BuildBarnLetter(Transform gate)
+        {
+            Transform letter = Group(gate,"David's letter pinned to the gate",new Vector3(0,1.272f,.102f));
+            BarnFastener(letter,new Vector3(0,.209f,.010f),.010f);
+
+            foldedLetter = Group(letter,"Folded letter",new Vector3(0,.148f,.005f));
+            Box(foldedLetter,"Folded paper",Vector3.zero,new Vector3(.239f,.155f,.005f),Hex(0xf4ddae));
+            Box(foldedLetter,"Paper crease",new Vector3(0,-.024f,.0033f),new Vector3(.227f,.0032f,.0015f),Hex(0xcbac80));
+            WorldText(foldedLetter,"Handwritten address",new Vector3(0,.046f,.005f),"Тебе",.172f,.076f,true);
+            Action(foldedLetter,"Read the folded letter",Vector3.forward*.005f,new Vector3(.246f,.162f,.018f),FarmAction.Letter);
+
+            openLetter = Group(letter,"Unfolded letter",Vector3.forward*.0035f);
+            Box(openLetter,"Opened paper",Vector3.zero,new Vector3(.50f,.455f,.003f),Hex(0xf1dfb8));
+            Box(openLetter,"Paper fold",new Vector3(0,.022f,.0019f),new Vector3(.478f,.002f,.0009f),Hex(0xdec89e));
+            WorldText(openLetter,"David's handwriting",new Vector3(0,.193f,.003f),
+                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.\nКаталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.",
+                .446f,.397f,true);
+            Action(openLetter,"Fold the open letter",Vector3.forward*.004f,new Vector3(.509f,.465f,.016f),FarmAction.Letter);
+            openLetter.gameObject.SetActive(false);
         }
 
         private void BuildWorkstations(FarmState state)

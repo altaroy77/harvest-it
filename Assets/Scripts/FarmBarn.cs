@@ -170,7 +170,8 @@ namespace WheatHarvest
                 float jamb = side < 0 ? left : right;
                 BuildingBox(barn, "Cream gate jamb", new Vector3(jamb + side * .06f, (BarnGateHeight + low) * .5f, front + .09f),
                     new Vector3(.14f, BarnGateHeight - low, .15f), BarnTrim, BuildingFinish.Timber);
-                Transform leaf = Group(barn, "Open sliding gate", new Vector3(jamb + side * (panel * .5f + .11f), low + .044f, front + .19f));
+                Transform leaf = Group(barn, "Open sliding gate",
+                    new Vector3(jamb + side * (panel * .5f + FarmPlan.BarnGateLeafGap), low + .044f, front + .19f));
                 BarnSiding(leaf, -panel * .5f, panel * .5f, 0, 3.13f, 0, 763 + side, interior:false);
                 foreach (float x in new[] { -panel * .5f + .049f, panel * .5f - .049f })
                 {
@@ -190,6 +191,8 @@ namespace WheatHarvest
                         new Vector3(-panel * .45f,y+1.43f,.099f),.076f,BarnTrim,BuildingFinish.BarnPaint);
                 }
                 BarnGatePull(leaf,-side*.89f);
+                if (side > 0)
+                    BuildBarnLetter(leaf);
             }
             BuildingBox(barn, "Gate lintel", new Vector3(mid, BarnGateHeight + .066f, front + .052f),
                 new Vector3(right - left + .33f, .186f, .27f), BarnTrim, BuildingFinish.Timber);

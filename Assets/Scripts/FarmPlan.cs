@@ -11,7 +11,8 @@ namespace WheatHarvest
         internal const float BarnMid = (BarnLeft + BarnRight) * .5f, BarnGateHalf = 2.36f;
         internal const float BarnRampEnd = 5.35f, BarnSillEnd = 3.08f, BarnRampShoulder = .67f;
         internal const float BarnBaseOffset = .14f, BarnFloor = .085f;
-        internal const float BarnLetterX = BarnMid + BarnGateHalf + .46f;
+        internal const float BarnGateLeafGap = .11f;
+        internal const float BarnLetterX = BarnMid + BarnGateHalf * 1.5f + BarnGateLeafGap;
         internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
         internal static readonly Vector3 TractorShed = new Vector3(-77f, 0f, -36f);
         internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);

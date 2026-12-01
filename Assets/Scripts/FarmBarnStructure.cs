@@ -133,12 +133,6 @@ namespace WheatHarvest
             }
             BarnBeam(repair,"Diagonal cleat over old split",new Vector3(-.57f,.66f,.066f),
                 new Vector3(.41f,1.07f,.066f),.075f,BarnBoards);
-            Transform note = Group(repair,"Family repair note",new Vector3(.43f,1.51f,.044f));
-            note.localRotation = Quaternion.Euler(0f,0f,-5f);
-            Box(note,"Yellowed corner-torn paper",Vector3.zero,new Vector3(.385f,.238f,.006f),Hex(0xcab387));
-            Box(note,"Pin holding the repair note",new Vector3(.019f,.096f,.010f),new Vector3(.021f,.020f,.017f),BarnIron);
-            WorldText(note,"David's note by the mended siding",new Vector3(0,.068f,.0065f),
-                "Эти доски менял отец.\nПока держатся.\nДэвид",.33f,.155f,true).color = Hex(0x514735);
         }
     }
 }

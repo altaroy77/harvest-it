@@ -153,11 +153,6 @@ namespace WheatHarvest
                 t=>Vector2.one*.009f,Vector3.forward,9,6,enamel);
             ColoredMesh(seat,"Cup handle",small);
 
-            Transform note = Group(seat,"David's note on the bench",new Vector3(.075f,.538f,.22f));
-            note.localRotation = Quaternion.Euler(-90f, -90f, 0);
-            Box(note,"Paper scrap",Vector3.zero,new Vector3(.29f,.22f,.006f),Hex(0xdac597));
-            WorldText(note,"Pencil on the paper",new Vector3(0,.077f,.004f),
-                "Перерыв засчитан.\nДэвид",.258f,.15f,true);
             DressDavidCorner(loft,seat);
             DressBarnLoftStorage(loft);
 

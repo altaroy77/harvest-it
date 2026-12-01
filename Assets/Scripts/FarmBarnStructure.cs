@@ -9,7 +9,8 @@ namespace WheatHarvest
         private static readonly Color BarnRepairWood = Hex(0xb1946e);
 
         private Transform ShapedBarnTimber(Transform parent, string name, Vector3 at, Vector3 size,
-            Color tint, BuildingFinish finish, bool solid = false, float edgeWear = 1f, float footTaper = 1f)
+            Color tint, BuildingFinish finish, bool solid = false, float edgeWear = 1f, float footTaper = 1f,
+            Vector2 endSlopes = default)
         {
             // Work in metres so the worn edges stay the same size on a long beam and a short cleat.
             int axis = size.x > size.y && size.x > size.z ? 0 : size.y > size.z ? 1 : 2;
@@ -23,10 +24,10 @@ namespace WheatHarvest
             var draft = new MeshDraft();
             float[] sections = { 0f, .022f, .18f, .34f, .59f, .81f, .97f, 1f };
             Vector3[,] rim = new Vector3[sections.Length, profile.Length];
-            Vector3 Point(float length, float a, float b)
+            Vector3 Point(float length, float a, float b, float endSlope = 0f)
             {
                 Vector3 p = Vector3.zero;
-                p[axis] = length / size[axis];
+                p[axis] = (length + b*endSlope) / size[axis];
                 p[(axis+1)%3] = a / size[(axis+1)%3];
                 p[(axis+2)%3] = b / size[(axis+2)%3];
                 return p;
@@ -53,8 +54,9 @@ namespace WheatHarvest
                 profile[5] = new Vector2(-a+c3,b);
                 profile[6] = new Vector2(-a,b-c3);
                 profile[7] = new Vector2(-a,-b+c0);
+                float endSlope = Mathf.Lerp(endSlopes.x,endSlopes.y,t);
                 for (int i = 0; i < profile.Length; i++)
-                    rim[section,i] = Point(span,profile[i].x+bowA,profile[i].y+bowB);
+                    rim[section,i] = Point(span,profile[i].x+bowA,profile[i].y+bowB,endSlope);
             }
             int last = sections.Length-1;
             Vector2 EndProfile(int section,int i)
@@ -66,7 +68,7 @@ namespace WheatHarvest
             {
                 int previous = (i+profile.Length-1)%profile.Length, next = (i+1)%profile.Length;
                 Vector2 inset = InsetCorner(EndProfile(section,previous),EndProfile(section,i),EndProfile(section,next),endEase);
-                return Point(end,inset.x,inset.y);
+                return Point(end,inset.x,inset.y,section == 0 ? endSlopes.x : endSlopes.y);
             }
             for (int i = 0; i < profile.Length; i++)
             {
@@ -213,47 +215,9 @@ namespace WheatHarvest
 
         private void DressBarnStructure(Transform barn)
         {
-            const float west = FarmPlan.BarnLeft, east = FarmPlan.BarnRight, rear = FarmPlan.BarnBack;
-            float top = BarnEave-.10f;
-            foreach (float z in new[] {-8.66f,-6.50f,-5.17f,-4.46f,-2.55f,-1.27f,1.19f})
-            {
-                BarnBeam(barn,"West wall framing stud",new Vector3(west+.166f,FarmPlan.BarnFloor,z),
-                    new Vector3(west+.166f,top,z),.149f,BarnTimber);
-                if (z < -1f)
-                    BarnBeam(barn,"East wall framing stud",new Vector3(east-.164f,FarmPlan.BarnFloor,z),
-                        new Vector3(east-.164f,top,z),.149f,BarnTimber);
-            }
-            foreach (float x in new[] {-9.31f,-6.49f,-3.80f,-1.24f,1.54f})
-                BarnBeam(barn,"Rear framing stud",new Vector3(x,FarmPlan.BarnFloor,rear+.164f),
-                    new Vector3(x,top,rear+.164f),.151f,BarnTimber);
-            BarnBeam(barn,"West timber sill rail",new Vector3(west+.15f,.244f,rear+.18f),
-                new Vector3(west+.15f,.244f,FarmPlan.BarnFront-.14f),.175f,BarnOldWood);
-            BarnBeam(barn,"Rear timber sill rail",new Vector3(west+.19f,.244f,rear+.15f),
-                new Vector3(east-.19f,.244f,rear+.15f),.175f,BarnOldWood);
-
-            foreach (float x in new[] {-9.76f,-.58f,2.85f})
-            {
-                float side = x < -5f ? 1f : -1f;
-                Vector3 heel = new Vector3(x,2.42f,LoftEdge-.20f);
-                Vector3 shoulder = new Vector3(x+side*.68f,3.04f,LoftEdge-.20f);
-                BarnBeam(barn,"Loft post knee brace",heel,shoulder,.148f,BarnOldWood);
-                BarnFastener(barn,heel+Vector3.forward*.122f,.021f);
-                BarnFastener(barn,Vector3.Lerp(heel,shoulder,.77f)+Vector3.forward*.073f,.019f);
-            }
-            ShapedBarnTimber(barn,"Sistered timber at the loft rim",new Vector3(-3.85f,2.99f,LoftEdge+.118f),
-                new Vector3(3.90f,.232f,.068f),BarnRepairWood,BuildingFinish.BarnWood);
-            foreach (float x in new[] {-5.63f,-4.56f,-3.1f,-2.06f})
-                Box(barn,"Old square washer",new Vector3(x,2.985f,LoftEdge+.160f),
-                    new Vector3(.069f,.069f,.024f),BarnIron);
-
-            float slope = (BarnPeak-BarnEave)/((east-west)*.5f);
-            foreach (float x in new[] {-9.5f,-7.77f,-5.64f,-3.75f,-1.86f,.27f,2.0f})
-            {
-                float y = BarnPeak - Mathf.Abs(x-FarmPlan.BarnMid)*slope - .218f;
-                var purlin = ShapedBarnTimber(barn,"Longitudinal roof purlin",new Vector3(x,y,(rear+FarmPlan.BarnFront)*.5f),
-                    new Vector3(.143f,.208f,FarmPlan.BarnFront-rear+.61f),BarnOldWood,BuildingFinish.BarnWood);
-                purlin.localRotation = Quaternion.Euler(0f,0f,Mathf.Sign(FarmPlan.BarnMid-x)*26f);
-            }
+            const float west = FarmPlan.BarnLeft, east = FarmPlan.BarnRight;
+            BuildBarnWallFrame(barn);
+            BuildBarnRoofFrame(barn);
             foreach (float z in new[] {-8.67f,-7.40f,-5.92f,-4.38f,-2.92f,-1.36f,.09f,1.58f,2.73f})
                 foreach (float x in new[] {west,east})
                     BarnBeam(barn,"Exposed rafter tail",new Vector3(x,4.49f,z),

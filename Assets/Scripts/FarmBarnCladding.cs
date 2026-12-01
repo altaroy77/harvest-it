@@ -7,25 +7,27 @@ namespace WheatHarvest
     internal sealed partial class FarmWorld
     {
         private const float OuterCladdingFace = .081f, InnerCladdingFace = .0955f;
+        private static readonly Rect BarnLowerWindow = Rect.MinMaxRect(-4.18f,1.99f,-2.80f,2.95f);
+        private static readonly Rect BarnLoftWindow = Rect.MinMaxRect(-8.13f,3.64f,-6.75f,4.38f);
+        private static readonly Rect BarnGableOpening = Rect.MinMaxRect(
+            FarmPlan.BarnMid-(FarmPlan.BarnRight-FarmPlan.BarnLeft)/24f,5.235f,
+            FarmPlan.BarnMid+(FarmPlan.BarnRight-FarmPlan.BarnLeft)/24f,6.465f);
 
         private void BuildBarnCladding(Transform barn,float gateLeft,float gateRight)
         {
             const float floor = FarmPlan.BarnFloor, left = FarmPlan.BarnLeft, right = FarmPlan.BarnRight;
-            const float back = FarmPlan.BarnBack, front = FarmPlan.BarnFront, mid = FarmPlan.BarnMid;
-            const float ventHalfWidth = (right-left)/24f;
-            Rect vent = Rect.MinMaxRect(mid-ventHalfWidth,5.235f,mid+ventHalfWidth,6.465f);
+            const float back = FarmPlan.BarnBack, front = FarmPlan.BarnFront;
             Transform frontWall = Group(barn,"Continuous front wall and gable",Vector3.forward*front);
             Transform backWall = Group(barn,"Continuous rear wall and gable",Vector3.forward*back);
-            CladBarnWall(frontWall,left,right,521,1,true,Rect.MinMaxRect(gateLeft,floor,gateRight,BarnGateHeight),vent);
-            CladBarnWall(backWall,left,right,645,-1,true,vent);
+            CladBarnWall(frontWall,left,right,521,1,true,Rect.MinMaxRect(gateLeft,floor,gateRight,BarnGateHeight),BarnGableOpening);
+            CladBarnWall(backWall,left,right,645,-1,true,BarnGableOpening);
 
             Transform west = Group(barn,"West wall",Vector3.right*left);
             Transform east = Group(barn,"Workshop wall",Vector3.right*right);
             west.localRotation = east.localRotation = Quaternion.Euler(0,-90f,0);
-            CladBarnWall(west,back,front,661,1,false,
-                Rect.MinMaxRect(-4.18f,1.99f,-2.80f,2.95f),Rect.MinMaxRect(-8.13f,3.64f,-6.75f,4.38f));
-            BarnSideWindow(west,-3.49f,2.47f,.96f);
-            BarnSideWindow(west,-7.44f,4.01f,.74f);
+            CladBarnWall(west,back,front,661,1,false,BarnLowerWindow,BarnLoftWindow);
+            BarnSideWindow(west,BarnLowerWindow);
+            BarnSideWindow(west,BarnLoftWindow);
             const float join = FarmPlan.WorkshopJoin, passage = FarmPlan.WorkshopPassage;
             CladBarnWall(east,back,front,703,-1,false,Rect.MinMaxRect(join-passage,floor,join+passage,2.26f));
         }
@@ -35,8 +37,7 @@ namespace WheatHarvest
             var outside = new MeshDraft();
             var inside = new MeshDraft();
             float high = gable ? BarnPeak : BarnEave;
-            float fall = (BarnPeak-BarnEave)/((FarmPlan.BarnRight-FarmPlan.BarnLeft)*.5f);
-            float RoofLine(float x) => gable ? BarnPeak-Mathf.Abs(x-FarmPlan.BarnMid)*fall : BarnEave;
+            float RoofLine(float x) => gable ? BarnPeak-Mathf.Abs(x-FarmPlan.BarnMid)*BarnRoofFall : BarnEave;
             int count = Mathf.CeilToInt((to-from)/.31f);
             float Seam(int i)
             {

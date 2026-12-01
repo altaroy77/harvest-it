@@ -13,6 +13,9 @@ namespace WheatHarvest
         internal const float BarnBaseOffset = .14f, BarnFloor = .085f;
         internal const float BarnGateOpenOverlap = .22f;
         internal const float BarnLetterX = BarnMid + BarnGateHalf * 1.5f - BarnGateOpenOverlap;
+        internal const float LoadingFoot = BarnFront+.30f, LoadingCrest = 3.83f, LoadingEnd = 5.75f;
+        internal const float LoadingLeft = -2.70f, LoadingRight = -1.15f;
+        internal const float LoadingEntryLeft = -2.66f, LoadingEntryRight = -1.65f;
         internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
         internal static readonly Vector2 MarketBay = new Vector2(-56.60f,-27.78f);
         internal const float MarketRoadX = -43.8f;
@@ -43,6 +46,20 @@ namespace WheatHarvest
 
         internal static float BarnRampHalfWidth(float localZ) =>
             BarnGateHalf + .27f * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(BarnFront,BarnRampEnd,localZ));
+
+        internal static void LoadingEdges(float z,out float left,out float right)
+        {
+            float t = Mathf.InverseLerp(LoadingFoot,LoadingCrest,z);
+            left = Mathf.Lerp(LoadingEntryLeft,LoadingLeft,t);
+            right = Mathf.Lerp(LoadingEntryRight,LoadingRight,t);
+        }
+
+        internal static bool OnLoadingDeck(Vector3 point)
+        {
+            Vector3 local = point-Barn;
+            LoadingEdges(local.z,out float left,out float right);
+            return local.z >= LoadingFoot && local.z <= LoadingEnd && local.x >= left && local.x <= right;
+        }
 
         internal static bool InWorkshop(Vector3 point)
         {

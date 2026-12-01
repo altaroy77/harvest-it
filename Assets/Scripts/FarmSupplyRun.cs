@@ -111,7 +111,9 @@ namespace WheatHarvest
             }
             float doors=101f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(5.71f,6.27f,time))
                 *(1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6.91f,7.23f,time)));
-            courier.CourierPose(DeliveryVan.RoadPosition(distance),DeliveryVan.RoadHeading(distance)+rotation,angle,doors,spin);
+            Vector3 position=DeliveryVan.RoadPosition(distance);
+            position.z+=.46f*Mathf.Sin(turn*Mathf.PI);
+            courier.CourierPose(position,DeliveryVan.RoadHeading(distance)+rotation,angle,doors,spin);
             engine.pitch=.94f + (time>=leave?.24f*Mathf.Sin(Mathf.Clamp01(departure*1.35f)*Mathf.PI):0f);
             if(!skidded && time>=5.2f)
             {

@@ -119,6 +119,23 @@ namespace WheatHarvest
             Save();
         }
 
+        private bool CanReachLoadingShelf(Transform shelf) =>
+            farm.heldBox == HandBox.Crate && (shelf.position-view.transform.position).sqrMagnitude <= 1.49f*1.49f;
+
+        private bool SetCrateOnLoadingShelf(Transform shelf)
+        {
+            if (!CanReachLoadingShelf(shelf))
+                return false;
+            FarmBox box = world.HeldBox(HandBox.Crate);
+            Vector3 position = shelf.position+Vector3.up*(box.HalfSize.y+.011f);
+            if (Physics.CheckBox(position,box.HalfSize,shelf.rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                return CannotDrop("Освободи полку");
+            box.Release(position,shelf.rotation,Vector3.zero);
+            farm.heldBox = HandBox.None;
+            sound.Store(false);
+            return true;
+        }
+
         private bool ReleaseHandLoad()
         {
             dropHint = null;

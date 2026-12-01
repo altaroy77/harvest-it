@@ -64,9 +64,10 @@ namespace WheatHarvest
         internal void Release(Vector3 position, Quaternion rotation, Vector3 velocity)
         {
             body.transform.SetParent(worldParent,false);
+            body.transform.SetPositionAndRotation(position,rotation);
+            body.isKinematic = false;
             body.position = position;
             body.rotation = rotation;
-            body.isKinematic = false;
             body.detectCollisions = true;
             collider.enabled = true;
             body.collisionDetectionMode = collisionMode;

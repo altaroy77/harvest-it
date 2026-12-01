@@ -10,7 +10,7 @@ namespace WheatHarvest
     internal sealed partial class FarmWorld
     {
         internal static readonly Color Haze = new Color(.73f, .84f, .90f);
-        internal static readonly Vector3 Spawn = FarmPlan.Barn + new Vector3(-2.10f, 0f, 6.05f);
+        internal static readonly Vector3 Spawn = FarmPlan.Barn + new Vector3(FarmPlan.BarnLetterX + .19f, 0f, 6.05f);
         private readonly Transform root;
         private readonly Material colored;
         private readonly Material surface;
@@ -75,7 +75,7 @@ namespace WheatHarvest
             looseFinish = new Material(canopy.Finish(0,true));
             looseFinish.SetFloat("_Prop", 1f);
             Barn();
-            transportCrate.Restore(state.cratePose);
+            transportCrate.Restore(RaiseBarnProp(state.cratePose, .25f));
             Van = new DeliveryVan(this, root);
             BuildWorkshop(state);
             (millDamage, millDoor, millSails, sailsCloth) = Mill();
@@ -253,14 +253,14 @@ namespace WheatHarvest
         {
             FarmLandscape.BuildGround(root, coverage);
             FarmVegetation.Build(root, colored);
-            Tree(FarmLandscape.OnGround(new Vector3(-66f, 0, -43f)), 1.38f, 18);
+            Tree(FarmLandscape.OnGround(new Vector3(-67f, 0, -48.6f)), 1.38f, 18);
             Tree(FarmLandscape.OnGround(new Vector3(-127f, 0, -66f)), 1.19f, 12);
             Tree(FarmLandscape.OnGround(new Vector3(-153f, 0, -54f)), 1.52f, 11);
             Tree(FarmLandscape.OnGround(new Vector3(-165f, 0, -64f)), 1.05f, 23);
             Tree(FarmLandscape.OnGround(new Vector3(-147f, 0, -81f)), 1.11f, 28);
             Tree(FarmLandscape.OnGround(new Vector3(-11f, 0, -38f)), 1.07f, 41);
-            Fence(new Vector3(-64f, 0, -40.5f), new Vector3(-51f, 0, -40.25f), 6);
-            Fence(new Vector3(-69f, 0, -33f), new Vector3(-64f, 0, -40.5f), 4);
+            Fence(new Vector3(-73f, 0, -44.3f), new Vector3(-52.5f, 0, -43.2f), 8);
+            Fence(new Vector3(-81.1f, 0, -39.7f), new Vector3(-73f, 0, -44.3f), 4);
             Fence(new Vector3(-159f, 0, -72f), new Vector3(-169f, 0, -77f), 4);
             Fence(new Vector3(-295f, 0, 168f), new Vector3(-304f, 0, 173f), 4);
         }

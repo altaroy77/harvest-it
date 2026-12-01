@@ -51,7 +51,7 @@ namespace WheatHarvest
         {
             float yard = 1f - Mathf.InverseLerp(9f, 46f, HorizontalDistance(position, FarmPlan.Barn));
             float gust = .9f + .11f * Mathf.Sin(clock * .37f) + .09f * Mathf.Sin(clock * .19f + .9f);
-            bool inside = OnBarnBoards(position) && position.z < FarmPlan.Barn.z + 2.45f;
+            bool inside = FarmPlan.InBarn(position) || FarmPlan.InWorkshop(position);
             float outside = inside ? .34f : 1f;
             wind.volume = Mathf.MoveTowards(wind.volume, (.17f - yard * .044f) * gust * outside, delta * .14f);
             field.volume = Mathf.MoveTowards(field.volume, nearWheat ? .28f * gust : 0f, delta * .16f);
@@ -120,10 +120,7 @@ namespace WheatHarvest
 
         private static bool OnBarnBoards(Vector3 position)
         {
-            Vector3 local = position - FarmPlan.Barn;
-            return FarmPlan.InWorkshop(position)
-                || Mathf.Abs(local.x) < 3.30f && local.z > -2.47f && local.z < 2.47f
-                || Mathf.Abs(local.x) < 1.39f && local.z >= 2.47f && local.z < 3.9f;
+            return FarmPlan.InWorkshop(position) || FarmPlan.InBarn(position) || FarmPlan.OnBarnRamp(position);
         }
 
         private static AudioSource Source(Transform parent, float spatial, float volume, AudioClip loop = null)

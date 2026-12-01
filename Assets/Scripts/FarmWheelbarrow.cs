@@ -42,12 +42,6 @@ namespace WheatHarvest
         {
             this.loads=loads;
             Body=Group(parent,"One-wheel garden barrow",Vector3.zero);
-            if (saved.saved)
-                Body.SetPositionAndRotation(saved.position,saved.rotation);
-            else
-                Body.SetPositionAndRotation(FarmLandscape.OnGround(FarmPlan.WheelbarrowBay,.015f),
-                    Quaternion.Euler(0,21f,0));
-
             liftPivot=Group(Body,"Lift around the wheel axle",AxleOffset);
             Transform frame=Group(liftPivot,"Barrow frame",-AxleOffset);
             wheel=Group(Body,"Rolling barrow wheel",AxleOffset);
@@ -55,6 +49,16 @@ namespace WheatHarvest
             hull=Body.gameObject.AddComponent<BoxCollider>();
             hull.center=new Vector3(0,.34f,-.025f);
             hull.size=new Vector3(.81f,.66f,1.90f);
+            if (saved.saved && FarmPlan.InBarn(saved.position,1.1f))
+            {
+                Physics.SyncTransforms();
+                saved.saved = Clear((saved.position,saved.rotation),null);
+            }
+            if (saved.saved)
+                Body.SetPositionAndRotation(saved.position,saved.rotation);
+            else
+                Body.SetPositionAndRotation(FarmLandscape.OnGround(FarmPlan.WheelbarrowBay,.015f),
+                    Quaternion.Euler(0,21f,0));
             Body.gameObject.AddComponent<FarmUse>().Action=FarmAction.Wheelbarrow;
             cargo=world.Bundle(frame,"Layered wheat in the barrow").GetComponent<MeshFilter>();
             SetCargo(units);
@@ -275,7 +279,7 @@ namespace WheatHarvest
         {
             if (!state.Owns(Purchase.Wheelbarrow) || Wheelbarrow!=null)
                 return;
-            Wheelbarrow=new FarmWheelbarrow(this,root,state.wheelbarrowPose,state.wheelbarrowWheat,
+            Wheelbarrow=new FarmWheelbarrow(this,root,RaiseBarnProp(state.wheelbarrowPose,.015f),state.wheelbarrowWheat,
                 canopy.BarrowLoads());
             Transform chute=Group(root,"Low grain chute at the barn",FarmLandscape.OnGround(FarmPlan.WheelbarrowIntake));
             Color wood=Hex(0xa78154), dark=Hex(0x735539), iron=Hex(0x535643);

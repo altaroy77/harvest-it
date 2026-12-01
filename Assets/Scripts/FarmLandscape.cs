@@ -10,6 +10,7 @@ namespace WheatHarvest
         private static readonly Color Grass = FarmWorld.Hex(0xa2ad65);
         private static readonly Color Damp = FarmWorld.Hex(0x5e825c);
         private static readonly Color Loam = FarmWorld.Hex(0x967555);
+        private static readonly float BarnGrade = NaturalHeight(FarmPlan.Barn.x, FarmPlan.Barn.z);
         private static readonly Color[] Outlying =
         {
             FarmWorld.Hex(0xacaa64), FarmWorld.Hex(0xc3aa65), FarmWorld.Hex(0xb9a46c),
@@ -18,6 +19,17 @@ namespace WheatHarvest
         };
 
         internal static float Height(float x, float z)
+        {
+            float natural = NaturalHeight(x,z);
+            float dx = Mathf.Max(0f, Mathf.Max(FarmPlan.Barn.x + FarmPlan.BarnLeft - x, x - FarmPlan.Barn.x - FarmPlan.BarnRight));
+            float dz = Mathf.Max(0f, Mathf.Max(FarmPlan.Barn.z + FarmPlan.BarnBack - z, z - FarmPlan.Barn.z - FarmPlan.BarnFront));
+            if (dx >= 3.5f || dz >= 3.5f)
+                return natural;
+            float distance = Mathf.Sqrt(dx * dx + dz * dz);
+            return Mathf.Lerp(BarnGrade, natural, Mathf.SmoothStep(0f, 1f, (distance - .32f) / 3.18f));
+        }
+
+        private static float NaturalHeight(float x, float z)
         {
             float waterwayX = FarmPlan.HollowX(z);
             float valleyWidth = 12f + 32f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 200f, z));
@@ -178,7 +190,7 @@ namespace WheatHarvest
             Color grass = Color.Lerp(Meadow, Grass, Mathf.PerlinNoise(x * .0138f + 64f, z * .0155f + 31f));
             grass = Color.Lerp(grass, Damp, moisture * .67f);
             Vector2 point = new Vector2(x, z);
-            float barnYard = Yard(point, new Vector2(FarmPlan.Barn.x + 2, FarmPlan.Barn.z + 1), 15f, 12f);
+            float barnYard = Yard(point, FarmPlan.BarnYard, 17.5f, 13f);
             float bakeYard = Yard(point, new Vector2(FarmPlan.Bakery.x, FarmPlan.Bakery.z - 2), 14f, 10f);
             float millYard = Yard(point, new Vector2(FarmPlan.Mill.x - 1, FarmPlan.Mill.z), 12f, 10f);
             float pad = Mathf.Max(barnYard, bakeYard, millYard);

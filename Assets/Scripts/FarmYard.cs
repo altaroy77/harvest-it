@@ -88,97 +88,9 @@ namespace WheatHarvest
             text.transform.localScale = Vector3.one * scale;
         }
 
-        private void Barn()
-        {
-            Vector3 foundation = FarmLandscape.OnGround(FarmPlan.Barn, .14f);
-            Transform barn = Group(root, "Timber barn", foundation);
-            Color boards = Hex(0x9f664c), posts = Hex(0x694736), floor = Hex(0xa9825b), fittings = Hex(0x535553);
-            Color rubble = Hex(0x9b8e76);
-            BuildingBox(barn, "Foundation and joists", new Vector3(0,-.17f,0), new Vector3(6.6f,.37f,4.87f),
-                rubble, BuildingFinish.Stone, true);
-
-            for (int i = 0; i < 21; i++)
-            {
-                float x = -3.13f + i*.313f;
-                Color tone = Color.Lerp(floor,posts,WheatField.Noise(i,511)*.33f);
-                BuildingBox(barn,"Floor board",new Vector3(x,.026f,0),new Vector3(.302f,.04f,4.86f),tone,BuildingFinish.Timber);
-            }
-            for (int i = 0; i < 29; i++)
-            {
-                float x = -3.18f + i * .227f;
-                Color tone = Color.Lerp(boards,Hex(0xc89166),WheatField.Noise(i,521)*.54f);
-                BuildingBox(barn, "Rear siding",new Vector3(x,1.67f,-2.36f),new Vector3(.224f,3.24f,.13f),
-                    tone, BuildingFinish.Timber,true);
-                if (Mathf.Abs(x) > 1.43f)
-                    BuildingBox(barn,"Front siding",new Vector3(x,1.67f,2.38f),new Vector3(.224f,3.24f,.13f),
-                        tone,BuildingFinish.Timber,true);
-                else
-                    BuildingBox(barn,"Siding above doorway",new Vector3(x,2.89f,2.38f),
-                        new Vector3(.226f,.82f,.13f),tone,BuildingFinish.Timber,true);
-            }
-            foreach (int side in new[] {-1,1})
-            {
-                for (int i = 0; i < 20; i++)
-                {
-                    float z = -2.29f + i * .241f;
-                    Color tone = Color.Lerp(boards,posts,WheatField.Noise(i+side*25,527)*.35f);
-                    bool passage = side > 0 && Mathf.Abs(z - FarmPlan.WorkshopJoin) < FarmPlan.WorkshopPassage;
-                    BuildingBox(barn,"Side siding",new Vector3(side*3.23f,passage?2.79f:1.65f,z),
-                        new Vector3(.15f,passage?.96f:3.24f,.236f),
-                        tone,BuildingFinish.Timber,true);
-                }
-                Box(barn,"Corner timber",new Vector3(side*3.21f,1.65f,2.42f),new Vector3(.23f,3.28f,.22f),posts);
-                Box(barn,"Door jamb",new Vector3(side*1.41f,1.25f,2.43f),new Vector3(.19f,2.5f,.28f),posts,true);
-                Transform hinge = Group(barn,"Open leaf hinge",new Vector3(side*1.35f,0,2.54f));
-                hinge.localRotation = Quaternion.Euler(0f, side * 111f, 0f);
-                for (int i = 0; i < 7; i++)
-                {
-                    float x = -side * (.10f + i*.185f);
-                    Color tone = Color.Lerp(boards,floor,WheatField.Noise(i+side*10,541)*.47f);
-                    BuildingBox(hinge,"Door board",new Vector3(x,1.19f,0),new Vector3(.177f,2.28f,.10f),
-                        tone,BuildingFinish.Timber,true);
-                }
-                foreach (float y in new[] {.35f,2f})
-                {
-                    Box(hinge,"Iron strap",new Vector3(-side*.29f,y,.065f),new Vector3(.59f,.073f,.032f),fittings);
-                    for (int j=0;j<4;j++)
-                        Box(hinge,"Strap rivet",new Vector3(-side*(.10f+j*.14f),y,.087f),new Vector3(.024f,.024f,.019f),posts);
-                }
-                Beam(hinge,"Door brace",new Vector3(-side*.14f,.31f,-.062f),new Vector3(-side*1.16f,2.05f,-.062f),.094f,posts);
-                Box(hinge,"Iron pull",new Vector3(-side*1.14f,1.19f,.104f),new Vector3(.046f,.178f,.091f),fittings);
-                Window(barn, new Vector3(side*2.35f,1.95f,2.465f),.82f,.74f);
-            }
-            Box(barn,"Lintel",new Vector3(0,2.51f,2.5f),new Vector3(3.13f,.24f,.25f),posts);
-            Roof(barn,7.12f,5.38f,3.34f,1.81f,Hex(0x706057),posts);
-
-            for (int i=0;i<6;i++)
-            {
-                float z=-2.21f+i*.91f;
-                Box(barn,"Tie beam",new Vector3(0,3.16f,z),new Vector3(6.40f,.19f,.16f),posts);
-                Beam(barn,"Left rafter",new Vector3(-3.13f,3.18f,z),new Vector3(0,4.96f,z),.16f,posts);
-                Beam(barn,"Right rafter",new Vector3(3.13f,3.18f,z),new Vector3(0,4.96f,z),.16f,posts);
-            }
-            Box(barn,"Loft boards",new Vector3(0,3.18f,-1.23f),new Vector3(6.34f,.13f,2.32f),floor);
-            for (int i=0;i<7;i++)
-                Box(barn,"Loft ladder step",new Vector3(-2.87f,.30f+i*.36f,-.67f+i*.067f),
-                    new Vector3(.62f,.074f,.13f),posts);
-            Beam(barn,"Ladder left",new Vector3(-3.2f,.11f,-.79f),new Vector3(-3.2f,3.35f,-.23f),.075f,posts);
-            Beam(barn,"Ladder right",new Vector3(-2.54f,.11f,-.79f),new Vector3(-2.54f,3.35f,-.23f),.075f,posts);
-            float yardHeight = FarmLandscape.Height(foundation.x,foundation.z+3.98f);
-            Vector3 threshold = new Vector3(0,.018f,2.44f), outer = new Vector3(0,yardHeight - foundation.y + .016f,3.98f);
-            Transform ramp = BuildingBox(barn,"Worn loading ramp",(threshold+outer)*.5f,
-                new Vector3(2.83f,.096f,(outer-threshold).magnitude+.08f),floor,BuildingFinish.Timber,true);
-            ramp.localRotation = Quaternion.FromToRotation(Vector3.forward,outer-threshold);
-            for (int i=0;i<9;i++)
-                Box(ramp,"Ramp slat",new Vector3(-.444f+i*.111f,.509f,0),new Vector3(.011f,.023f,.98f),posts);
-
-            BarnWork(barn, posts, floor);
-            BuildFarmHub(barn);
-        }
-
         private void BarnWork(Transform barn, Color posts, Color floor)
         {
-            Vector3 stall=new Vector3(-2.04f,.05f,-.06f);
+            Vector3 stall=new Vector3(-8.04f,FarmPlan.BarnFloor,-1.15f);
             BuildingBox(barn,"Wheat pallet",stall+Vector3.up*.053f,new Vector3(1.69f,.10f,1.45f),floor,BuildingFinish.Timber);
             for(int i=0;i<6;i++)
                 Box(barn,"Pallet slat",stall+new Vector3(-.69f+i*.273f,.116f,0f),new Vector3(.219f,.065f,1.49f),floor*(.87f+i*.02f));
@@ -196,7 +108,7 @@ namespace WheatHarvest
             }
             Action(barn,"Loose wheat storage",stall+new Vector3(0,.36f,.18f),new Vector3(1.76f,.86f,1.71f),FarmAction.Store);
 
-            Transform rack = Group(barn,"Stock rack",new Vector3(.89f,.05f,-1.83f));
+            Transform rack = Group(barn,"Stock rack",new Vector3(.89f,FarmPlan.BarnFloor,-4.04f));
             for(int i=0;i<3;i++)
             {
                 float x=-.94f+i*.92f;
@@ -209,7 +121,7 @@ namespace WheatHarvest
                 use.Product=(Product)(i+1);
             }
 
-            Transform letter = Group(barn,"David's folded letter",new Vector3(-2.31f,1.61f,2.53f));
+            Transform letter = Group(barn,"David's folded letter",new Vector3(FarmPlan.BarnLetterX,1.61f,FarmPlan.BarnFront+.24f));
             letter.localRotation=Quaternion.Euler(0f,0f,4f);
             foldedLetter=Group(letter,"Folded letter",Vector3.forward*.104f);
             Box(foldedLetter,"Folded paper",Vector3.zero,new Vector3(.32f,.22f,.024f),Hex(0xf4ddae));
@@ -223,7 +135,7 @@ namespace WheatHarvest
                 .864f,.882f,true);
             openLetter.gameObject.SetActive(false);
             Action(letter,"Read the letter",new Vector3(0,-.19f,.161f),new Vector3(.93f,.73f,.18f),FarmAction.Letter);
-            MakeCrateLoose(barn,new Vector3(2.72f,.24f,1.59f));
+            MakeCrateLoose(barn,new Vector3(2.44f,FarmPlan.BarnFloor+.24f,1.69f));
         }
 
         private void BuildWorkstations(FarmState state)
@@ -239,7 +151,9 @@ namespace WheatHarvest
 
             for (int i=0;i<2;i++)
             {
-                Transform seed = Group(root,"Seed crate",FarmLandscape.OnGround(FarmPlan.Barn+new Vector3(-3.95f-i*.89f,0,3.05f)));
+                Vector3 seat = FarmPlan.Barn + new Vector3(.69f+i*.91f,0,-1.80f);
+                seat.y = barnFloorY;
+                Transform seed = Group(root,"Seed crate",seat);
                 Box(seed,"Seed chest",new Vector3(0,.29f,0),new Vector3(.71f,.58f,.57f),rough,true);
                 Box(seed,"Seed chest lid",new Vector3(0,.60f,0),new Vector3(.76f,.065f,.63f),pale);
                 Transform tag = Group(seed,"Seed packet tag",new Vector3(0,.39f,.294f));
@@ -361,6 +275,11 @@ namespace WheatHarvest
             item.SetPositionAndRotation(crop.position,crop.rotation);
             BoxCollider shape=item.gameObject.AddComponent<BoxCollider>();
             shape.size=wheat ? new Vector3(.34f,.78f,.33f) : new Vector3(.43f,.39f,.33f);
+            if (!tossed && TryBarnSupport(crop.position,out float floor))
+            {
+                float clearance = .5f * Vector3.Scale(shape.size, item.localScale).magnitude;
+                item.position = new Vector3(crop.position.x, Mathf.Max(crop.position.y, floor + clearance), crop.position.z);
+            }
             FarmUse use = item.gameObject.AddComponent<FarmUse>();
             use.Action=FarmAction.Loose;
             use.Body=GiveWeight(item,wheat ? .38f+crop.units*.019f : 2.2f);

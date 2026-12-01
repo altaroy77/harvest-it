@@ -25,8 +25,9 @@ namespace WheatHarvest
             Body.SetParent(parent,false);
             Vector3 position = new Vector3(state.tractorX,0,state.tractorZ);
             bool parked = state.tractorParked && FarmPlan.Playable(position);
-            Body.position = FarmLandscape.OnGround(parked ? position : bay);
-            heading = parked ? state.tractorYaw : 0f;
+            bool relocated = false;
+            Body.position = parked ? world.ParkedTractorPosition(position,bay,out relocated) : FarmLandscape.OnGround(bay);
+            heading = parked && !relocated ? state.tractorYaw : 0f;
             Body.rotation = Quaternion.Euler(0,heading,0);
             motor = Body.gameObject.AddComponent<CharacterController>();
             motor.height = 1.72f;

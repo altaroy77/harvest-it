@@ -60,7 +60,7 @@ namespace WheatHarvest
             if(state.scytheDelivery == ScytheDelivery.AtDoor)
             {
                 PlaceBox();
-                Parcel.Restore(state.parcelPose);
+                Parcel.Restore(world.RaiseBarnProp(state.parcelPose,.151f));
             }
             else
                 parcel.gameObject.SetActive(false);

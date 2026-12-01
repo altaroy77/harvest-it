@@ -37,9 +37,6 @@ namespace WheatHarvest
             var east = Group(farmHub,"Outer workshop wall",new Vector3(w,0,0));
             east.localRotation = Quaternion.Euler(0,90f,0);
             HubBoards(east,-d,d,HubFloor,HubLowEave,0);
-            var returnWall = Group(farmHub,"Short return into the barn wall",new Vector3(-w,0,0));
-            returnWall.localRotation = Quaternion.Euler(0,-90f,0);
-            HubBoards(returnWall,-d,-2.39f-FarmPlan.WorkshopOffset.z,HubFloor,HubHighEave,0);
             HubBoards(farmHub,-w,w,HubFloor,HubLowEave,-d);
             HubBoards(farmHub,-w,HubWindowLeft,HubFloor,HubLowEave,d);
             HubBoards(farmHub,HubWindowLeft,HubWindowRight,HubFloor,1.22f,d);
@@ -89,16 +86,17 @@ namespace WheatHarvest
             var roof = Group(farmHub,"Lean-to metal roof",new Vector3(0,(HubHighEave+HubLowEave)*.5f,0));
             roof.localRotation = Quaternion.Euler(0,0,Mathf.Atan2(HubLowEave-HubHighEave,width*2)*Mathf.Rad2Deg);
             Color zinc = Hex(0x626963), darkZinc = Hex(0x4c554f);
-            Box(roof,"Roof sheathing",new Vector3(0,-.044f,0),new Vector3(width*2+.30f,.11f,depth*2+.39f),
+            float span = width * 2f + .135f;
+            Box(roof,"Roof sheathing",new Vector3(.103f,-.044f,0),new Vector3(span,.11f,depth*2+.39f),
                 HubEndgrain,true);
             for (int i=0; i<11; i++)
             {
                 float z = (i-5)*.454f;
-                Box(roof,"Weathered standing-seam panel",new Vector3(0,.026f,z),new Vector3(width*2+.34f,.045f,.455f),
+                Box(roof,"Weathered standing-seam panel",new Vector3(.103f,.026f,z),new Vector3(span,.045f,.455f),
                     Color.Lerp(zinc,darkZinc,WheatField.Noise(i,687)*.51f));
-                Box(roof,"Raised sheet seam",new Vector3(0,.057f,z+.213f),new Vector3(width*2+.34f,.039f,.021f),darkZinc);
+                Box(roof,"Raised sheet seam",new Vector3(.103f,.057f,z+.213f),new Vector3(span,.039f,.021f),darkZinc);
             }
-            Box(roof,"Flashing against barn",new Vector3(-width,.09f,0),new Vector3(.17f,.17f,depth*2+.43f),darkZinc);
+            Box(roof,"Flashing against barn",new Vector3(-width+.104f,.084f,0),new Vector3(.17f,.17f,depth*2+.43f),darkZinc);
             Box(roof,"Drip edge",new Vector3(width+.154f,-.013f,0),new Vector3(.082f,.107f,depth*2+.40f),darkZinc);
             var caps = new MeshDraft();
             foreach (float face in new[] {-depth,depth})
@@ -433,14 +431,19 @@ namespace WheatHarvest
 
         internal Vector3 FarmSpawn(Vector3 position)
         {
-            if (!FarmPlan.InWorkshop(position))
-                return FarmLandscape.OnGround(position,.065f);
-
-            position.y = farmHub.position.y + HubFloor + .018f;
+            bool workshop = FarmPlan.InWorkshop(position);
+            if (workshop)
+                position.y = farmHub.position.y + HubFloor + .018f;
+            else if (TryBarnSupport(position, out float height))
+                position.y = height + .018f;
+            else
+                position = FarmLandscape.OnGround(position,.065f);
             Physics.SyncTransforms();
-            bool blocked = Physics.CheckCapsule(position+Vector3.up*.29f,position+Vector3.up*1.41f,
-                .28f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            return blocked ? farmHub.TransformPoint(new Vector3(-.05f,HubFloor+.018f,.53f)) : position;
+            if (!Physics.CheckCapsule(position+Vector3.up*.29f,position+Vector3.up*1.41f,
+                .28f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                return position;
+            return workshop ? farmHub.TransformPoint(new Vector3(-.05f,HubFloor+.018f,.53f))
+                : FarmLandscape.OnGround(Spawn,.065f);
         }
     }
 }

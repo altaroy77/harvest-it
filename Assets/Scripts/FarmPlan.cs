@@ -7,15 +7,33 @@ namespace WheatHarvest
     internal static class FarmPlan
     {
         internal static readonly Vector3 Barn = new Vector3(-58f, 0f, -32f);
-        internal static readonly Vector3 TractorShed = new Vector3(-67.4f, 0f, -31.4f);
+        internal const float BarnLeft = -10.75f, BarnRight = 3.25f, BarnBack = -9.05f, BarnFront = 2.45f;
+        internal const float BarnMid = (BarnLeft + BarnRight) * .5f, BarnGateHalf = 2.36f;
+        internal const float BarnRampEnd = 4.12f, BarnBaseOffset = .14f, BarnFloor = .085f;
+        internal const float BarnLetterX = BarnMid + BarnGateHalf + .46f;
+        internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
+        internal static readonly Vector3 TractorShed = new Vector3(-77f, 0f, -36f);
         internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);
         internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
         internal const float WorkshopJoin = .45f, WorkshopPassage = .84f;
         internal static readonly Vector3 TrailerPad = Barn + new Vector3(4.9f,0f,3.8f);
-        internal static readonly Vector3 WheelbarrowBay = Barn + new Vector3(-3.64f,0f,4.62f);
-        internal static readonly Vector3 WheelbarrowIntake = Barn + new Vector3(-2.31f,0f,3.03f);
+        internal static readonly Vector3 WheelbarrowBay = Barn + new Vector3(-8.14f,0f,4.50f);
+        internal static readonly Vector3 WheelbarrowIntake = Barn + new Vector3(-9.12f,0f,3.03f);
         internal static readonly Vector3 Mill = new Vector3(-292f, 0f, 176f);
         internal static readonly Vector3 Bakery = new Vector3(-141f, 0f, -60f);
+
+        internal static bool InBarn(Vector3 point, float margin = 0f)
+        {
+            Vector3 local = point - Barn;
+            return local.x >= BarnLeft - margin && local.x <= BarnRight + margin
+                && local.z >= BarnBack - margin && local.z <= BarnFront + margin;
+        }
+
+        internal static bool OnBarnRamp(Vector3 point)
+        {
+            Vector3 local = point - Barn;
+            return Mathf.Abs(local.x - BarnMid) < BarnGateHalf && local.z > BarnFront && local.z < BarnRampEnd;
+        }
 
         internal static bool InWorkshop(Vector3 point)
         {
@@ -77,10 +95,10 @@ namespace WheatHarvest
                 47,500, 76,566, 100,624, 117,663, 151,702)),
             new Lane("Near field entrance", 1.42f, Outline(-50,-23.77f, -47.8f,-20.4f, -45.6f,-14.5f,
                 -44.4f,-7, -44.3f,.30f), fadeOut: 2.6f),
-            new Lane("Tractor shed apron", 1.48f, Outline(-70.4f,-24.52f, -68.7f,-25.03f, -67.7f,-26.44f,
+            new Lane("Tractor shed apron", 1.55f, Outline(-81f,-29.4f, -78.3f,-29.45f, -77.2f,-30.73f,
                 TractorShed.x,TractorShed.z + 3.04f), wear: .46f, fadeIn: 1.15f, fadeOut: .82f),
-            new Lane("Barn doors apron", 1.12f, Outline(-54.5f,-23.75f, -56.35f,-24.75f, -57.72f,-26.48f,
-                Barn.x,Barn.z + 3.04f), wear: .35f, fadeIn: 1.2f, fadeOut: .92f),
+            new Lane("Barn doors apron", 1.53f, Outline(-57.8f,-23.75f, -60.05f,-24.45f, -61.58f,-25.86f,
+                Barn.x + BarnMid,Barn.z + BarnRampEnd), wear: .39f, fadeIn: 1.2f, fadeOut: .83f),
             new Lane("Bakery loading apron", 1.20f, Outline(-146.5f,-72.9f, -144.3f,-71.35f, -142.2f,-68.86f,
                 Bakery.x - .78f,Bakery.z - 4.81f), wear: .38f, fadeIn: 1.7f, fadeOut: 1.5f),
             new Lane("Mill grain intake approach", 1.16f, Outline(-283.6f,167.2f, -285,169.8f,

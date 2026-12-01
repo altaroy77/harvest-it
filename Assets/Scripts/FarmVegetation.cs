@@ -135,7 +135,9 @@ namespace WheatHarvest
         }
 
         private static bool InYard(Vector2 point) =>
-            (point - new Vector2(FarmPlan.Barn.x, FarmPlan.Barn.z + 1f)).sqrMagnitude < 84f
+            (point - FarmPlan.BarnYard).sqrMagnitude < 130f
+            || FarmPlan.InBarn(new Vector3(point.x,0,point.y),.75f)
+            || (point - new Vector2(FarmPlan.TractorShed.x,FarmPlan.TractorShed.z)).sqrMagnitude < 16f
             || (point - new Vector2(FarmPlan.Mill.x, FarmPlan.Mill.z)).sqrMagnitude < 32f
             || (point - new Vector2(FarmPlan.Bakery.x, FarmPlan.Bakery.z - 1f)).sqrMagnitude < 59f;
 

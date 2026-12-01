@@ -120,6 +120,23 @@ namespace WheatHarvest
                 .013f,Hex(0x95584a));
         }
 
+        private void BuildPackingSkid(Transform bench,Vector3 position)
+        {
+            Transform pallet = Group(bench,"Repaired low sorting pallet",position);
+            pallet.localRotation = Quaternion.Euler(0,4f,0);
+            foreach (float x in new[] {-.405f,0f,.405f})
+                ShapedBarnTimber(pallet,"Braced solid pallet runner",new Vector3(x,.033f,0),
+                    new Vector3(.077f,.074f,.573f),BarnOldWood,BuildingFinish.BarnWood,edgeWear:.45f);
+            for (int slat=0;slat<5;slat++)
+            {
+                float z = (slat-2f)*.108f;
+                ShapedBarnTimber(pallet,slat==3 ? "Paler replacement pallet slat" : "Rough-sawn pallet slat",
+                    new Vector3((slat%2==0?-.006f:.008f),.087f,z),new Vector3(.929f,.040f,.091f),
+                    slat==3?BarnRepairWood:BarnTimber,BuildingFinish.BarnWood,edgeWear:.33f);
+            }
+            BuildSmallBarnCrate(pallet,new Vector3(-.126f,.107f,.015f),.389f,.423f,.236f);
+        }
+
         private void BuildBarnBalance(Transform parent,Vector3 at)
         {
             Transform scale = Group(parent,"Cast-iron beam balance and brass scoop",at);

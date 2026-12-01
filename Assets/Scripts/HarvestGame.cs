@@ -329,7 +329,6 @@ namespace WheatHarvest
                         ?"E  Положить груз в кузов":null,
                 FarmAction.Send => farm.delivery.phase==VanPhase.Parked && world.Van.RearOpen && farm.delivery.Units>0 && farm.CanPickUp
                     ?"E  Закрыть двери и отправить":null,
-                FarmAction.LoadingShelf => CanReachLoadingShelf(use.transform) ? "E  Поставить ящик" : null,
                 FarmAction.Loose => CanTakeLoose(use.Crop)
                     ? (farm.CanPickUp ? "E  Подобрать    F  Потянуть" : "E  Подобрать")
                     : farm.CanPickUp ? "F  Потянуть" : ClearHandsHint,
@@ -415,10 +414,6 @@ namespace WheatHarvest
                 case FarmAction.Crate:
                 case FarmAction.Parcel:
                     if(!TakeBox(use.Box))
-                        return;
-                    break;
-                case FarmAction.LoadingShelf:
-                    if (!SetCrateOnLoadingShelf(use.transform))
                         return;
                     break;
                 default:

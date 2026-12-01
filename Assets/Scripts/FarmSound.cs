@@ -123,7 +123,7 @@ namespace WheatHarvest
             Vector3 local = position-FarmPlan.Barn;
             bool sill = local.z > FarmPlan.BarnFront && local.z < FarmPlan.BarnSillEnd &&
                 Mathf.Abs(local.x-FarmPlan.BarnMid) < FarmPlan.BarnGateHalf;
-            return FarmPlan.InWorkshop(position) || FarmPlan.InBarn(position) || sill || FarmPlan.OnLoadingDeck(position);
+            return FarmPlan.InWorkshop(position) || FarmPlan.InBarn(position) || sill;
         }
 
         private static AudioSource Source(Transform parent, float spatial, float volume, AudioClip loop = null)

@@ -9,7 +9,7 @@ namespace WheatHarvest
         private static readonly Color BarnTrim = Hex(0xdcd3bd), BarnIron = Hex(0x414442);
         private static readonly Color BarnTimber = Hex(0x795b43), BarnBoards = Hex(0xa8835f);
         private float barnFloorY;
-        private MeshCollider barnRamp, loadingDeck;
+        private MeshCollider barnRamp;
 
         private void Barn(FarmState state)
         {
@@ -37,7 +37,6 @@ namespace WheatHarvest
                 }
 
             BarnEntrance(barn, gateLeft, gateRight,state);
-            BuildLoadingYard(barn);
             BarnRoof(barn);
             BarnLoft(barn);
             DressBarnStructure(barn);
@@ -60,16 +59,10 @@ namespace WheatHarvest
             height = barnFloorY;
             if (FarmPlan.InBarn(position))
                 return true;
-            bool onDeck = loadingDeck != null && FarmPlan.OnLoadingDeck(position);
-            if (!onDeck && (barnRamp == null || !FarmPlan.OnBarnRamp(position)))
+            if (barnRamp == null || !FarmPlan.OnBarnRamp(position))
                 return false;
             Physics.SyncTransforms();
-            var ray = new Ray(new Vector3(position.x,barnFloorY + .54f,position.z),Vector3.down);
-            if (onDeck && loadingDeck.Raycast(ray,out RaycastHit deck,1.8f))
-            {
-                height = deck.point.y;
-                return true;
-            }
+            var ray = new Ray(new Vector3(position.x,barnFloorY + .48f,position.z),Vector3.down);
             if (!barnRamp.Raycast(ray,out RaycastHit ramp,1.8f))
                 return false;
             height = ramp.point.y;
@@ -79,7 +72,7 @@ namespace WheatHarvest
         internal Vector3 ParkedTractorPosition(Vector3 position, Vector3 bay, out bool relocated)
         {
             relocated = false;
-            if (!FarmPlan.InBarn(position,.95f) && !FarmPlan.OnBarnRamp(position) && !FarmPlan.OnLoadingDeck(position))
+            if (!FarmPlan.InBarn(position,.95f) && !FarmPlan.OnBarnRamp(position))
                 return FarmLandscape.OnGround(position);
             position.y = TryBarnSupport(position,out float ground) ? ground : FarmLandscape.Height(position.x,position.z);
             Physics.SyncTransforms();

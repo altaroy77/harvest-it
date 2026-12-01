@@ -9,7 +9,7 @@ namespace WheatHarvest
         private const float RoadArrival = FarmDelivery.ApproachTime-ReverseTime-ShiftTime;
         private static readonly float MarketEntry = RoadDistance(-196f), MarketJunction = RoadDistance(FarmPlan.MarketRoadX),
             MarketExit = RoadDistance(161f);
-        private static readonly float ApronLength = FarmPlan.MarketApron.Metres[^1];
+        private static readonly float BackingLength = FarmPlan.MarketApproach.Metres[^1];
 
         private readonly FarmWorld world;
         private readonly Transform body;
@@ -132,7 +132,7 @@ namespace WheatHarvest
                 float side = (i & 1) == 0 ? -1f : 1f;
                 wheels[i] = new GameObject("Wheel axle").transform;
                 wheels[i].SetParent(body, false);
-                wheelCenters[i] = new Vector3(side*FarmPlan.MarketWheelOffset,.413f,i < 2 ? -FarmPlan.MarketBackAxle : 1.53f);
+                wheelCenters[i] = new Vector3(side*.893f,.413f,i < 2 ? -1.43f : 1.53f);
                 wheels[i].localPosition = wheelCenters[i];
                 Transform tire = world.Primitive(PrimitiveType.Cylinder, wheels[i], "Rubber tire", Vector3.zero,
                     new Vector3(.824f,.121f,.824f), rubber).transform;
@@ -214,35 +214,35 @@ namespace WheatHarvest
             {
                 float progress = 1f-Mathf.Pow(1f-Mathf.Clamp01(seconds/RoadArrival),1.43f);
                 road = Mathf.Lerp(MarketEntry,MarketJunction,progress);
-                dock = ApronLength;
+                dock = BackingLength;
                 pace = Mathf.InverseLerp(1f,.91f,progress);
             }
             else if (phase == VanPhase.Approaching)
             {
                 float backing = Mathf.InverseLerp(RoadArrival+ShiftTime,FarmDelivery.ApproachTime,seconds);
-                dock = ApronLength*(1f-Mathf.SmoothStep(0f,1f,backing));
+                dock = BackingLength*(1f-Mathf.SmoothStep(0f,1f,backing));
                 pace = Mathf.Sin(backing*Mathf.PI)*.44f;
             }
             else if (phase == VanPhase.Leaving)
             {
                 float progress = Mathf.InverseLerp(DoorTime,FarmDelivery.ExitTime,seconds);
-                float travel = Mathf.Pow(progress,1.57f)*(ApronLength+MarketExit-MarketJunction);
-                dock = Mathf.Min(ApronLength,travel);
-                road += Mathf.Max(0f,travel-ApronLength);
+                float travel = Mathf.Pow(progress,1.57f)*(BackingLength+MarketExit-MarketJunction);
+                dock = Mathf.Min(BackingLength,travel);
+                road += Mathf.Max(0f,travel-BackingLength);
                 pace = Mathf.InverseLerp(0f,.25f,progress);
             }
 
-            bool inYard = dock < ApronLength;
-            Vector2 point = inYard ? FarmPlan.MarketApron.At(dock) : FarmPlan.MainRoad.At(road);
+            bool inYard = dock < BackingLength;
+            Vector2 point = inYard ? FarmPlan.MarketApproach.At(dock) : FarmPlan.MainRoad.At(road);
             Vector2 direction = inYard
-                ? (FarmPlan.MarketApron.At(dock+.32f)-FarmPlan.MarketApron.At(dock-.32f)).normalized
+                ? (FarmPlan.MarketApproach.At(dock+.32f)-FarmPlan.MarketApproach.At(dock-.32f)).normalized
                 : (FarmPlan.MainRoad.At(road+1.35f)-FarmPlan.MainRoad.At(road-1.35f)).normalized;
             if (dock == 0f)
                 direction = Vector2.right;
             float rise = MarketGround(point+direction*1.52f,inYard), fall = MarketGround(point-direction*1.52f,inYard);
             var heading = new Vector3(direction.x,(rise-fall)/3.04f,direction.y);
             var position = new Vector3(point.x,(rise+fall)*.5f+.009f,point.y);
-            return (position,Quaternion.LookRotation(heading),road-MarketEntry+dock-ApronLength,pace,inYard);
+            return (position,Quaternion.LookRotation(heading),road-MarketEntry+dock-BackingLength,pace,inYard);
         }
 
         private static float MarketGround(Vector2 point,bool inYard) =>

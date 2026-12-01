@@ -218,10 +218,8 @@ namespace WheatHarvest
             float barnYard = Yard(point, FarmPlan.BarnYard, 17.5f, 13f);
             float bakeYard = Yard(point, new Vector2(FarmPlan.Bakery.x, FarmPlan.Bakery.z - 2), 14f, 10f);
             float millYard = Yard(point, new Vector2(FarmPlan.Mill.x - 1, FarmPlan.Mill.z), 12f, 10f);
-            float apron = Yard(point,FarmPlan.MarketBay+new Vector2(-.45f,.40f),5.45f,2.1f);
             float pad = Mathf.Max(barnYard, bakeYard, millYard);
             Color tint = Color.Lerp(grass, FarmWorld.Hex(0xa08b70), pad * .86f);
-            tint = Color.Lerp(tint,FarmWorld.Hex(0xaca18a),apron*.65f);
             layers = new Vector2(0f, .5f);
             for (int i = 0; i < fields.Length; i++)
             {
@@ -269,18 +267,12 @@ namespace WheatHarvest
                 Vector2 left = new Vector2(-path.y, path.x);
                 float blend = Mathf.SmoothStep(0f, 1f, Mathf.Min(along / lane.FadeIn, (length - along) / lane.FadeOut));
                 float width = lane.Width * (1f + .065f * Mathf.Sin(along * .031f + order));
-                float inwardWidth = lane == FarmPlan.MarketApron
-                    ? Mathf.Min(width,(points[i].y-(FarmPlan.Barn.z+FarmPlan.BarnFront+.21f))/Mathf.Max(.1f,left.y))
-                    : width;
                 for (int w = 0; w <= strips; w++)
                 {
                     int index = i * across + w;
                     float side = w / (float)strips * 2f - 1f;
-                    Vector2 point = points[i] + left * side * (side < 0f ? inwardWidth : width);
-                    float lift = .028f + order*.002f;
-                    vertices[index] = lane == FarmPlan.MarketApron
-                        ? new Vector3(point.x,BarnYardSurfaceHeight(point.x,point.y)+lift,point.y)
-                        : OnGround(new Vector3(point.x, 0f, point.y),lift);
+                    Vector2 point = points[i] + left * side * width;
+                    vertices[index] = OnGround(new Vector3(point.x, 0f, point.y), .028f + order * .002f);
                     uv[index] = new Vector2(side, along);
                     variation[index] = new Vector2(blend, lane.Wear);
                     if (i == points.Length - 1 || w == strips)

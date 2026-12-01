@@ -13,13 +13,9 @@ namespace WheatHarvest
         internal const float BarnBaseOffset = .14f, BarnFloor = .085f;
         internal const float BarnGateOpenOverlap = .22f;
         internal const float BarnLetterX = BarnMid + BarnGateHalf * 1.5f - BarnGateOpenOverlap;
-        internal const float LoadingFoot = BarnFront+.30f, LoadingCrest = 3.83f, LoadingEnd = 5.75f;
-        internal const float LoadingLeft = -2.70f, LoadingRight = -1.15f;
-        internal const float LoadingEntryLeft = -2.66f, LoadingEntryRight = -1.65f;
         internal static readonly Vector2 BarnYard = new Vector2(Barn.x - 3.9f, Barn.z + .1f);
         internal static readonly Vector2 MarketBay = new Vector2(-56.60f,-27.78f);
         internal const float MarketRoadX = -43.8f;
-        internal const float MarketBackAxle = 1.43f, MarketWheelOffset = .893f;
         internal static readonly Vector3 TractorShed = new Vector3(-77f, 0f, -36f);
         internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);
         internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
@@ -46,20 +42,6 @@ namespace WheatHarvest
 
         internal static float BarnRampHalfWidth(float localZ) =>
             BarnGateHalf + .27f * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(BarnFront,BarnRampEnd,localZ));
-
-        internal static void LoadingEdges(float z,out float left,out float right)
-        {
-            float t = Mathf.InverseLerp(LoadingFoot,LoadingCrest,z);
-            left = Mathf.Lerp(LoadingEntryLeft,LoadingLeft,t);
-            right = Mathf.Lerp(LoadingEntryRight,LoadingRight,t);
-        }
-
-        internal static bool OnLoadingDeck(Vector3 point)
-        {
-            Vector3 local = point-Barn;
-            LoadingEdges(local.z,out float left,out float right);
-            return local.z >= LoadingFoot && local.z <= LoadingEnd && local.x >= left && local.x <= right;
-        }
 
         internal static bool InWorkshop(Vector3 point)
         {
@@ -109,9 +91,9 @@ namespace WheatHarvest
             12,-22, 33,-25, 61,-30, 111,-31, 161,-21, 206,-10, 269,13, 332,43, 416,72, 507,58),
             wear: 1f, fadeIn: 8f, fadeOut: 8f);
 
-        internal static readonly Lane MarketApron = BuildMarketApron();
+        internal static readonly Lane MarketApproach = BuildMarketApproach();
 
-        private static Lane BuildMarketApron()
+        private static Lane BuildMarketApproach()
         {
             float join = MainRoad.DistanceAtX(MarketRoadX);
             Vector2 finish = MainRoad.At(join);
@@ -123,7 +105,7 @@ namespace WheatHarvest
                 float t = i/(float)(knots.Length-1), u = 1f-t;
                 knots[i] = u*u*u*MarketBay+3f*u*u*t*first+3f*u*t*t*last+t*t*t*finish;
             }
-            return new Lane("Wheel tracks into the barn loading bay",2.01f,knots,wear:.63f,fadeIn:1.04f,fadeOut:2.08f);
+            return new Lane("Market van approach",2.01f,knots);
         }
 
         internal static readonly Lane[] Lanes =
@@ -147,8 +129,7 @@ namespace WheatHarvest
             new Lane("Mill grain intake approach", 1.16f, Outline(-283.6f,167.2f, -285,169.8f,
                 -287.6f,170.8f, Mill.x + 1.22f,Mill.z - 4.15f), wear: .38f, fadeIn: 1.5f, fadeOut: 1.55f),
             new Lane("Far ridge boundary road", 1.53f, Outline(416,72, 431,125, 424,181, 426,248, 418,334, 396,410,
-                362,488, 305,565, 246,626, 199,683, 151,702)),
-            MarketApron
+                362,488, 305,565, 246,626, 199,683, 151,702))
         };
 
         private static readonly Vector2[] Hollow = Outline(15,-45, 16,45, 23,99, 55,152, 74,211, 72,269,

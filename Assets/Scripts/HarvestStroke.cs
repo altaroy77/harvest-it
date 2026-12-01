@@ -6,15 +6,16 @@ namespace WheatHarvest
     {
         internal readonly Vector3 Origin;
         private readonly Vector3 forward, right;
-        private readonly bool scythe, machine;
+        private readonly bool scythe;
+        private readonly float barHalfWidth;
 
-        internal HarvestStroke(Vector3 feet, Vector3 heading, bool withScythe, bool cuttingBar = false)
+        internal HarvestStroke(Vector3 feet, Vector3 heading, bool withScythe, float barHalfWidth = 0f)
         {
             Origin = feet;
             forward = heading;
             right = Vector3.Cross(Vector3.up, heading);
             scythe = withScythe;
-            machine = cuttingBar;
+            this.barHalfWidth = barHalfWidth;
         }
 
         internal bool Covers(Vector2 point)
@@ -22,8 +23,8 @@ namespace WheatHarvest
             Vector3 offset = new Vector3(point.x - Origin.x, 0f, point.y - Origin.z);
             float across = Vector3.Dot(offset, right);
             float ahead = Vector3.Dot(offset, forward);
-            if (machine)
-                return Mathf.Abs(across) < 1.19f && ahead > -.34f && ahead < .68f;
+            if (barHalfWidth > 0f)
+                return Mathf.Abs(across) < barHalfWidth && ahead > -.34f && ahead < .68f;
             if (ahead <= 0f)
                 return false;
             float angle = Mathf.Atan2(across, ahead) * Mathf.Rad2Deg;

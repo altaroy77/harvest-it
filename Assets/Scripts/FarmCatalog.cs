@@ -1,4 +1,5 @@
 using UnityEngine;
+using static WheatHarvest.FarmBookView;
 
 namespace WheatHarvest
 {
@@ -27,23 +28,17 @@ namespace WheatHarvest
                 "Я пока поворачиваю в два приёма. Сначала руль, потом договариваюсь с канавой.")
         };
 
-        private readonly Transform book;
         private readonly GUIStyle heading, small, copy, note, button;
         private readonly Texture2D scytheArt, twineArt, tractorArt;
         private readonly Texture2D[] improvementArt, tractorPlanArt;
         private readonly Color ink = FarmWorld.Hex(0x3e4637);
-        private Vector3 origin;
-        private Quaternion orientation;
-        private float viewBlend;
         private int page, improvement;
 
-        internal bool Open { get; private set; }
-        internal bool HasCamera => Open || viewBlend > 0f;
-        internal bool Ready => Open && viewBlend >= .98f;
+        internal FarmBookView View { get; }
 
         internal FarmCatalog(Transform book)
         {
-            this.book = book;
+            View = new FarmBookView(book,.538f,.307f,.75f);
             Font body = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             heading = new GUIStyle { font=body, fontStyle=FontStyle.Bold, clipping=TextClipping.Clip };
             small = new GUIStyle { font=body, clipping=TextClipping.Clip };
@@ -61,39 +56,12 @@ namespace WheatHarvest
 
         private static Texture2D LoadArt(string name) => Resources.Load<Texture2D>("CatalogArt/" + name);
 
-        internal void Begin(Camera camera)
-        {
-            origin = camera.transform.position;
-            orientation = camera.transform.rotation;
-            Open = true;
-        }
-
-        internal void Close() => Open = false;
-
-        internal void MoveCamera(Camera camera, float delta)
-        {
-            viewBlend = Mathf.MoveTowards(viewBlend, Open ? 1f : 0f, delta * 2.8f);
-            float t = Mathf.SmoothStep(0f,1f,viewBlend);
-            float distance = Mathf.Max(.75f,.605f / (camera.aspect * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f)));
-            Vector3 position = book.position + book.up * distance + book.forward * .010f;
-            Quaternion rotation = Quaternion.LookRotation(-book.up,book.forward);
-            camera.transform.SetPositionAndRotation(Vector3.Lerp(origin,position,t),Quaternion.Slerp(orientation,rotation,t));
-        }
-
         internal void Draw(HarvestGame game, Camera camera, FarmState state)
         {
-            Vector3 upper = camera.WorldToScreenPoint(book.TransformPoint(new Vector3(-.538f,.046f,.307f)));
-            Vector3 lower = camera.WorldToScreenPoint(book.TransformPoint(new Vector3(.538f,.046f,-.307f)));
-            if(upper.z < 0f || lower.z < 0f)
+            if(!View.PageMatrix(camera,out Matrix4x4 matrix,out Vector2 pointer))
                 return;
-            Rect spread = new Rect(upper.x,Screen.height-upper.y,lower.x-upper.x,upper.y-lower.y);
-            float u = spread.width/1000f;
-            if(u <= 0f)
-                return;
-            Vector2 pageOrigin = new Vector2(spread.x, spread.y-u*36f);
-            Vector2 pointer = (Event.current.mousePosition - pageOrigin) / u;
             Matrix4x4 old = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(pageOrigin,Quaternion.identity,new Vector3(u,u,1));
+            GUI.matrix = matrix;
             button.fontSize = 21;
             for(int i=0;i<Tabs.Length;i++)
             {
@@ -105,7 +73,7 @@ namespace WheatHarvest
             Rect close = new Rect(853,0,129,36);
             Fill(close,FarmWorld.Hex(0xc5b790));
             if(GUI.Button(close,"Закрыть",button))
-                game.CloseFarmCatalog();
+                game.CloseFarmBook();
 
             small.fontSize=19;
             copy.fontSize=24;
@@ -144,16 +112,7 @@ namespace WheatHarvest
                     GUI.DrawTexture(new Rect(39,180,411,235),tractorArt,ScaleMode.ScaleToFit);
                     Describe(30,428,428,"Передняя косилка срезает пшеницу на ходу.",
                         "Едет своим ходом. Кашляет моим.");
-                    string hint = state.machine switch
-                    {
-                        MachineStage.Waiting => "Трактор стоит в сарае. Дэвид спрятал ключ так хорошо, что теперь и сам наверняка ищет.",
-                        MachineStage.Ringing => "Телефон звонит в будке у дороги. Похоже, Дэвид вспомнил про ключ.",
-                        MachineStage.Heard => "Ключ под синей коробкой, на полке слева от ворот сарая.",
-                        MachineStage.BoxOpened => "Под синей коробкой показался ключ.",
-                        MachineStage.HasKey => "Ключ уже у тебя. Теперь можно отпереть сарай.",
-                        _ => ""
-                    };
-                    DrawMachineNotes(state.machine, hint, pointer);
+                    DrawMachineNotes(state.machine, pointer);
                     break;
                 case 3:
                     DrawImprovements(state);
@@ -162,7 +121,17 @@ namespace WheatHarvest
             GUI.matrix=old;
         }
 
-        private void DrawMachineNotes(MachineStage stage, string hint, Vector2 pointer)
+        internal static string TractorHint(MachineStage stage) => stage switch
+        {
+            MachineStage.Waiting => "Трактор стоит в сарае. Дэвид спрятал ключ так хорошо, что теперь и сам наверняка ищет.",
+            MachineStage.Ringing => "Телефон звонит в будке у дороги. Похоже, Дэвид вспомнил про ключ.",
+            MachineStage.Heard => "Ключ под синей коробкой, на полке слева от ворот сарая.",
+            MachineStage.BoxOpened => "Под синей коробкой показался ключ.",
+            MachineStage.HasKey => "Ключ уже у тебя. Теперь можно отпереть сарай.",
+            _ => ""
+        };
+
+        private void DrawMachineNotes(MachineStage stage, Vector2 pointer)
         {
             bool owned=stage==MachineStage.Owned;
             Rect tractor=new Rect(537,130,419,54);
@@ -171,7 +140,7 @@ namespace WheatHarvest
             if(!owned)
             {
                 if(tractor.Contains(pointer) || stage>=MachineStage.Ringing)
-                    GUI.Label(new Rect(543,211,409,160),hint,copy);
+                    GUI.Label(new Rect(543,211,409,160),TractorHint(stage),copy);
                 return;
             }
             Fill(new Rect(747,184,2,41),ink);
@@ -189,7 +158,7 @@ namespace WheatHarvest
                 if(hovered)
                     selected=i;
             }
-            GUI.Label(new Rect(543,375,409,29),"Планы Дэвида на трактор",small);
+            GUI.Label(new Rect(543,375,409,29),"Навыки трактора в Тетради мастера",small);
             if(selected >= 0)
                 Describe(543,410,409,TractorPlans[selected].Use,TractorPlans[selected].Note);
         }
@@ -233,12 +202,5 @@ namespace WheatHarvest
             return false;
         }
 
-        private static void Fill(Rect area,Color color)
-        {
-            Color previous = GUI.color;
-            GUI.color=color;
-            GUI.DrawTexture(area,Texture2D.whiteTexture);
-            GUI.color=previous;
-        }
     }
 }

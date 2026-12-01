@@ -6,6 +6,8 @@ namespace WheatHarvest
     {
         private FarmPhone phone;
         private FarmCatalog catalog;
+        private FarmNotebook notebook;
+        private FarmBookView CurrentBook => notebook.View.HasCamera ? notebook.View : catalog.View;
         private bool driving;
         private GUIStyle dialogueText, dialogueSpeaker;
         private AudioSource tractorEngine;
@@ -14,6 +16,7 @@ namespace WheatHarvest
         {
             phone=new FarmPhone(view.transform,world.PhoneMount,world.PhoneLamp,farm);
             catalog=new FarmCatalog(world.CatalogBook);
+            notebook=new FarmNotebook(world.NotebookBook);
             tractorEngine=world.Tractor.Body.gameObject.AddComponent<AudioSource>();
             tractorEngine.clip=Resources.Load<AudioClip>("FarmAudio/Engine");
             tractorEngine.loop=true;
@@ -53,10 +56,11 @@ namespace WheatHarvest
                 TickPhoneAnswer(now,delta,callCompleted,Input.GetKeyDown(KeyCode.E));
                 return true;
             }
-            if(catalog.HasCamera)
+            FarmBookView book=CurrentBook;
+            if(book.HasCamera)
             {
-                catalog.MoveCamera(view,delta);
-                if(!catalog.HasCamera)
+                book.MoveCamera(view,delta);
+                if(!book.HasCamera)
                 {
                     view.transform.localPosition=Vector3.up*1.59f;
                     Aim();
@@ -76,6 +80,7 @@ namespace WheatHarvest
         {
             FarmAction.Phone when CanAnswerPhone => "E  Взять трубку",
             FarmAction.Catalog => "E  Открыть каталог",
+            FarmAction.Notebook => "E  Открыть тетрадь мастера",
             FarmAction.Hideaway when farm.machine == MachineStage.Heard => "E  Приподнять коробку",
             FarmAction.Hideaway when farm.machine == MachineStage.BoxOpened => "E  Взять ключ",
             FarmAction.Shed when farm.machine != MachineStage.Owned => farm.machine == MachineStage.HasKey
@@ -117,7 +122,8 @@ namespace WheatHarvest
                         MountTractor();
                     return true;
                 case FarmAction.Catalog:
-                    OpenFarmCatalog();
+                case FarmAction.Notebook:
+                    OpenFarmBook(action==FarmAction.Notebook);
                     return true;
                 case FarmAction.Parcel:
                     if(farm.ReceiveScythe())
@@ -132,34 +138,50 @@ namespace WheatHarvest
             }
         }
 
-        private void OpenFarmCatalog()
+        private void OpenFarmBook(bool masterNotebook)
         {
             strikeAt=-1f;
             working=false;
             handTool.ShowOverlay(false);
-            catalog.Begin(view);
-            world.FoldCatalogTitle(true);
+            if(masterNotebook)
+            {
+                notebook.View.Begin(view);
+                world.FoldNotebookTitle(true);
+            }
+            else
+            {
+                catalog.View.Begin(view);
+                world.FoldCatalogTitle(true);
+            }
             sound.ReadLetter();
             CaptureCursor(false);
         }
 
-        internal void CloseFarmCatalog()
+        internal void CloseFarmBook()
         {
-            catalog.Close();
-            world.FoldCatalogTitle(false);
+            if(notebook.View.Open)
+            {
+                notebook.View.Close();
+                world.FoldNotebookTitle(false);
+            }
+            else
+            {
+                catalog.View.Close();
+                world.FoldCatalogTitle(false);
+            }
             sound.ReadLetter();
             CaptureCursor(true);
         }
 
         internal void MakeCatalogOrder(Purchase item)
         {
-            if(!catalog.Ready)
+            if(!catalog.View.Ready)
                 return;
             if(item == Purchase.Scythe)
             {
                 if(!farm.OrderScythe())
                     return;
-                CloseFarmCatalog();
+                CloseFarmBook();
             }
             else if(item == Purchase.Twine)
             {
@@ -167,6 +189,15 @@ namespace WheatHarvest
                 world.ShowFarmStock(farm,Time.unscaledTime,true);
             }
             sound.ReadLetter();
+            Save();
+        }
+
+        internal void LearnFarmSkill(FarmSkill skill)
+        {
+            if(!notebook.View.Ready || !farm.progress.Learn(skill,farm.machine))
+                return;
+            world.Tractor.SyncEquipment(world,farm);
+            sound.Unlock();
             Save();
         }
 
@@ -199,7 +230,10 @@ namespace WheatHarvest
             float steer=Held(KeyCode.D,KeyCode.RightArrow)-Held(KeyCode.A,KeyCode.LeftArrow);
             float throttle=Held(KeyCode.W,KeyCode.UpArrow)-Held(KeyCode.S,KeyCode.DownArrow);
             float from=tractor.Body.eulerAngles.y;
-            int cut=tractor.Drive(world,throttle,steer,delta);
+            int cut=tractor.Drive(world,farm,throttle,steer,delta);
+            bool canUnload=tractor.CanUnloadTrailer && farm.progress.trailerWheat>0;
+            if(canUnload && Input.GetKeyDown(KeyCode.R))
+                UnloadTractor();
             yaw+=Mathf.DeltaAngle(from,tractor.Body.eulerAngles.y);
             player.transform.position=tractor.Body.position;
             view.transform.SetPositionAndRotation(tractor.Driver.position,Quaternion.Euler(pitch,yaw,0));
@@ -210,6 +244,17 @@ namespace WheatHarvest
                 cutAgain=Time.unscaledTime+.31f;
             }
             prompt=tractor.Cutting?"Пробел  Поднять косилку     E  Сойти":"Пробел  Опустить косилку     E  Сойти";
+            if(tractor.CanUnloadTrailer && farm.progress.trailerWheat>0)
+                prompt+="     R  Разгрузить";
+        }
+
+        private void UnloadTractor()
+        {
+            farm.UnloadTrailer();
+            world.Tractor.SyncEquipment(world,farm);
+            world.ShowFarmStock(farm,Time.unscaledTime,true);
+            sound.Store(true);
+            Save();
         }
 
         private void LeaveTractor()

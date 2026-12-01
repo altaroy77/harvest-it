@@ -158,7 +158,8 @@ namespace WheatHarvest
             UnityEngine.Object.Destroy(looseFinish);
         }
 
-        internal int Cut(HarvestStroke stroke) => fields[0].Cut(stroke) + fields[1].Cut(stroke);
+        internal int Cut(HarvestStroke stroke, bool loadTrailer = false) =>
+            fields[0].Cut(stroke, loadTrailer) + fields[1].Cut(stroke, loadTrailer);
 
         internal int Gather(Vector3 point) => fields[0].Gather(point, false) + fields[1].Gather(point, false);
 

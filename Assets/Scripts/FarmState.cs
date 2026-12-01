@@ -17,7 +17,7 @@ namespace WheatHarvest
         public UnityEngine.Vector3 position;
         public UnityEngine.Quaternion rotation;
 
-        internal bool IsValid() => (uint)product <= (uint)Product.Bread && units > 0 && units <= 168
+        internal bool IsValid() => (uint)product <= (uint)Product.Bread && units > 0 && units <= FarmState.MaxHandCapacity
             && float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z)
             && float.IsFinite(rotation.x) && float.IsFinite(rotation.y)
             && float.IsFinite(rotation.z) && float.IsFinite(rotation.w);
@@ -26,8 +26,10 @@ namespace WheatHarvest
     [Serializable]
     internal sealed class FarmState
     {
-        internal const int Version = 6;
+        internal const int Version = 7;
         internal const int CellsPerSite = 4;
+        private const int CarryBonus = 8;
+        internal const int MaxHandCapacity = (42 + CarryBonus * 2) * CellsPerSite;
         private const byte CollectedSite = 0xaa;
         internal static readonly int[] PlotSizes = { FieldLayout.Plots[0].Plants.Length, FieldLayout.Plots[1].Plants.Length };
         internal static readonly int[] Prices = { 2, 17, 15, 23 };
@@ -54,10 +56,12 @@ namespace WheatHarvest
         public Product packedProduct;
         public List<LooseCrop> drops = new List<LooseCrop>();
         public FarmDelivery delivery = new FarmDelivery();
+        public FarmProgress progress = new FarmProgress();
         public bool hasPosition;
         public float x, z, yaw, pitch;
 
-        internal int Capacity => (Owns(Purchase.Twine) ? 42 : 24) * CellsPerSite;
+        internal int Capacity => ((Owns(Purchase.Twine) ? 42 : 24) + CarryBonus * progress.Rank(FarmSkill.Carry)) * CellsPerSite;
+        internal bool CanGather => carried < Capacity && packed == 0;
         internal bool FreeHands => carried == 0 && packed == 0;
         internal bool Owns(Purchase purchase) => unlocked[(int)purchase];
         internal bool PlotOpen(int plot) => plot == 0 || Owns(Purchase.Ridge);
@@ -89,6 +93,7 @@ namespace WheatHarvest
 
             if (version >= 5)
             {
+                MigrateProgress();
                 version = Version;
                 return;
             }
@@ -103,7 +108,16 @@ namespace WheatHarvest
             totalHarvested = ScaleOld(totalHarvested);
             stock[0] = ScaleOld(stock[0]);
             delivery.cargo[0] = ScaleOld(delivery.cargo[0]);
+            MigrateProgress();
             version = Version;
+        }
+
+        private void MigrateProgress()
+        {
+            if (version >= Version)
+                return;
+            progress = new FarmProgress();
+            progress.Migrate(this);
         }
 
         private static int ScaleOld(int amount) => amount < 0 ? amount : (int)Math.Min(int.MaxValue, (long)amount * CellsPerSite);
@@ -160,6 +174,7 @@ namespace WheatHarvest
             if (version != Version || coins < 0 || totalHarvested < 0 || totalBaked < 0
                 || delivery == null || !delivery.IsValid()
                 || (uint)machine > (uint)MachineStage.Owned || (uint)scytheDelivery > (uint)ScytheDelivery.AtDoor
+                || progress == null || !progress.IsValid(machine)
                 || (scytheDelivery != ScytheDelivery.None && unlocked != null && unlocked.Length > 0 && Owns(Purchase.Scythe))
                 || (tractorParked && (machine != MachineStage.Owned || !float.IsFinite(tractorX)
                     || !float.IsFinite(tractorZ) || !float.IsFinite(tractorYaw)))
@@ -240,12 +255,16 @@ namespace WheatHarvest
             return true;
         }
 
-        internal bool Gather(int plot, int index, int cell)
+        internal bool Gather(int plot, int index, int cell, bool toTrailer = false)
         {
-            if (!PlotOpen(plot) || carried >= Capacity || packed > 0 || Cell(Plot(plot)[index], cell) != Crop.Cut)
+            if (!PlotOpen(plot) || !(toTrailer ? progress.CanFillTrailer : CanGather)
+                || Cell(Plot(plot)[index], cell) != Crop.Cut)
                 return false;
             SetCell(plot, index, cell, Crop.Collected);
-            carried++;
+            if (toTrailer)
+                progress.trailerWheat++;
+            else
+                carried++;
             totalHarvested++;
             return true;
         }
@@ -275,7 +294,16 @@ namespace WheatHarvest
             int amount = carried;
             carried = 0;
             stock[(int)Product.Wheat] += amount;
+            if (amount > 0) progress.Mark(FarmMilestone.Stored);
             return amount;
+        }
+
+        internal void UnloadTrailer()
+        {
+            int amount = Math.Min(progress.trailerWheat, int.MaxValue - Stock(Product.Wheat));
+            stock[(int)Product.Wheat] += amount;
+            progress.trailerWheat -= amount;
+            if (amount > 0) progress.Mark(FarmMilestone.Stored);
         }
 
         internal bool Buy(Purchase purchase)
@@ -285,6 +313,7 @@ namespace WheatHarvest
                 return false;
             coins -= Cost(purchase);
             unlocked[(int)purchase] = true;
+            if (purchase == Purchase.Ridge) progress.Mark(FarmMilestone.Ridge);
             return true;
         }
 
@@ -315,6 +344,9 @@ namespace WheatHarvest
                 batches = Math.Min(1, batches);
             stock[(int)input] -= batches * quantity;
             stock[(int)output] += batches;
+            if (batches > 0)
+                progress.Mark(output == Product.Bundle ? FarmMilestone.Tied :
+                    output == Product.Flour ? FarmMilestone.Milled : FarmMilestone.Baked);
             if (output == Product.Bread)
                 totalBaked += batches;
             return batches;
@@ -325,6 +357,7 @@ namespace WheatHarvest
             if (!PlotOpen(plot) || sowing[plot] > 0f || !Array.Exists(Plot(plot), value => (value & 0xaa) != 0))
                 return false;
             sowing[plot] = 24f;
+            progress.Mark(FarmMilestone.Sown);
             return true;
         }
 

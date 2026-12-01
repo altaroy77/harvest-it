@@ -7,12 +7,15 @@ namespace WheatHarvest
         private readonly CharacterController motor;
         private readonly Transform[] hub = new Transform[4], wheel = new Transform[4];
         private readonly Transform mower;
+        private FarmTrailer trailer;
         private float speed, heading, vertical, spin, nextCut;
         private bool cutting;
 
         internal Transform Body { get; }
         internal Transform Driver { get; }
         internal bool Cutting => cutting;
+        internal bool CanUnloadTrailer => Mathf.Abs(speed) < 1.15f
+            && (new Vector2(Body.position.x-FarmPlan.TrailerPad.x,Body.position.z-FarmPlan.TrailerPad.z)).sqrMagnitude <= 16f;
         internal Vector3 ExitPoint => Body.position - Body.right * 1.45f;
 
         internal FarmTractor(FarmWorld world, Transform parent, Vector3 bay, FarmState state)
@@ -137,6 +140,19 @@ namespace WheatHarvest
             trigger.isTrigger=true;
             trigger.size=new Vector3(2.06f,1.58f,1.39f);
             use.gameObject.AddComponent<FarmUse>().Action=FarmAction.Tractor;
+            SyncEquipment(world,state);
+        }
+
+        internal void SyncEquipment(FarmWorld world, FarmState state)
+        {
+            mower.localScale = new Vector3(state.progress.MowerWidth,1f,1f);
+            motor.slopeLimit = 37f + state.progress.Rank(FarmSkill.Steering)*4f;
+            if (state.progress.TrailerCapacity > 0)
+            {
+                trailer ??= new FarmTrailer(world,Body);
+                trailer.ShowCargo(state.progress.trailerWheat,state.progress.TrailerCapacity);
+                world.ShowTrailerPad();
+            }
         }
 
         internal void ToggleBar() => cutting = !cutting;
@@ -147,10 +163,10 @@ namespace WheatHarvest
             speed = 0f;
         }
 
-        internal int Drive(FarmWorld world, float throttle, float steer, float delta)
+        internal int Drive(FarmWorld world, FarmState state, float throttle, float steer, float delta)
         {
             speed = Mathf.MoveTowards(speed, throttle * (throttle >= 0 ? cutting ? 5.2f : 8.7f : 2.7f), delta*4.4f);
-            heading += steer * Mathf.Clamp(speed,-2.8f,2.8f) * 18f * delta;
+            heading += steer * Mathf.Clamp(speed,-2.8f,2.8f) * 18f * delta * state.progress.SteeringResponse;
             Body.rotation = Quaternion.Euler(0,heading,0);
             motor.Move((Body.forward * speed + Vector3.up * vertical) * delta);
             vertical = motor.isGrounded ? -2.35f : Mathf.Max(-16f,vertical-15.5f*delta);
@@ -169,11 +185,19 @@ namespace WheatHarvest
                 if(i>=2) hub[i].localRotation=Quaternion.Euler(0,steer*27f,0);
             }
             mower.localPosition=new Vector3(0,cutting?.21f:.33f,1.55f);
+            trailer?.Follow(Body,speed,delta);
             nextCut-=delta;
             if(!cutting || speed<.35f || nextCut>0f)
                 return 0;
             nextCut=.12f;
-            return world.Cut(new HarvestStroke(mower.position,Body.forward,false,true));
+            var stroke = new HarvestStroke(mower.position,Body.forward,false,1.19f*state.progress.MowerWidth);
+            int cut = world.Cut(stroke,state.progress.CanFillTrailer);
+            if (cut > 0)
+            {
+                state.progress.Mark(FarmMilestone.CutByTractor);
+                trailer?.ShowCargo(state.progress.trailerWheat,state.progress.TrailerCapacity);
+            }
+            return cut;
         }
 
         internal void SavePosition(FarmState state)

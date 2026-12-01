@@ -80,6 +80,9 @@ namespace WheatHarvest
             {
                 int income = Math.Min(Quote, int.MaxValue - state.coins);
                 state.coins += income;
+                state.progress.Mark(FarmMilestone.Sold);
+                if (Units == Capacity)
+                    state.progress.Mark(FarmMilestone.FullVan);
                 partialCoin = (cargo[0] + partialCoin) & 1;
                 Array.Clear(cargo, 0, cargo.Length);
                 Change(VanPhase.Away, Cooldown);

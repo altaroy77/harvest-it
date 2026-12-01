@@ -5,11 +5,12 @@ namespace WheatHarvest
     internal sealed partial class FarmWorld
     {
         private readonly Transform[] workshopDoors = new Transform[2];
-        private Transform hiddenBox, key, shedLock, catalogPrint;
+        private Transform hiddenBox, key, shedLock, catalogPrint, notebookPrint, trailerPad;
         internal Transform PhoneMount { get; private set; }
         internal FarmHandset Handset { get; private set; }
         internal Renderer PhoneLamp { get; private set; }
         internal Transform CatalogBook { get; private set; }
+        internal Transform NotebookBook { get; private set; }
         internal FarmTractor Tractor { get; private set; }
         internal FarmSupplyRun SupplyRun { get; private set; }
 
@@ -146,8 +147,8 @@ namespace WheatHarvest
         {
             Transform desk = Group(barn,"Farm ordering desk",new Vector3(1.96f,.065f,-.55f));
             Color oak = Hex(0x896544), edge = Hex(0x4e4235), enamel = Hex(0x586952);
-            BuildingBox(desk,"Desk top",new Vector3(0,.82f,0),new Vector3(1.53f,.12f,.83f),oak,BuildingFinish.Timber,true);
-            foreach (float x in new[] {-.67f,.67f})
+            BuildingBox(desk,"Desk top",new Vector3(0,.82f,0),new Vector3(2.12f,.12f,.83f),oak,BuildingFinish.Timber,true);
+            foreach (float x in new[] {-.94f,.94f})
             foreach (float z in new[] {-.31f,.31f})
                 BuildingBox(desk,"Desk leg",new Vector3(x,.41f,z),new Vector3(.093f,.78f,.094f),edge,BuildingFinish.Timber);
             Box(desk,"Letter drawer",new Vector3(.33f,.708f,.389f),new Vector3(.48f,.133f,.052f),oak);
@@ -161,20 +162,56 @@ namespace WheatHarvest
             Box(chair,"Chair back",new Vector3(0,.793f,.177f),new Vector3(.40f,.146f,.059f),oak);
             foreach (float x in new[] {-.171f,.171f})
                 Box(chair,"Chair upright",new Vector3(x,.65f,.174f),new Vector3(.053f,.43f,.057f),edge);
-            Transform lamp = Group(desk,"Old desk lamp",new Vector3(.59f,.895f,-.23f));
+            Transform lamp = Group(desk,"Old desk lamp",new Vector3(.88f,.895f,-.30f));
             Primitive(PrimitiveType.Cylinder,lamp,"Lamp base",Vector3.zero,new Vector3(.245f,.039f,.235f),enamel);
             Beam(lamp,"Lamp post",new Vector3(.025f,.03f,0),new Vector3(.034f,.39f,0),.038f,edge);
             Beam(lamp,"Bent lamp arm",new Vector3(.034f,.39f,0),new Vector3(-.13f,.43f,.041f),.036f,edge);
             Primitive(PrimitiveType.Sphere,lamp,"Enamel shade",new Vector3(-.15f,.397f,.05f),new Vector3(.27f,.116f,.24f),enamel);
             Primitive(PrimitiveType.Cylinder,lamp,"Warm bulb plate",new Vector3(-.15f,.342f,.05f),new Vector3(.237f,.007f,.206f),Hex(0xf4db9e));
-            CatalogBook = Group(desk,"Mail order catalogue",new Vector3(-.125f,.89f,-.01f));
+            CatalogBook = Group(desk,"Mail order catalogue",new Vector3(-.419f,.89f,-.025f));
+            CatalogBook.localRotation = Quaternion.Euler(0,180f,0);
             Box(CatalogBook,"Cloth cover",Vector3.zero,new Vector3(1.15f,.038f,.672f),Hex(0x455b4d));
             Box(CatalogBook,"Left book leaf",new Vector3(-.276f,.025f,0),new Vector3(.541f,.030f,.636f),Hex(0xe4cfa6));
             Box(CatalogBook,"Right book leaf",new Vector3(.276f,.025f,0),new Vector3(.541f,.030f,.636f),Hex(0xf1dfb8));
             catalogPrint = Group(CatalogBook,"Catalogue print",new Vector3(0,.042f,0));
             catalogPrint.localRotation = Quaternion.Euler(90f,0f,0f);
-            WorldText(catalogPrint,"Cover lettering",new Vector3(0,.23f,-.003f),"КАТАЛОГ\nЗЕМЛЕДЕЛЬЧЕСКИХ\nПРИНАДЛЕЖНОСТЕЙ",.82f,.43f);
+            WorldText(catalogPrint,"Cover lettering",new Vector3(0,.23f,-.003f),"КАТАЛОГ\nЗЕМЛЕДЕЛЬЧЕСКИХ\nПРИНАДЛЕЖНОСТЕЙ",.82f,.43f)
+                .transform.localRotation = Quaternion.identity;
             Action(CatalogBook,"Read the order catalogue",new Vector3(0,.08f,0),new Vector3(1.13f,.16f,.67f),FarmAction.Catalog);
+
+            NotebookBook = Group(desk,"Master's notebook",new Vector3(.575f,.89f,.115f));
+            NotebookBook.localRotation = Quaternion.Euler(0,184f,0);
+            Box(NotebookBook,"Russet linen cover",Vector3.zero,new Vector3(.827f,.041f,.547f),Hex(0x795349));
+            Box(NotebookBook,"Left ruled leaf",new Vector3(-.202f,.025f,0),new Vector3(.397f,.030f,.514f),Hex(0xefdfb9));
+            Box(NotebookBook,"Right ruled leaf",new Vector3(.202f,.025f,0),new Vector3(.397f,.030f,.514f),Hex(0xf5e6c6));
+            Box(NotebookBook,"Ribbon bookmark",new Vector3(.014f,.043f,-.242f),new Vector3(.025f,.004f,.147f),Hex(0xa36751));
+            notebookPrint = Group(NotebookBook,"Ink and handwriting on the notebook",Vector3.zero);
+            for (int i=0; i<6; i++)
+                Box(notebookPrint,"Ink ruling",new Vector3(.201f,.0405f,.122f-i*.057f),new Vector3(.31f,.001f,.002f),Hex(0xd6c4a4));
+            Transform title = Group(notebookPrint,"Handwritten notebook title",new Vector3(-.201f,.042f,0f));
+            title.localRotation = Quaternion.Euler(90f,0f,0f);
+            WorldText(title,"Master's notebook title",new Vector3(0,.135f,-.003f),"Тетрадь\nмастера",.32f,.25f,true)
+                .transform.localRotation = Quaternion.identity;
+            Action(NotebookBook,"Read the master's notebook",new Vector3(0,.066f,0),new Vector3(.817f,.12f,.538f),FarmAction.Notebook);
+        }
+
+        private void BuildTrailerPad()
+        {
+            trailerPad = Group(root,"Trailer unloading point",FarmLandscape.OnGround(FarmPlan.TrailerPad,.02f));
+            Color wood = Hex(0x756047);
+            for (int i=0; i<6; i++)
+                BuildingBox(trailerPad,"Weathered approach board",
+                    FarmLandscape.OnGround(trailerPad.position+new Vector3((i-2.5f)*.36f,0,0),.035f)-trailerPad.position,
+                    new Vector3(.346f,.075f,2.4f),wood,BuildingFinish.Timber);
+            WorldText(trailerPad,"Unloading point lettering",new Vector3(-1.43f,.835f,.124f),"Приём зерна",.87f,.23f,true);
+            BuildingBox(trailerPad,"Unloading sign board",new Vector3(-1.43f,.71f,.083f),new Vector3(.96f,.32f,.077f),Hex(0xcdaf7f),BuildingFinish.Timber);
+            BuildingBox(trailerPad,"Unloading sign stand",new Vector3(-1.43f,.358f,.075f),new Vector3(.081f,.70f,.084f),wood,BuildingFinish.Timber);
+        }
+
+        internal void ShowTrailerPad()
+        {
+            if (trailerPad == null)
+                BuildTrailerPad();
         }
 
         internal void ShowWorkshop(FarmState state,float delta)
@@ -198,5 +235,6 @@ namespace WheatHarvest
         }
 
         internal void FoldCatalogTitle(bool folded) => catalogPrint.gameObject.SetActive(!folded);
+        internal void FoldNotebookTitle(bool folded) => notebookPrint.gameObject.SetActive(!folded);
     }
 }

@@ -303,6 +303,8 @@ namespace WheatHarvest
             ledgerNextUpdate=now+1.4f;
             ledgerState=state.coins;
             int meadow = FarmState.Collected(state.meadow), ridge = FarmState.Collected(state.ridge);
+            if ((long)(meadow + ridge) * 20 >= (state.meadow.Length + state.ridge.Length) * FarmState.CellsPerSite)
+                state.progress.Mark(FarmMilestone.Harvested);
             state.CheckPhone(meadow + ridge);
             float lower=100f * meadow / (state.meadow.Length * FarmState.CellsPerSite);
             float upper=100f * ridge / (state.ridge.Length * FarmState.CellsPerSite);

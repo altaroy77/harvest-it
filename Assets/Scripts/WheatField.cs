@@ -125,7 +125,7 @@ namespace WheatHarvest
             }
         }
 
-        internal int Cut(HarvestStroke stroke) => Work(stroke.Origin, 2.2f, stroke, false);
+        internal int Cut(HarvestStroke stroke, bool loadTrailer) => Work(stroke.Origin, 2.2f, stroke, false, loadTrailer);
 
         internal int Gather(Vector3 point, bool preview) => Work(point, .73f, null, preview);
 
@@ -149,9 +149,9 @@ namespace WheatHarvest
             return false;
         }
 
-        private int Work(Vector3 origin, float radius, HarvestStroke? stroke, bool preview)
+        private int Work(Vector3 origin, float radius, HarvestStroke? stroke, bool preview, bool loadTrailer = false)
         {
-            if (!farm.PlotOpen(id) || (stroke == null && (farm.carried >= farm.Capacity || farm.packed > 0)))
+            if (!farm.PlotOpen(id) || (stroke == null && !farm.CanGather))
                 return 0;
             Crop wanted = stroke.HasValue ? Crop.Standing : Crop.Cut;
             byte[] state = farm.Plot(id);
@@ -183,6 +183,8 @@ namespace WheatHarvest
                             return 1;
                         if (!(stroke.HasValue ? farm.Cut(id, i, cell) : farm.Gather(id, i, cell)))
                             continue;
+                        if (loadTrailer && farm.progress.CanFillTrailer)
+                            farm.Gather(id, i, cell, toTrailer: true);
                         cutSite |= stroke.HasValue;
                         changed = true;
                         count++;

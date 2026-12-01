@@ -13,7 +13,7 @@ namespace WheatHarvest
         private CharacterController player;
         private Camera view;
         private Rigidbody dragged;
-        private float yaw, pitch, vertical, cutAgain, gatherAgain, footstepsAgain, saveAgain;
+        private float yaw, pitch, vertical, cutAgain, gatherAgain, tieAgain, footstepsAgain, saveAgain;
         private bool paused, muted, saveFailed, toggleWork, working, showTools;
         private float strikeAt = -1f;
         private HarvestStroke swing;
@@ -83,8 +83,8 @@ namespace WheatHarvest
             float now = Time.unscaledTime, delta = Time.deltaTime;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (catalog.Open && !paused)
-                    CloseFarmCatalog();
+                if (CurrentBook.Open && !paused)
+                    CloseFarmBook();
                 else
                     SetPause(!paused);
             }
@@ -135,9 +135,12 @@ namespace WheatHarvest
             if (dragged==null && Input.GetKeyDown(KeyCode.E) && use!=null)
             {
                 Interact(target);
-                if(AnsweringPhone)
+                if(AnsweringPhone || CurrentBook.HasCamera)
                     return;
             }
+            else if (target!=null && target.Action==FarmAction.Tie && use!=null && dragged==null
+                && Input.GetKey(KeyCode.E) && now>=tieAgain)
+                Interact(target);
             else if (gather && Input.GetKey(KeyCode.E) && now >= gatherAgain)
             {
                 gatherAgain=now+.34f;
@@ -348,7 +351,9 @@ namespace WheatHarvest
                     sound.Store(use.Product==Product.Bundle);
                     break;
                 case FarmAction.Tie:
-                    Produce(Product.Bundle);
+                    if(Time.unscaledTime<tieAgain || !Produce(Product.Bundle))
+                        return;
+                    tieAgain=Time.unscaledTime+farm.progress.TieInterval;
                     break;
                 case FarmAction.Mill:
                     if(farm.Owns(Purchase.Mill)) Produce(Product.Flour);
@@ -471,10 +476,12 @@ namespace WheatHarvest
             sound.Unlock();
         }
 
-        private void Produce(Product product)
+        private bool Produce(Product product)
         {
-            if(farm.Produce(product,false)>0)
-                sound.Store(product==Product.Bundle);
+            if(farm.Produce(product,false)<=0)
+                return false;
+            sound.Store(product==Product.Bundle);
+            return true;
         }
 
         internal void SetPause(bool pause)
@@ -483,7 +490,7 @@ namespace WheatHarvest
             Time.timeScale=pause?0f:1f;
             sound.SetPaused(pause);
             PauseFarmStories(pause);
-            CaptureCursor(!pause && !catalog.Open);
+            CaptureCursor(!pause && !CurrentBook.Open);
             if(pause)
             {
                 working=false;
@@ -568,9 +575,11 @@ namespace WheatHarvest
         {
             if(hud==null)
                 return;
-            if(!paused && catalog.HasCamera)
+            if(!paused && CurrentBook.HasCamera)
             {
-                if(catalog.Ready)
+                if(notebook.View.Ready)
+                    notebook.Draw(this,view,farm);
+                else if(catalog.View.Ready)
                     catalog.Draw(this,view,farm);
                 return;
             }

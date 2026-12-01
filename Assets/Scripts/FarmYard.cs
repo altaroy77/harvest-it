@@ -384,6 +384,8 @@ namespace WheatHarvest
 
         internal void SavePositions(FarmState state)
         {
+            if (Wheelbarrow != null)
+                state.wheelbarrowPose=Wheelbarrow.ParkedPose();
             if (state.heldBox != HandBox.Crate)
                 state.cratePose = transportCrate.CapturePose();
             if (state.scytheDelivery == ScytheDelivery.AtDoor && state.heldBox != HandBox.ScytheParcel)

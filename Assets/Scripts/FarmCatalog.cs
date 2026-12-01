@@ -29,10 +29,10 @@ namespace WheatHarvest
         };
 
         private readonly GUIStyle heading, small, copy, note, button;
-        private readonly Texture2D scytheArt, twineArt, tractorArt;
+        private readonly Texture2D scytheArt, twineArt, wheelbarrowArt, tractorArt;
         private readonly Texture2D[] improvementArt, tractorPlanArt;
         private readonly Color ink = FarmWorld.Hex(0x3e4637);
-        private int page, improvement;
+        private int page, improvement, equipment;
 
         internal FarmBookView View { get; }
 
@@ -49,6 +49,7 @@ namespace WheatHarvest
             note.normal.textColor = FarmWorld.Hex(0x714b36);
             scytheArt = LoadArt("Scythe");
             twineArt = LoadArt("Twine");
+            wheelbarrowArt = LoadArt("Wheelbarrow");
             tractorArt = LoadArt("Tractor");
             improvementArt = System.Array.ConvertAll(Improvements, entry => LoadArt(entry.Art));
             tractorPlanArt = System.Array.ConvertAll(TractorPlans, entry => LoadArt(entry.Art));
@@ -101,13 +102,7 @@ namespace WheatHarvest
                         game.MakeCatalogOrder(Purchase.Scythe);
                     break;
                 case 1:
-                    GUI.Label(new Rect(30,127,434,54),"Моток бечёвки",heading);
-                    GUI.DrawTexture(new Rect(73,186,342,313),twineArt,ScaleMode.ScaleToFit);
-                    float twineBottom = Describe(537,130,420,"Позволяет вязать снопы у верстака.",
-                        "Если узел развяжется, скажи, что проветривал колосья. Я так целое лето отчитывался.");
-                    if(OrderButton(state.Owns(Purchase.Twine)?"Уже на верстаке":$"Взять за {FarmState.Cost(Purchase.Twine)} монет",
-                        state.CanBuy(Purchase.Twine),twineBottom))
-                        game.MakeCatalogOrder(Purchase.Twine);
+                    DrawEquipment(game,state);
                     break;
                 case 2:
                     GUI.Label(new Rect(30,127,434,54),"Трактор Дэвида",heading);
@@ -121,6 +116,31 @@ namespace WheatHarvest
                     break;
             }
             GUI.matrix=old;
+        }
+
+        private void DrawEquipment(HarvestGame game,FarmState state)
+        {
+            Rect barrow = new Rect(30,127,206,45), twine = new Rect(246,127,212,45);
+            Fill(barrow,FarmWorld.Hex(equipment==0?0xdac28e:0xdccda8));
+            Fill(twine,FarmWorld.Hex(equipment==1?0xdac28e:0xdccda8));
+            GUI.Label(barrow,"Садовая тачка",button);
+            GUI.Label(twine,"Бечёвка",button);
+            if (View.Click(barrow)) equipment=0;
+            if (View.Click(twine)) equipment=1;
+
+            bool cart=equipment==0;
+            Purchase item=cart?Purchase.Wheelbarrow:Purchase.Twine;
+            Texture2D portrait=cart?wheelbarrowArt:twineArt;
+            if(portrait!=null)
+                GUI.DrawTexture(new Rect(39,194,408,335),portrait,ScaleMode.ScaleToFit);
+            float bottom=cart
+                ? Describe(537,130,420,$"Вмещает {FarmWheelbarrow.Piles} кучек пшеницы. Загрузи у поля, возьмись за ручки клавишей F и выкати к деревянному желобу у амбара.",
+                    "Отговорка про тяжёлые колосья больше не принимается. Про тяжёлую тачку ещё торгуемся.")
+                : Describe(537,130,420,"Позволяет вязать снопы у верстака.",
+                    "Если узел развяжется, скажи, что проветривал колосья. Я так целое лето отчитывался.");
+            string status=state.Owns(item)?(cart?"Уже в хозяйстве":"Уже на верстаке"):$"Взять за {FarmState.Cost(item)} монет";
+            if(OrderButton(status,state.CanBuy(item),bottom))
+                game.MakeCatalogOrder(item);
         }
 
         internal static string TractorHint(MachineStage stage) => stage switch

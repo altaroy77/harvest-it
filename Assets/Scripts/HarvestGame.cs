@@ -103,6 +103,11 @@ namespace WheatHarvest
             }
             Vector3 position=player.transform.position;
             sound.UpdateAmbience(position,world.HasStandingWheat(position),now,delta);
+            if (world.Wheelbarrow?.Pushing==true)
+            {
+                UpdateWheelbarrow(now,delta);
+                return;
+            }
             yaw = Mathf.Repeat(yaw + Input.GetAxisRaw("Mouse X")*2.3f + 180f,360f)-180f;
             pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y")*2.12f,-74f,77f);
             Aim();
@@ -130,6 +135,8 @@ namespace WheatHarvest
             {
                 if (dragged != null)
                     dragged=null;
+                else if(target!=null && target.Action==FarmAction.Wheelbarrow && TryStartWheelbarrow())
+                    return;
                 else if(target!=null && target.Body!=null)
                     BeginDrag(target.Body);
             }
@@ -317,6 +324,7 @@ namespace WheatHarvest
                     ? (farm.CanPickUp ? "E  Подобрать    F  Потянуть" : "E  Подобрать")
                     : farm.CanPickUp ? "F  Потянуть" : ClearHandsHint,
                 FarmAction.Crate => BoxHint(use),
+                FarmAction.Wheelbarrow => WheelbarrowHint(),
                 FarmAction.Parcel when farm.scytheDelivery==ScytheDelivery.AtDoor => BoxHint(use),
                 _ => StoryHint(use.Action)
             };
@@ -383,6 +391,11 @@ namespace WheatHarvest
                     break;
                 case FarmAction.Loose:
                     TakeCrop(use);
+                    break;
+                case FarmAction.Wheelbarrow:
+                    if (farm.LoadWheelbarrow()==0)
+                        return;
+                    sound.Store(true);
                     break;
                 case FarmAction.Crate:
                 case FarmAction.Parcel:

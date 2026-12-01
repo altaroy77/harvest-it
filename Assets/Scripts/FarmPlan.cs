@@ -11,6 +11,8 @@ namespace WheatHarvest
         internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
         internal const float WorkshopJoin = .45f, WorkshopPassage = .84f;
         internal static readonly Vector3 TrailerPad = Barn + new Vector3(4.9f,0f,3.8f);
+        internal static readonly Vector3 WheelbarrowBay = Barn + new Vector3(-3.64f,0f,4.62f);
+        internal static readonly Vector3 WheelbarrowIntake = Barn + new Vector3(-2.31f,0f,3.03f);
         internal static readonly Vector3 Mill = new Vector3(-292f, 0f, 176f);
         internal static readonly Vector3 Bakery = new Vector3(-141f, 0f, -60f);
 

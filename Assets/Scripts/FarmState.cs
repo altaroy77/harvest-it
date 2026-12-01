@@ -5,7 +5,7 @@ namespace WheatHarvest
 {
     internal enum Crop : byte { Standing, Cut, Collected }
     internal enum Product { Wheat, Bundle, Flour, Bread }
-    internal enum Purchase { Scythe, Twine, Mill, Bakery, Ridge }
+    internal enum Purchase { Scythe, Twine, Mill, Bakery, Ridge, Wheelbarrow }
     internal enum MachineStage { Waiting, Ringing, Heard, BoxOpened, HasKey, Owned }
     internal enum ScytheDelivery { None, Ordered, AtDoor }
 
@@ -27,9 +27,11 @@ namespace WheatHarvest
     [Serializable]
     internal sealed class FarmState
     {
-        internal const int Version = 9;
+        internal const int Version = 10;
         private const int ProgressVersion = 7;
         private const int SingleItemHandsVersion = 8;
+        private const int SmallerArmfulVersion = 9;
+        private const int PurchaseCount = (int)Purchase.Wheelbarrow + 1;
         internal const int Stowed = -1;
         internal const int MaxDrops = 256;
         internal const int CellsPerSite = 4;
@@ -38,14 +40,14 @@ namespace WheatHarvest
         private const byte CollectedSite = 0xaa;
         internal static readonly int[] PlotSizes = { FieldLayout.Plots[0].Plants.Length, FieldLayout.Plots[1].Plants.Length };
         internal static readonly int[] Prices = { 2, 17, 15, 23 };
-        private static readonly int[] Costs = { 48, 36, 140, 255, 110 };
+        private static readonly int[] Costs = { 48, 36, 140, 255, 110, 12 };
 
         public int version = Version;
         public int coins;
         public int carried;
         public int tool;
         public int[] stock = new int[4];
-        public bool[] unlocked = new bool[5];
+        public bool[] unlocked = new bool[PurchaseCount];
         public byte[] meadow = new byte[PlotSizes[0]];
         public byte[] ridge = new byte[PlotSizes[1]];
         public string meadowRuns, ridgeRuns;
@@ -61,6 +63,8 @@ namespace WheatHarvest
         public Product packedProduct;
         public HandBox heldBox;
         public BoxPose cratePose, parcelPose;
+        public BoxPose wheelbarrowPose;
+        public int wheelbarrowWheat;
         public List<LooseCrop> drops = new List<LooseCrop>();
         public FarmDelivery delivery = new FarmDelivery();
         public FarmProgress progress = new FarmProgress();
@@ -69,6 +73,7 @@ namespace WheatHarvest
 
         internal int Capacity => (2 + progress.Rank(FarmSkill.Carry)) * CellsPerSite;
         internal bool HasGoods => carried > 0 || packed > 0;
+        internal bool HasHandWheat => carried > 0 || (packed > 0 && packedProduct == Product.Wheat);
         internal bool CanPickUp => !HasGoods && heldBox == HandBox.None;
         internal bool CanGather => carried < Capacity && packed == 0 && heldBox == HandBox.None;
         internal bool Owns(Purchase purchase) => unlocked[(int)purchase];
@@ -123,8 +128,10 @@ namespace WheatHarvest
             MigrateProgress();
             if (version < SingleItemHandsVersion && HasGoods)
                 tool = Stowed;
-            if (version < Version)
+            if (version < SmallerArmfulVersion)
                 MigrateWheatLoad();
+            if (version < Version && unlocked?.Length == PurchaseCount - 1)
+                Array.Resize(ref unlocked,PurchaseCount);
             version = Version;
         }
 
@@ -218,7 +225,9 @@ namespace WheatHarvest
                 || packed < 0 || (uint)packedProduct > (uint)Product.Bread
                 || packed > (packedProduct == Product.Wheat ? Capacity : 8) || (packed > 0 && carried > 0)
                 || stock == null || stock.Length != 4 || Array.Exists(stock, count => count < 0)
-                || unlocked == null || unlocked.Length != 5
+                || unlocked == null || unlocked.Length != PurchaseCount
+                || wheelbarrowWheat < 0 || wheelbarrowWheat > FarmWheelbarrow.Capacity || !wheelbarrowPose.IsValid()
+                || (!Owns(Purchase.Wheelbarrow) && (wheelbarrowWheat != 0 || wheelbarrowPose.saved))
                 || sowing == null || sowing.Length != 2
                 || Array.Exists(sowing, duration => !(duration >= 0f && duration <= 24f)))
                 return false;
@@ -345,6 +354,32 @@ namespace WheatHarvest
             stock[(int)Product.Wheat] += amount;
             progress.trailerWheat -= amount;
             if (amount > 0) progress.Mark(FarmMilestone.Stored);
+        }
+
+        internal int LoadWheelbarrow()
+        {
+            if (!Owns(Purchase.Wheelbarrow) || !HasHandWheat)
+                return 0;
+            bool armful = carried > 0;
+            int amount = Math.Min(armful ? carried : packed,FarmWheelbarrow.Capacity-wheelbarrowWheat);
+            if (armful)
+                carried -= amount;
+            else
+                packed -= amount;
+            wheelbarrowWheat += amount;
+            return amount;
+        }
+
+        internal int UnloadWheelbarrow()
+        {
+            if (!Owns(Purchase.Wheelbarrow))
+                return 0;
+            int amount = Math.Min(wheelbarrowWheat,int.MaxValue-Stock(Product.Wheat));
+            wheelbarrowWheat -= amount;
+            stock[(int)Product.Wheat] += amount;
+            if (amount > 0)
+                progress.Mark(FarmMilestone.Stored);
+            return amount;
         }
 
         internal bool CanBuy(Purchase purchase) => purchase != Purchase.Scythe && !Owns(purchase) && coins >= Cost(purchase)

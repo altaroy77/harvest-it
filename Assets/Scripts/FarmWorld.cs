@@ -95,6 +95,7 @@ namespace WheatHarvest
 
         internal void Renew(FarmState state)
         {
+            SyncWheelbarrow(state);
             coverage.SetRipeness(state.Owns(Purchase.Ridge));
             bool mill = state.Owns(Purchase.Mill), bakery = state.Owns(Purchase.Bakery);
             SyncBundlingStation(state);
@@ -110,6 +111,7 @@ namespace WheatHarvest
 
         internal void Tick(FarmState state, float time, float delta)
         {
+            Wheelbarrow?.Tick(delta,state.wheelbarrowWheat);
             for (int i = 0; i < fields.Length; i++)
                 if (state.Grow(i, delta))
                     fields[i].FinishSowing();

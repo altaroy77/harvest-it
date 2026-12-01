@@ -52,6 +52,64 @@ namespace WheatHarvest
             return mesh.Build("A bundle of ripe wheat");
         }
 
+        internal Mesh[] BarrowLoads()
+        {
+            var layers = new (Vector3 Center, float Length, float Heading, float Spread, int Stalks)[]
+            {
+                (new Vector3(-.098f,.415f,-.130f), .47f, 10f, .107f, 36),
+                (new Vector3( .105f,.448f,-.092f), .54f, 164f, .106f, 41),
+                (new Vector3( .009f,.484f, .142f), .53f, 81f, .124f, 45),
+                (new Vector3(-.005f,.531f,-.178f), .58f, -91f, .132f, 50),
+                (new Vector3( .013f,.587f, .051f), .65f, 21f, .184f, 55),
+                (new Vector3(-.013f,.651f, .018f), .68f, -53f, .188f, 61)
+            };
+            Mesh[] loads = new Mesh[layers.Length];
+            Draft mesh = new Draft();
+            for (int i = 0; i < layers.Length; i++)
+            {
+                var layer = layers[i];
+                LayBarrowWheat(mesh, layer.Center, layer.Length, layer.Heading, layer.Spread, layer.Stalks, i * 173);
+                loads[i] = mesh.Build($"Barrow wheat - {i + 1} piles");
+            }
+            return loads;
+        }
+
+        private static void LayBarrowWheat(Draft mesh, Vector3 center, float length, float heading,
+            float spread, int stalks, int seed)
+        {
+            Color straw = FarmWorld.Hex(0xd0ad63), dry = FarmWorld.Hex(0xa98245);
+            Vector3 row = Quaternion.Euler(0f,heading,0f) * Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up,row);
+            for (int i = 0; i < stalks; i++)
+            {
+                int key = seed + i;
+                float ring = Mathf.Sqrt((i + .5f) / stalks);
+                float angle = i * 2.399963f;
+                Vector3 middle = center + side * (ring * Mathf.Cos(angle) * spread)
+                    + row * (ring * Mathf.Sin(angle) * .067f)
+                    + Vector3.up * ((WheatField.Noise(key,241) - .5f) * .065f);
+                float twist = (WheatField.Noise(key,242) - .5f) * 60f;
+                Vector3 lean = Quaternion.Euler(0f,twist,0f) * (i % 4 == 0 ? -row : row);
+                Vector3 across = Vector3.Cross(Vector3.up,lean);
+                float stalk = length * Mathf.Lerp(.68f,1.05f,WheatField.Noise(key,243));
+                Vector3 root = middle - lean * (stalk * .52f) - Vector3.up * .016f;
+                Vector3 neck = middle + lean * (stalk * .28f) + Vector3.up * (.013f + WheatField.Noise(key,244) * .043f);
+                Vector3 ear = lean * (stalk * .24f) + Vector3.up * .022f;
+                Color tone = Color.Lerp(straw,dry,WheatField.Noise(key,245) * .64f);
+                float grain = Mathf.Lerp(.84f,1.02f,WheatField.Noise(key,246));
+                mesh.Stem(root,neck,across,.0030f,tone,0f,0f);
+                mesh.Stem(root,neck,Vector3.up,.0027f,tone*.94f,0f,0f);
+                if (i % 3 != 0)
+                {
+                    Vector3 joint = Vector3.Lerp(root,neck,.38f);
+                    Vector3 blade = lean * (stalk * .34f) + across * ((i & 1) == 0 ? -.040f : .042f);
+                    mesh.Stem(joint,joint+blade+Vector3.up*.025f,across,.0065f,tone*1.10f,0f,0f);
+                }
+                mesh.Ear(neck,ear,across*.054f,Color.white*grain,key & 1,0f);
+                mesh.Ear(neck,ear,Vector3.up*.039f,Color.white*(grain*.92f),key & 1,0f);
+            }
+        }
+
         private Material Finish(Material prototype, Color color)
         {
             Material material = new Material(prototype);

@@ -157,6 +157,7 @@ namespace WheatHarvest
             if (cropCamera != null)
                 cropCamera.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha, cropCommands);
             cropCommands.Dispose();
+            Wheelbarrow?.DisposeCargo();
             canopy.Dispose();
             coverage.Dispose();
             UnityEngine.Object.Destroy(looseWheat);

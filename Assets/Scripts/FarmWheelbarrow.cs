@@ -14,11 +14,12 @@ namespace WheatHarvest
         private static readonly Vector3 HullHalfSize = new Vector3(.40f,.25f,.91f);
         private readonly Transform liftPivot, wheel;
         private readonly BoxCollider hull;
-        private readonly Transform[] cargo = new Transform[Piles];
+        private readonly MeshFilter cargo;
+        private readonly Mesh[] loads;
         private readonly Collider[] overlaps = new Collider[16];
         private readonly RaycastHit[] surfaces = new RaycastHit[12], moves = new RaycastHit[16];
         private float roll, lift, dump;
-        private int displayedUnits = -1;
+        private int displayedStage = -1;
 
         internal Transform Body { get; }
         internal bool Pushing { get; private set; }
@@ -37,8 +38,9 @@ namespace WheatHarvest
             }
         }
 
-        internal FarmWheelbarrow(FarmWorld world, Transform parent, BoxPose saved, int units)
+        internal FarmWheelbarrow(FarmWorld world, Transform parent, BoxPose saved, int units, Mesh[] loads)
         {
+            this.loads=loads;
             Body=Group(parent,"One-wheel garden barrow",Vector3.zero);
             if (saved.saved)
                 Body.SetPositionAndRotation(saved.position,saved.rotation);
@@ -54,13 +56,7 @@ namespace WheatHarvest
             hull.center=new Vector3(0,.34f,-.025f);
             hull.size=new Vector3(.81f,.66f,1.90f);
             Body.gameObject.AddComponent<FarmUse>().Action=FarmAction.Wheelbarrow;
-            for (int i=0;i<cargo.Length;i++)
-            {
-                Transform bundle=world.Bundle(frame,"Loose wheat in the barrow");
-                bundle.localPosition=CargoPlace(i);
-                bundle.localRotation=Quaternion.Euler(89f,-7f+(i%3)*7f,3f);
-                cargo[i]=bundle;
-            }
+            cargo=world.Bundle(frame,"Layered wheat in the barrow").GetComponent<MeshFilter>();
             SetCargo(units);
         }
 
@@ -136,13 +132,20 @@ namespace WheatHarvest
                 float phase=1f-dump/DumpSeconds;
                 lift=11f+51f*Mathf.Sin(phase*Mathf.PI);
                 if (phase>=.48f)
+                {
+                    cargo.transform.localPosition=Vector3.zero;
                     SetCargo(units);
+                }
                 else
-                    MoveCargo(Mathf.SmoothStep(0f,.26f,Mathf.InverseLerp(.21f,.48f,phase)));
+                {
+                    float slide=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.21f,.48f,phase));
+                    cargo.transform.localPosition=new Vector3(0f,.14f,.30f)*slide;
+                }
             }
             else
             {
                 lift=Mathf.MoveTowards(lift,Pushing?11f:0f,delta*75f);
+                cargo.transform.localPosition=Vector3.zero;
                 SetCargo(units);
             }
             liftPivot.localRotation=Quaternion.Euler(lift,0f,0f);
@@ -150,31 +153,20 @@ namespace WheatHarvest
 
         internal BoxPose ParkedPose() => new BoxPose { saved=true, position=Body.position, rotation=Body.rotation };
 
-        private static Vector3 CargoPlace(int i) =>
-            new Vector3(i%2==0?-.104f:.104f,.484f+(i/4)*.091f,-.141f+((i/2)%2)*.20f);
-
-        private void MoveCargo(float offset)
+        internal void DisposeCargo()
         {
-            for (int i=0;i<cargo.Length;i++)
-                if (cargo[i].gameObject.activeSelf)
-                    cargo[i].localPosition=CargoPlace(i)+Vector3.forward*offset;
+            foreach (Mesh load in loads)
+                Object.Destroy(load);
         }
 
         private void SetCargo(int units)
         {
-            if (displayedUnits==units)
+            int stage=units==0?0:Mathf.Clamp(units/FarmState.CellsPerSite,1,loads.Length);
+            if (displayedStage==stage)
                 return;
-            displayedUnits=units;
-            for (int i=0;i<cargo.Length;i++)
-            {
-                float fill=Mathf.Clamp01((units-i*FarmState.CellsPerSite)/(float)FarmState.CellsPerSite);
-                cargo[i].gameObject.SetActive(fill>0f);
-                if (fill>0f)
-                {
-                    cargo[i].localPosition=CargoPlace(i);
-                    cargo[i].localScale=new Vector3(.63f,.56f,.52f)*Mathf.Lerp(.54f,1f,Mathf.Sqrt(fill));
-                }
-            }
+            displayedStage=stage;
+            cargo.sharedMesh=stage==0?null:loads[stage-1];
+            cargo.gameObject.SetActive(stage>0);
         }
 
         private (Vector3 position,Quaternion rotation) PushPose(Vector3 feet,float yaw)
@@ -283,7 +275,8 @@ namespace WheatHarvest
         {
             if (!state.Owns(Purchase.Wheelbarrow) || Wheelbarrow!=null)
                 return;
-            Wheelbarrow=new FarmWheelbarrow(this,root,state.wheelbarrowPose,state.wheelbarrowWheat);
+            Wheelbarrow=new FarmWheelbarrow(this,root,state.wheelbarrowPose,state.wheelbarrowWheat,
+                canopy.BarrowLoads());
             Transform chute=Group(root,"Low grain chute at the barn",FarmLandscape.OnGround(FarmPlan.WheelbarrowIntake));
             Color wood=Hex(0xa78154), dark=Hex(0x735539), iron=Hex(0x535643);
             for (int i=0;i<5;i++)

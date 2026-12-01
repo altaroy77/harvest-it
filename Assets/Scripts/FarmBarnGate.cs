@@ -7,8 +7,45 @@ namespace WheatHarvest
     {
         private const float BarnGateLeafHeight = 3.13f;
         private const float GateTrimBack = .073f, GateTrimFace = .146f;
+        private const float GateLeafBase = FarmPlan.BarnFloor+.044f, GateLeafPlane = .275f;
+        private const float GateRailY = BarnGateHeight+.043f, GateRailHeight = .056f;
+        private const float GateRollerDepth = .18f, GateHandleHeight = 1.16f;
+        private readonly BarnGateLeaf[] barnGates = new BarnGateLeaf[2];
 
-        private void BarnGateFrame(Transform leaf, float width, int side)
+        private void TickBarnGates(FarmState state,float delta)
+        {
+            BarnGateLeaf left = barnGates[0], right = barnGates[1];
+            if (!left.Moving && !right.Moving)
+                return;
+            Physics.SyncTransforms();
+            left.Step(delta);
+            right.Step(delta);
+            Physics.SyncTransforms();
+            state.leftBarnGateClosure = left.Closure;
+            state.rightBarnGateClosure = right.Closure;
+        }
+
+        private void BuildBarnGateRail(Transform barn)
+        {
+            const float mid = FarmPlan.BarnMid, front = FarmPlan.BarnFront, length = 9.17f;
+            const float railZ = GateLeafPlane+GateRollerDepth, railDepth = .032f;
+            BuildingBox(barn,"Continuous flat iron barn door rail",
+                new Vector3(mid,GateRailY,front+railZ),new Vector3(length,GateRailHeight,railDepth),
+                BarnIron,BuildingFinish.BarnIron);
+            for (int i=-4;i<=4;i++)
+            {
+                float x = mid+i*1.065f;
+                BuildingBox(barn,"Forged stand-off supporting the gate rail",new Vector3(x,GateRailY,front+.270f),
+                    new Vector3(.048f,.045f,.340f),BarnIron,BuildingFinish.BarnIron);
+                BuildingBox(barn,"Rail stand-off mounting foot",new Vector3(x,GateRailY,front+.095f),
+                    new Vector3(.096f,.121f,.035f),BarnIron,BuildingFinish.BarnIron);
+            }
+            foreach (float side in new[] {-1f,1f})
+                BuildingBox(barn,"Bolted gate rail stop",new Vector3(mid+side*4.53f,GateRailY+.038f,front+railZ),
+                    new Vector3(.053f,.143f,.084f),BarnIron,BuildingFinish.BarnIron);
+        }
+
+        private void BarnGateFrame(Transform leaf, float width, int side,BarnGateLeaf door)
         {
             const float edge = .013f, stileWidth = .167f, railHeight = .142f;
             float face = (GateTrimBack+GateTrimFace)*.5f;
@@ -20,7 +57,7 @@ namespace WheatHarvest
             {
                 ShapedBarnTimber(leaf,"Continuous gate stile",new Vector3(x,BarnGateLeafHeight*.5f,face),
                     new Vector3(stileWidth,BarnGateLeafHeight-2f*edge,depth),BarnTrim,BuildingFinish.BarnPaint,edgeWear:.38f);
-                BarnGateHanger(leaf,x);
+                door.AddRoller(BarnGateHanger(leaf,x));
                 foreach (float y in new[] {bottom,middle})
                     BarnFastener(leaf,new Vector3(x-Mathf.Sign(x)*.025f,y,GateTrimFace),.011f);
             }
@@ -30,7 +67,8 @@ namespace WheatHarvest
             float railHalf = railHeight*.5f+.001f;
             BarnGateCrossbrace(leaf,inside-.001f,bottom+railHalf,middle-railHalf);
             BarnGateCrossbrace(leaf,inside-.001f,middle+railHalf,top-railHalf);
-            BarnGatePull(leaf,-side*stile);
+            BarnGatePull(leaf,-side*stile,door,false);
+            BarnGatePull(leaf,-side*stile,door,true);
         }
 
         private void BarnGateCrossbrace(Transform leaf,float inside,float bottom,float top)
@@ -146,10 +184,14 @@ namespace WheatHarvest
             return result;
         }
 
-        private void BarnGatePull(Transform leaf,float x)
+        private void BarnGatePull(Transform leaf,float x,BarnGateLeaf door,bool inside)
         {
-            const float height = 1.16f, halfGrip = .118f, standOff = .075f;
-            Transform pull = Group(leaf,"Forged pull on the leading stile",new Vector3(x,height,GateTrimFace));
+            const float halfGrip = .118f;
+            float standOff = inside ? .029f : .075f;
+            Transform pull = Group(leaf,inside ? "Shallow interior gate pull" : "Forged pull on the leading stile",
+                new Vector3(x,GateHandleHeight,inside ? -.080f : GateTrimFace));
+            if (inside)
+                pull.localRotation = Quaternion.Euler(0,180f,0);
             for (int side = -1; side <= 1; side += 2)
             {
                 Transform foot = Primitive(PrimitiveType.Cylinder,pull,"Oval mounting foot",
@@ -163,6 +205,8 @@ namespace WheatHarvest
             grip.Tube(t=>new Vector3(0,Mathf.Lerp(-halfGrip,halfGrip,t),.015f+standOff*Mathf.Pow(Arch(t),.69f)),
                 t=>new Vector2(.011f,.010f)+Vector2.one*(.004f*Arch(t)),Vector3.right,24,10,Hex(0x514b42));
             Paint(ColoredMesh(pull,"Tapered hand-forged grip",grip),Color.white,BuildingFinish.BarnIron,true);
+            Action(pull,"Use the sliding gate pull",new Vector3(0,0,.043f+standOff*.5f),
+                new Vector3(.18f,.405f,.105f),FarmAction.BarnGate).Gate = door;
         }
     }
 }

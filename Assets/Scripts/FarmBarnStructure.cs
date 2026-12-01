@@ -131,17 +131,35 @@ namespace WheatHarvest
             }
         }
 
-        private void BarnGateHanger(Transform leaf,float x)
+        private Transform BarnGateHanger(Transform leaf,float x)
         {
-            float rail = BarnGateHeight - FarmPlan.BarnFloor - .044f + .043f;
-            BuildingBox(leaf,"Forged roller strap",new Vector3(x,rail-.119f,.157f),
-                new Vector3(.105f,.420f,.030f),BarnIron,BuildingFinish.BarnIron);
-            Transform wheel = Primitive(PrimitiveType.Cylinder,leaf,"Sliding-door roller",
-                new Vector3(x,rail+.089f,.185f),new Vector3(.157f,.024f,.157f),BarnIron).transform;
-            wheel.localRotation = Quaternion.Euler(90f,0f,0f);
-            Paint(wheel,Hex(0x56514a),BuildingFinish.BarnIron);
-            foreach (float y in new[] {rail-.125f,rail-.25f})
-                Box(leaf,"Door strap rivet",new Vector3(x,y,.174f),new Vector3(.037f,.034f,.015f),Hex(0x786a54));
+            const float axleY = GateRailY+GateRailHeight*.5f+BarnGateLeaf.RollerRadius-GateLeafBase;
+            BuildingBox(leaf,"Forged roller strap",new Vector3(x,axleY-.141f,.226f),
+                new Vector3(.090f,.343f,.030f),BarnIron,BuildingFinish.BarnIron);
+            BuildingBox(leaf,"Bent strap foot seated on the wooden stile",new Vector3(x,axleY-.271f,.176f),
+                new Vector3(.097f,.084f,.126f),BarnIron,BuildingFinish.BarnIron);
+            foreach (float y in new[] {axleY+.001f,axleY-.272f})
+                BarnFastener(leaf,new Vector3(x,y,.242f),.018f);
+
+            var iron = new MeshDraft();
+            iron.TurnedProfile(new[] {
+                new Vector2(-.030f,.018f),new Vector2(-.030f,.081f),new Vector2(-.026f,.087f),
+                new Vector2(-.022f,.087f),new Vector2(-.018f,.073f),new Vector2(.018f,.073f),
+                new Vector2(.022f,.087f),new Vector2(.026f,.087f),new Vector2(.030f,.081f),
+                new Vector2(.030f,.018f)
+            },Vector3.forward,32,Hex(0x56514a));
+            Transform wheel = ColoredMesh(leaf,"Grooved cast-iron gate roller",iron);
+            wheel.localPosition = new Vector3(x,axleY,GateRollerDepth);
+            Paint(wheel,Color.white,BuildingFinish.BarnIron,true);
+            for (int i=0;i<3;i++)
+            {
+                float angle = 120f*i;
+                Vector3 radial = Quaternion.Euler(0,0,angle)*Vector3.up;
+                Transform rib = BuildingBox(wheel,"Raised rib in the roller casting",radial*.051f+Vector3.forward*.032f,
+                    new Vector3(.014f,.043f,.009f),BarnIron,BuildingFinish.BarnIron);
+                rib.localRotation = Quaternion.Euler(0,0,angle);
+            }
+            return wheel;
         }
 
         private void BarnShingleCourses(Transform slope, int side, float span, float depth)

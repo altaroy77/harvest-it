@@ -88,7 +88,7 @@ namespace WheatHarvest
             droppedWheat = canopy.DroppedWheat();
             looseFinish = new Material(canopy.Finish(0,true));
             looseFinish.SetFloat("_Prop", 1f);
-            Barn();
+            Barn(state);
             SetLetterAddress(state.playerName);
             transportCrate.Restore(RaiseBarnProp(state.cratePose, .25f));
             Van = new DeliveryVan(this, root);
@@ -127,6 +127,7 @@ namespace WheatHarvest
 
         internal void Tick(FarmState state, float time, float delta)
         {
+            TickBarnGates(state,delta);
             Wheelbarrow?.Tick(delta,state.wheelbarrowWheat);
             if (state.Owns(Purchase.Mill))
                 millSails.Rotate(0f, 0f, delta * 20f, Space.Self);

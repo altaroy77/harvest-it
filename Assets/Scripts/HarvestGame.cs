@@ -306,6 +306,9 @@ namespace WheatHarvest
                 return null;
             return use.Action switch
             {
+                FarmAction.BarnGate when BarnGateLeaf.WithinReach(view.transform.position,use.transform.position) =>
+                    farm.CanPickUp ? use.Gate.Hint : ClearHandsHint,
+                FarmAction.BarnGate => "Подойти к ручке",
                 FarmAction.Letter when world.CanReachLetter(view.transform.position) => farm.CanPickUp?"E  Взять письмо":ClearHandsHint,
                 FarmAction.Letter => "Подойти к письму",
                 FarmAction.Store => farm.carried>0?"E  Выложить пшеницу"
@@ -343,6 +346,13 @@ namespace WheatHarvest
         {
             switch(use.Action)
             {
+                case FarmAction.BarnGate:
+                    if (farm.CanPickUp && BarnGateLeaf.WithinReach(view.transform.position,use.transform.position))
+                    {
+                        StowTool();
+                        use.Gate.Toggle();
+                    }
+                    return;
                 case FarmAction.Ladder:
                     GrabLoftLadder();
                     return;

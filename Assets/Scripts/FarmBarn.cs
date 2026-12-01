@@ -11,7 +11,7 @@ namespace WheatHarvest
         private float barnFloorY;
         private MeshCollider barnRamp;
 
-        private void Barn()
+        private void Barn(FarmState state)
         {
             Vector3 foundation = FarmLandscape.OnGround(FarmPlan.Barn, FarmPlan.BarnBaseOffset);
             Transform barn = Group(root, "Red board-and-batten barn", foundation);
@@ -36,7 +36,7 @@ namespace WheatHarvest
                         new Vector3(.178f,BarnEave-low,.178f), BarnTimber, BuildingFinish.BarnWood);
                 }
 
-            BarnEntrance(barn, gateLeft, gateRight);
+            BarnEntrance(barn, gateLeft, gateRight,state);
             BarnRoof(barn);
             BarnLoft(barn);
             DressBarnStructure(barn);
@@ -81,7 +81,7 @@ namespace WheatHarvest
             return relocated ? FarmLandscape.OnGround(bay) : position;
         }
 
-        private void BarnGateSiding(Transform gate,float width,int seed)
+        private BoxCollider BarnGateSiding(Transform gate,float width,int seed)
         {
             int count = Mathf.CeilToInt(width/.31f);
             float pitch = width/count, height = BarnGateLeafHeight;
@@ -96,6 +96,7 @@ namespace WheatHarvest
             BoxCollider barrier = gate.gameObject.AddComponent<BoxCollider>();
             barrier.center = Vector3.up*(height*.5f);
             barrier.size = new Vector3(width,height,.16f);
+            return barrier;
         }
 
         private void BarnSideWindow(Transform west, Rect aperture)
@@ -120,26 +121,28 @@ namespace WheatHarvest
             FrameBarnSideWindow(frame, aperture);
         }
 
-        private void BarnEntrance(Transform barn, float left, float right)
+        private void BarnEntrance(Transform barn, float left, float right,FarmState state)
         {
-            float front = FarmPlan.BarnFront, mid = FarmPlan.BarnMid, low = FarmPlan.BarnFloor;
-            float panel = FarmPlan.BarnGateHalf;
+            const float front = FarmPlan.BarnFront, mid = FarmPlan.BarnMid, low = FarmPlan.BarnFloor;
+            const float panel = FarmPlan.BarnGateHalf;
             foreach (int side in new[] { -1, 1 })
             {
                 float jamb = side < 0 ? left : right;
                 ShapedBarnTimber(barn, "Cream gate jamb", new Vector3(jamb + side * .06f, (BarnGateHeight + low) * .5f, front + .09f),
                     new Vector3(.14f, BarnGateHeight - low, .15f), BarnTrim, BuildingFinish.BarnPaint);
-                Transform leaf = Group(barn, "Open sliding gate",
-                    new Vector3(jamb + side * (panel * .5f + FarmPlan.BarnGateLeafGap), low + .044f, front + .19f));
-                BarnGateSiding(leaf,panel,763+side);
-                BarnGateFrame(leaf,panel,side);
+                Transform leaf = Group(barn,side < 0 ? "Left sliding barn gate" : "Right sliding barn gate",
+                    new Vector3(jamb+side*(panel*.5f-FarmPlan.BarnGateOpenOverlap),GateLeafBase,front+GateLeafPlane));
+                BoxCollider panelBody = BarnGateSiding(leaf,panel,763+side);
+                BarnGateLeaf door = new BarnGateLeaf(leaf,panelBody,side,
+                    side < 0 ? state.leftBarnGateClosure : state.rightBarnGateClosure);
+                barnGates[(side+1)/2] = door;
+                BarnGateFrame(leaf,panel,side,door);
                 if (side > 0)
                     BuildBarnLetter(leaf);
             }
             ShapedBarnTimber(barn, "Gate lintel", new Vector3(mid, BarnGateHeight + .066f, front + .052f),
                 new Vector3(right - left + .33f, .186f, .27f), BarnTrim, BuildingFinish.BarnPaint);
-            BuildingBox(barn, "Sliding iron rail", new Vector3(mid, BarnGateHeight + .043f, front + .36f),
-                new Vector3((right - left) * 2f + .56f, .056f, .06f), BarnIron,BuildingFinish.BarnIron);
+            BuildBarnGateRail(barn);
 
             BuildBarnRamp(barn);
         }

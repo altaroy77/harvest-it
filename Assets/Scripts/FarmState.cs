@@ -58,6 +58,7 @@ namespace WheatHarvest
         public string meadowRuns, ridgeRuns;
         public int totalHarvested, totalBaked;
         public bool letterRead;
+        public float leftBarnGateClosure, rightBarnGateClosure;
         public MachineStage machine;
         public int phoneHangUps, phoneResumeLine;
         public ScytheDelivery scytheDelivery;
@@ -149,6 +150,8 @@ namespace WheatHarvest
         private void FinishUpgrade()
         {
             playerName = NormalizePlayerName(playerName);
+            leftBarnGateClosure = BarnGateLeaf.NormalizeClosure(leftBarnGateClosure);
+            rightBarnGateClosure = BarnGateLeaf.NormalizeClosure(rightBarnGateClosure);
             MigrateProgress();
             if (version < SingleItemHandsVersion && HasGoods)
                 tool = Stowed;

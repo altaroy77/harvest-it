@@ -114,27 +114,6 @@ namespace WheatHarvest
             MakeCrateLoose(barn,new Vector3(2.44f,FarmPlan.BarnFloor+.24f,1.69f));
         }
 
-        private void BuildBarnLetter(Transform gate)
-        {
-            Transform letter = Group(gate,"David's letter pinned to the gate",new Vector3(0,1.272f,.102f));
-            BarnFastener(letter,new Vector3(0,.209f,.010f),.010f);
-
-            foldedLetter = Group(letter,"Folded letter",new Vector3(0,.148f,.005f));
-            Box(foldedLetter,"Folded paper",Vector3.zero,new Vector3(.239f,.155f,.005f),Hex(0xf4ddae));
-            Box(foldedLetter,"Paper crease",new Vector3(0,-.024f,.0033f),new Vector3(.227f,.0032f,.0015f),Hex(0xcbac80));
-            WorldText(foldedLetter,"Handwritten address",new Vector3(0,.046f,.005f),"Тебе",.172f,.076f,true);
-            Action(foldedLetter,"Read the folded letter",Vector3.forward*.005f,new Vector3(.246f,.162f,.018f),FarmAction.Letter);
-
-            openLetter = Group(letter,"Unfolded letter",Vector3.forward*.0035f);
-            Box(openLetter,"Opened paper",Vector3.zero,new Vector3(.50f,.455f,.003f),Hex(0xf1dfb8));
-            Box(openLetter,"Paper fold",new Vector3(0,.022f,.0019f),new Vector3(.478f,.002f,.0009f),Hex(0xdec89e));
-            WorldText(openLetter,"David's handwriting",new Vector3(0,.193f,.003f),
-                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.\nКаталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.",
-                .446f,.397f,true);
-            Action(openLetter,"Fold the open letter",Vector3.forward*.004f,new Vector3(.509f,.465f,.016f),FarmAction.Letter);
-            openLetter.gameObject.SetActive(false);
-        }
-
         private void BuildWorkstations(FarmState state)
         {
             Transform mill = Group(root,"Grain feed and flour chute",

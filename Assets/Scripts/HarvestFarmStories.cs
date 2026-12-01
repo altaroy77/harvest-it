@@ -139,31 +139,16 @@ namespace WheatHarvest
             working=false;
             handTool.ShowOverlay(false);
             if(masterNotebook)
-            {
                 notebook.View.Begin(view);
-                world.FoldNotebookTitle(true);
-            }
             else
-            {
                 catalog.View.Begin(view);
-                world.FoldCatalogTitle(true);
-            }
             sound.ReadLetter();
             CaptureCursor(false);
         }
 
         internal void CloseFarmBook()
         {
-            if(notebook.View.Open)
-            {
-                notebook.View.Close();
-                world.FoldNotebookTitle(false);
-            }
-            else
-            {
-                catalog.View.Close();
-                world.FoldCatalogTitle(false);
-            }
+            CurrentBook.Close();
             sound.ReadLetter();
             CaptureCursor(true);
         }

@@ -33,12 +33,12 @@ namespace WheatHarvest
         }
 
         private TextMesh WorldText(Transform parent, string name, Vector3 at, string message,
-            float width, float height, bool handwriting = false)
+            float width, float height, bool handwriting = false, Font typeface = null)
         {
             Transform anchor = Group(parent, name, at);
             anchor.localRotation = Quaternion.Euler(0, 180f, 0);
             TextMesh text = anchor.gameObject.AddComponent<TextMesh>();
-            text.font = handwriting ? Resources.Load<Font>("Letters/Caveat") : null;
+            text.font = typeface != null ? typeface : handwriting ? Resources.Load<Font>("Letters/Caveat") : null;
             if (text.font == null)
                 text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.GetComponent<MeshRenderer>().sharedMaterial = WorldInk(text.font);

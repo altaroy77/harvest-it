@@ -5,12 +5,12 @@ namespace WheatHarvest
     internal sealed partial class FarmWorld
     {
         private readonly Transform[] workshopDoors = new Transform[2];
-        private Transform hiddenBox, key, shedLock, catalogPrint, notebookPrint, trailerPad;
+        private Transform hiddenBox, key, shedLock, trailerPad;
         internal Transform PhoneMount { get; private set; }
         internal FarmHandset Handset { get; private set; }
         internal Renderer PhoneLamp { get; private set; }
-        internal Transform CatalogBook { get; private set; }
-        internal Transform NotebookBook { get; private set; }
+        internal FarmBoundBook CatalogBook { get; private set; }
+        internal FarmBoundBook NotebookBook { get; private set; }
         internal FarmTractor Tractor { get; private set; }
         internal FarmSupplyRun SupplyRun { get; private set; }
 
@@ -168,31 +168,17 @@ namespace WheatHarvest
             Beam(lamp,"Bent lamp arm",new Vector3(.034f,.39f,0),new Vector3(-.13f,.43f,.041f),.036f,edge);
             Primitive(PrimitiveType.Sphere,lamp,"Enamel shade",new Vector3(-.15f,.397f,.05f),new Vector3(.27f,.116f,.24f),enamel);
             Primitive(PrimitiveType.Cylinder,lamp,"Warm bulb plate",new Vector3(-.15f,.342f,.05f),new Vector3(.237f,.007f,.206f),Hex(0xf4db9e));
-            CatalogBook = Group(desk,"Mail order catalogue",new Vector3(-.419f,.89f,-.025f));
-            CatalogBook.localRotation = Quaternion.Euler(0,180f,0);
-            Box(CatalogBook,"Cloth cover",Vector3.zero,new Vector3(1.15f,.038f,.672f),Hex(0x455b4d));
-            Box(CatalogBook,"Left book leaf",new Vector3(-.276f,.025f,0),new Vector3(.541f,.030f,.636f),Hex(0xe4cfa6));
-            Box(CatalogBook,"Right book leaf",new Vector3(.276f,.025f,0),new Vector3(.541f,.030f,.636f),Hex(0xf1dfb8));
-            catalogPrint = Group(CatalogBook,"Catalogue print",new Vector3(0,.042f,0));
-            catalogPrint.localRotation = Quaternion.Euler(90f,0f,0f);
-            WorldText(catalogPrint,"Cover lettering",new Vector3(0,.23f,-.003f),"КАТАЛОГ\nЗЕМЛЕДЕЛЬЧЕСКИХ\nПРИНАДЛЕЖНОСТЕЙ",.82f,.43f)
-                .transform.localRotation = Quaternion.identity;
-            Action(CatalogBook,"Read the order catalogue",new Vector3(0,.08f,0),new Vector3(1.13f,.16f,.67f),FarmAction.Catalog);
+            Transform catalogue=Group(desk,"Mail order catalogue",new Vector3(-.419f,.89f,-.025f));
+            catalogue.localRotation=Quaternion.Euler(0,180f,0);
+            CatalogBook=BoundBook(catalogue,.538f,.307f,Hex(0x596a4c),BookFinish.Linen,false);
+            BuildOrderCover(CatalogBook,.538f,.307f);
+            Action(catalogue,"Read the order catalogue",new Vector3(.278f,.079f,0),new Vector3(.58f,.144f,.671f),FarmAction.Catalog);
 
-            NotebookBook = Group(desk,"Master's notebook",new Vector3(.575f,.89f,.115f));
-            NotebookBook.localRotation = Quaternion.Euler(0,184f,0);
-            Box(NotebookBook,"Russet linen cover",Vector3.zero,new Vector3(.827f,.041f,.547f),Hex(0x795349));
-            Box(NotebookBook,"Left ruled leaf",new Vector3(-.202f,.025f,0),new Vector3(.397f,.030f,.514f),Hex(0xefdfb9));
-            Box(NotebookBook,"Right ruled leaf",new Vector3(.202f,.025f,0),new Vector3(.397f,.030f,.514f),Hex(0xf5e6c6));
-            Box(NotebookBook,"Ribbon bookmark",new Vector3(.014f,.043f,-.242f),new Vector3(.025f,.004f,.147f),Hex(0xa36751));
-            notebookPrint = Group(NotebookBook,"Ink and handwriting on the notebook",Vector3.zero);
-            for (int i=0; i<6; i++)
-                Box(notebookPrint,"Ink ruling",new Vector3(.201f,.0405f,.122f-i*.057f),new Vector3(.31f,.001f,.002f),Hex(0xd6c4a4));
-            Transform title = Group(notebookPrint,"Handwritten notebook title",new Vector3(-.201f,.042f,0f));
-            title.localRotation = Quaternion.Euler(90f,0f,0f);
-            WorldText(title,"Master's notebook title",new Vector3(0,.135f,-.003f),"Тетрадь\nмастера",.32f,.25f,true)
-                .transform.localRotation = Quaternion.identity;
-            Action(NotebookBook,"Read the master's notebook",new Vector3(0,.066f,0),new Vector3(.817f,.12f,.538f),FarmAction.Notebook);
+            Transform notebook=Group(desk,"Master's notebook",new Vector3(.575f,.89f,.115f));
+            notebook.localRotation=Quaternion.Euler(0,184f,0);
+            NotebookBook=BoundBook(notebook,.394f,.254f,Hex(0x875745),BookFinish.Leather,false);
+            BuildMasterCover(NotebookBook,.394f,.254f);
+            Action(notebook,"Read the master's notebook",new Vector3(.207f,.074f,0),new Vector3(.437f,.133f,.566f),FarmAction.Notebook);
         }
 
         private void BuildTrailerPad()
@@ -234,7 +220,5 @@ namespace WheatHarvest
                 shedLock.gameObject.SetActive(!open);
         }
 
-        internal void FoldCatalogTitle(bool folded) => catalogPrint.gameObject.SetActive(!folded);
-        internal void FoldNotebookTitle(bool folded) => notebookPrint.gameObject.SetActive(!folded);
     }
 }

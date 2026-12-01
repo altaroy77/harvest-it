@@ -37,7 +37,7 @@ namespace WheatHarvest
 
         internal FarmBookView View { get; }
 
-        internal FarmNotebook(Transform book)
+        internal FarmNotebook(FarmBoundBook book)
         {
             View = new FarmBookView(book,.394f,.254f,.61f);
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

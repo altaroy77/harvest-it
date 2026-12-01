@@ -1,6 +1,10 @@
 Shader "Wheat Harvest/Farm Lettering"
 {
-    Properties { _MainTex ("Font atlas", 2D) = "white" {} }
+    Properties
+    {
+        _MainTex ("Font atlas or printed illustration", 2D) = "white" {}
+        _PrintedImage ("Use printed colours", Float) = 0
+    }
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
@@ -24,6 +28,7 @@ Shader "Wheat Harvest/Farm Lettering"
             };
 
             sampler2D _MainTex;
+            float _PrintedImage;
 
             Varyings Vert(appdata_full v)
             {
@@ -36,7 +41,9 @@ Shader "Wheat Harvest/Farm Lettering"
 
             fixed4 Ink(Varyings i) : SV_Target
             {
-                i.color.a *= tex2D(_MainTex, i.uv).a;
+                fixed4 sample = tex2D(_MainTex, i.uv);
+                i.color.rgb *= lerp(1, sample.rgb, _PrintedImage);
+                i.color.a *= sample.a;
                 return i.color;
             }
             ENDCG

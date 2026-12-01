@@ -531,6 +531,7 @@ namespace WheatHarvest
                 Time.timeScale=1f;
             world?.DisposeCrops();
             world?.DisposeLettering();
+            world?.DisposeBookMaterials();
             world?.Handset?.Dispose();
             save?.Dispose();
         }

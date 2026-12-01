@@ -36,11 +36,12 @@ namespace WheatHarvest
 
         internal FarmBookView View { get; }
 
-        internal FarmCatalog(Transform book)
+        internal FarmCatalog(FarmBoundBook book)
         {
             View = new FarmBookView(book,.538f,.307f,.75f);
             Font body = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            heading = new GUIStyle { font=body, fontStyle=FontStyle.Bold, clipping=TextClipping.Clip };
+            heading = new GUIStyle { font=Resources.Load<Font>("Letters/OldStandard-Regular") ?? body,
+                clipping=TextClipping.Clip };
             small = new GUIStyle { font=body, clipping=TextClipping.Clip };
             copy = new GUIStyle(small) { wordWrap=true };
             note = new GUIStyle(copy) { font=Resources.Load<Font>("Letters/Caveat") ?? body };

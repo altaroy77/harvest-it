@@ -4,6 +4,7 @@ namespace WheatHarvest
 {
     internal sealed class FarmBookView
     {
+        private readonly FarmBoundBook binding;
         private readonly Transform book;
         private readonly float halfWidth, halfDepth, minimumDistance;
         private Vector3 origin;
@@ -16,9 +17,10 @@ namespace WheatHarvest
         internal bool HasCamera => Open || blend > 0f;
         internal bool Ready => Open && blend >= .98f;
 
-        internal FarmBookView(Transform book, float halfWidth, float halfDepth, float minimumDistance)
+        internal FarmBookView(FarmBoundBook binding, float halfWidth, float halfDepth, float minimumDistance)
         {
-            this.book = book;
+            this.binding = binding;
+            book = binding.Root;
             this.halfWidth = halfWidth;
             this.halfDepth = halfDepth;
             this.minimumDistance = minimumDistance;
@@ -41,6 +43,7 @@ namespace WheatHarvest
         {
             blend = Mathf.MoveTowards(blend, Open ? 1f : 0f, delta * 2.8f);
             float t = Mathf.SmoothStep(0f, 1f, blend);
+            binding.SetOpen(Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,.86f,blend)));
             float tangent = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f);
             float distance = Mathf.Max(minimumDistance, Mathf.Max(halfWidth * 1.125f / camera.aspect,
                 halfDepth * 1.23f) / tangent);

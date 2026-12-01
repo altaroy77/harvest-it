@@ -15,7 +15,7 @@ namespace WheatHarvest
         private TextMesh hubLedger, hubReceipt, meadowProgress, ridgeProgress;
         private static readonly Color HubSiding = Hex(0x9e7854), HubTrim = Hex(0x666d53);
         private static readonly Color HubEndgrain = Hex(0x644832), HubPine = Hex(0xb59061);
-        private static readonly Color HubSteel = Hex(0x545e52), HubPaper = Hex(0xf0dfb8);
+        private static readonly Color HubSteel = Hex(0x545e52);
 
         private void BuildFarmHub(Transform barn)
         {
@@ -332,10 +332,9 @@ namespace WheatHarvest
                 Beam(shelf,"Shelf brace",new Vector3(x,-.244f,-.085f),new Vector3(x,-.020f,.113f),.060f,HubEndgrain);
             for (int i=0; i<3; i++)
             {
-                var scrap = Group(shelf,"Folded spare ledger",new Vector3(-.46f,.074f+i*.050f,.034f));
+                var scrap = Group(shelf,"Spare working book",new Vector3(-.46f,.048f+i*.046f,.034f));
                 scrap.localRotation = Quaternion.Euler(0,(i-1)*7f,0);
-                HubWood(scrap,"Cloth cover",Vector3.zero,new Vector3(.41f-i*.038f,.049f,.223f),Color.Lerp(HubSiding,HubTrim,i*.37f));
-                Box(scrap,"Paper edges",new Vector3(0,.001f,.115f),new Vector3(.36f-i*.037f,.032f,.012f),HubPaper);
+                SmallShelfBook(scrap,.205f-i*.019f,.112f,Color.Lerp(Hex(0x76614e),Hex(0x53695b),i*.5f));
             }
             var oiler = Group(shelf,"Small tin oil can",new Vector3(.45f,.070f,.012f));
             Primitive(PrimitiveType.Cylinder,oiler,"Oiler body",Vector3.up*.067f,new Vector3(.203f,.076f,.203f),HubSteel);
@@ -353,16 +352,13 @@ namespace WheatHarvest
                 HubWood(stand,"Ledger stand leg",new Vector3(x,.41f,0),new Vector3(.10f,.83f,.43f),HubSiding);
             HubWood(stand,"Inclined book rest",new Vector3(0,.989f,-.08f),new Vector3(1.05f,.24f,.21f),HubSiding);
             var book = Group(stand,"Open farm ledger",new Vector3(0,1.108f,.045f));
-            book.localRotation=Quaternion.Euler(-46f,0,0);
-            Box(book,"Ledger cloth boards",Vector3.zero,new Vector3(1.23f,.61f,.061f),Hex(0x4f665c));
-            foreach (float x in new[] {-.300f,.300f})
-                Box(book,"Ledger leaves",new Vector3(x,0,.033f),new Vector3(.579f,.573f,.021f),HubPaper);
-            WorldText(book,"Ledger heading",new Vector3(.300f,.239f,.047f),"Дневник хозяйства",.539f,.104f,true);
-            WorldText(book,"Ledger delivery heading",new Vector3(-.30f,.239f,.047f),"Дела во дворе",.52f,.095f,true);
-            foreach (float x in new[] {-.300f,.300f})
-                Box(book,"Ledger ruling",new Vector3(x,.124f,.045f),new Vector3(.485f,.005f,.002f),HubSiding);
-            hubLedger = WorldText(book,"Ledger balance and stock",new Vector3(.30f,.079f,.048f),"0 монет",.50f,.291f);
-            hubReceipt = WorldText(book,"Delivery and telephone update",new Vector3(-.30f,.079f,.048f),"Амбар открыт",.51f,.263f);
+            book.localRotation=Quaternion.Euler(-46f,0f,0f)*Quaternion.LookRotation(Vector3.up,Vector3.forward);
+            BoundBook(book,.564f,.286f,Hex(0x415e61),BookFinish.Linen,true);
+            Color ink=Hex(0x3f4540), note=Hex(0x3d5360);
+            BookCopy(book,"Ledger heading",new Vector3(-.286f,.055f,.235f),"Дневник хозяйства",.501f,.095f,ink);
+            BookCopy(book,"Ledger delivery heading",new Vector3(.286f,.055f,.235f),"Дела во дворе",.475f,.095f,ink);
+            hubLedger=BookCopy(book,"Ledger balance and stock",new Vector3(-.286f,.055f,.097f),"0 монет",.50f,.291f,note,true);
+            hubReceipt=BookCopy(book,"Delivery and telephone update",new Vector3(.286f,.055f,.097f),"Амбар открыт",.51f,.263f,note,true);
         }
 
         private void BuildSeasonBoard()

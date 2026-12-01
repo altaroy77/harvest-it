@@ -30,7 +30,7 @@ namespace WheatHarvest
         private static readonly Color PaperTag = FarmWorld.Hex(0xe4cfa6);
         private static readonly Color ActiveTag = FarmWorld.Hex(0xd0a780);
         private static readonly Color Checked = FarmWorld.Hex(0xc2c49b);
-        private readonly GUIStyle title, heading, body, small, note, button, centered;
+        private readonly GUIStyle heading, body, small, note, button, centered;
         private readonly Texture2D[] art;
         private int selected;
         private bool showMilestones;
@@ -45,7 +45,6 @@ namespace WheatHarvest
             body = Style(font,25);
             small = Style(font,19);
             heading = Style(font,31,FontStyle.Bold);
-            title = Style(hand,52);
             note = Style(hand,32);
             note.normal.textColor = Clay;
             button = Style(font,21,FontStyle.Bold,TextAnchor.MiddleCenter);
@@ -61,13 +60,9 @@ namespace WheatHarvest
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = matrix;
 
-            if (Tab(new Rect(27,0,156,36),"Навыки",!showMilestones)) showMilestones=false;
-            if (Tab(new Rect(191,0,126,36),"Вехи",showMilestones)) showMilestones=true;
-            if (Tab(new Rect(847,0,130,36),"Закрыть",false)) game.CloseFarmBook();
-
-            GUI.Label(new Rect(36,60,426,68),"Тетрадь мастера",title);
-            Fill(new Rect(36,134,418,2),Clay);
-            Fill(new Rect(545,134,419,2),Clay);
+            if (Tab(new Rect(35,43,134,28),"Навыки",!showMilestones)) showMilestones=false;
+            if (Tab(new Rect(179,43,113,28),"Вехи",showMilestones)) showMilestones=true;
+            if (Tab(new Rect(837,43,128,28),"Закрыть",false)) game.CloseFarmBook();
             var points = new Rect(700,75,264,40);
             Fill(points,PaperTag);
             GUI.Label(points,$"Очки навыков   {farm.progress.Points}",centered);

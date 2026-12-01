@@ -64,16 +64,16 @@ namespace WheatHarvest
                 return;
             Matrix4x4 old = GUI.matrix;
             GUI.matrix = matrix;
-            button.fontSize = 21;
+            button.fontSize = 19;
             for(int i=0;i<Tabs.Length;i++)
             {
-                Rect tab = new Rect(21+i*148,0,139,36);
+                Rect tab = new Rect(28+i*114,43,105,28);
                 Fill(tab,page==i?FarmWorld.Hex(0xdac28e):FarmWorld.Hex(0xb7af89));
                 GUI.Label(tab,Tabs[i],button);
                 if(View.Click(tab))
                     page=i;
             }
-            Rect close = new Rect(853,0,129,36);
+            Rect close = new Rect(838,43,129,28);
             Fill(close,FarmWorld.Hex(0xc5b790));
             GUI.Label(close,"Закрыть",button);
             if(View.Click(close))
@@ -83,10 +83,7 @@ namespace WheatHarvest
             copy.fontSize=24;
             note.fontSize=32;
             heading.fontSize=39;
-            GUI.Label(new Rect(30,67,446,26),"СЕЛЬСКИЙ СКЛАД",small);
-            GUI.Label(new Rect(537,67,444,28),$"Счёт в хозяйстве   {state.coins} монет",small);
-            Fill(new Rect(30,102,428,2),ink);
-            Fill(new Rect(537,102,427,2),ink);
+            button.fontSize=21;
             switch(page)
             {
                 case 0:

@@ -12,7 +12,7 @@ namespace WheatHarvest
         private Transform farmHub;
         private GameObject tyingCradle, tyingPress;
         private BoxCollider twineUse;
-        private TextMesh hubLedger, hubReceipt, meadowProgress, ridgeProgress;
+        private TextMesh hubBalance, hubGrain, hubReceipt, meadowProgress, ridgeProgress;
         private static readonly Color HubSiding = Hex(0x9e7854), HubTrim = Hex(0x666d53);
         private static readonly Color HubEndgrain = Hex(0x644832), HubPine = Hex(0xb59061);
         private static readonly Color HubSteel = Hex(0x545e52);
@@ -350,15 +350,28 @@ namespace WheatHarvest
             HubWood(stand,"Ledger stand shelf",new Vector3(0,.82f,0),new Vector3(1.27f,.105f,.58f),HubEndgrain,true);
             foreach (float x in new[] {-.53f,.53f})
                 HubWood(stand,"Ledger stand leg",new Vector3(x,.41f,0),new Vector3(.10f,.83f,.43f),HubSiding);
-            HubWood(stand,"Inclined book rest",new Vector3(0,.989f,-.08f),new Vector3(1.05f,.24f,.21f),HubSiding);
-            var book = Group(stand,"Open farm ledger",new Vector3(0,1.108f,.045f));
+            HubWood(stand,"Cleat behind the reading rest",new Vector3(0,.962f,-.098f),
+                new Vector3(.66f,.179f,.091f),HubSiding);
+            var book = Group(stand,"Open farm ledger",new Vector3(0,1.022f,.058f));
             book.localRotation=Quaternion.Euler(-46f,0f,0f)*Quaternion.LookRotation(Vector3.up,Vector3.forward);
-            BoundBook(book,.564f,.286f,Hex(0x415e61),BookFinish.Linen,true);
+            book.localScale=Vector3.one*.67f;
+            HubWood(book,"Inclined reading board",new Vector3(0f,-.038f,.008f),
+                new Vector3(1.25f,.057f,.666f),HubEndgrain);
+            HubWood(book,"Low lip supporting the ledger",new Vector3(0f,-.004f,-.323f),
+                new Vector3(1.21f,.028f,.029f),HubTrim);
+            BoundBook(book,.564f,.286f,Hex(0x415e61),FarmBookKind.Ledger);
             Color ink=Hex(0x3f4540), note=Hex(0x3d5360);
-            BookCopy(book,"Ledger heading",new Vector3(-.286f,.055f,.235f),"Дневник хозяйства",.501f,.095f,ink);
-            BookCopy(book,"Ledger delivery heading",new Vector3(.286f,.055f,.235f),"Дела во дворе",.475f,.095f,ink);
-            hubLedger=BookCopy(book,"Ledger balance and stock",new Vector3(-.286f,.055f,.097f),"0 монет",.50f,.291f,note,true);
-            hubReceipt=BookCopy(book,"Delivery and telephone update",new Vector3(.286f,.055f,.097f),"Амбар открыт",.51f,.263f,note,true);
+            const float print=.062f;
+            BookCopy(book,"Ledger heading",new Vector3(-.282f,print,.240f),"Дневник хозяйства",.500f,.063f,ink);
+            BookCopy(book,"Ledger delivery heading",new Vector3(.282f,print,.240f),"Дела во дворе",.474f,.061f,ink);
+            BookCopy(book,"Balance label",new Vector3(-.282f,print,.138f),"Монеты",.440f,.032f,ink);
+            BookCopy(book,"Grain label",new Vector3(-.282f,print,-.012f),"Зерно на складе",.440f,.032f,ink);
+            hubBalance=BookCopy(book,"Fixed-size balance",new Vector3(-.282f,print,.091f),"9999999999",.400f,.065f,ink);
+            hubGrain=BookCopy(book,"Fixed-size grain stock",new Vector3(-.282f,print,-.061f),"9999999999",.400f,.065f,ink);
+            hubReceipt=BookCopy(book,"Fixed-size delivery and telephone note",new Vector3(.282f,print,.124f),
+                "Ключ под синей коробкой\n+9999999999 монет",.46f,.129f,note,true);
+            hubBalance.text=hubGrain.text="0";
+            hubReceipt.text="Амбар открыт";
         }
 
         private void BuildSeasonBoard()
@@ -402,7 +415,9 @@ namespace WheatHarvest
 
         private void RefreshFarmHub(FarmState state,float meadow,float ridge,string shipments)
         {
-            SetText(hubLedger,$"{state.coins} монет\n\nЗерно на складе\n{state.Stock(Product.Wheat)}",.50f,.291f);
+            hubBalance.text=state.coins.ToString();
+            hubGrain.text=state.Stock(Product.Wheat).ToString();
+            catalogueBalance.text=$"Счёт в хозяйстве   {state.coins} монет";
             string note = state.machine switch
             {
                 MachineStage.Ringing => "Звонит телефон\nу дороги",
@@ -411,7 +426,7 @@ namespace WheatHarvest
                 MachineStage.HasKey => "Ключ от сарая\nнайден",
                 _ => shipments.Replace("  +","\n+")
             };
-            SetText(hubReceipt,note,.51f,.263f);
+            hubReceipt.text=note;
             SetText(meadowProgress,$"{meadow:0.0}%",.53f,.103f);
             SetText(ridgeProgress,state.PlotOpen(1)?$"{ridge:0.0}%":"Закрыто",.53f,.103f);
         }

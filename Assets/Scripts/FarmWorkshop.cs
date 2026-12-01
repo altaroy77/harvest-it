@@ -168,17 +168,19 @@ namespace WheatHarvest
             Beam(lamp,"Bent lamp arm",new Vector3(.034f,.39f,0),new Vector3(-.13f,.43f,.041f),.036f,edge);
             Primitive(PrimitiveType.Sphere,lamp,"Enamel shade",new Vector3(-.15f,.397f,.05f),new Vector3(.27f,.116f,.24f),enamel);
             Primitive(PrimitiveType.Cylinder,lamp,"Warm bulb plate",new Vector3(-.15f,.342f,.05f),new Vector3(.237f,.007f,.206f),Hex(0xf4db9e));
-            Transform catalogue=Group(desk,"Mail order catalogue",new Vector3(-.419f,.89f,-.025f));
-            catalogue.localRotation=Quaternion.Euler(0,180f,0);
-            CatalogBook=BoundBook(catalogue,.538f,.307f,Hex(0x596a4c),BookFinish.Linen,false);
+            Transform catalogue=Group(desk,"Mail order catalogue",new Vector3(-.341f,.884f,.030f));
+            catalogue.localRotation=Quaternion.Euler(0,169f,0);
+            catalogue.localScale=Vector3.one*.55f;
+            CatalogBook=BoundBook(catalogue,.538f,.307f,Hex(0x596a4c),FarmBookKind.Catalogue);
             BuildOrderCover(CatalogBook,.538f,.307f);
-            Action(catalogue,"Read the order catalogue",new Vector3(.278f,.079f,0),new Vector3(.58f,.144f,.671f),FarmAction.Catalog);
+            Action(catalogue,"Read the order catalogue",new Vector3(.269f,.041f,0),new Vector3(.593f,.094f,.671f),FarmAction.Catalog);
 
-            Transform notebook=Group(desk,"Master's notebook",new Vector3(.575f,.89f,.115f));
-            notebook.localRotation=Quaternion.Euler(0,184f,0);
-            NotebookBook=BoundBook(notebook,.394f,.254f,Hex(0x875745),BookFinish.Leather,false);
+            Transform notebook=Group(desk,"Master's notebook",new Vector3(.401f,.883f,.140f));
+            notebook.localRotation=Quaternion.Euler(0,155f,0);
+            notebook.localScale=Vector3.one*.47f;
+            NotebookBook=BoundBook(notebook,.394f,.254f,Hex(0x875745),FarmBookKind.Notebook);
             BuildMasterCover(NotebookBook,.394f,.254f);
-            Action(notebook,"Read the master's notebook",new Vector3(.207f,.074f,0),new Vector3(.437f,.133f,.566f),FarmAction.Notebook);
+            Action(notebook,"Read the master's notebook",new Vector3(.196f,.032f,0),new Vector3(.468f,.076f,.566f),FarmAction.Notebook);
         }
 
         private void BuildTrailerPad()

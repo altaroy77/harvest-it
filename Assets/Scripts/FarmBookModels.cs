@@ -1,55 +1,59 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace WheatHarvest
 {
-    internal sealed class FarmBoundBook
-    {
-        internal readonly Transform Root;
-        internal readonly Transform Front;
-
-        internal FarmBoundBook(Transform root, Transform front)
-        {
-            Root = root;
-            Front = front;
-        }
-
-        internal void SetOpen(float amount) =>
-            Front.localRotation = Quaternion.Euler(0f,0f,Mathf.Lerp(-180f,0f,amount));
-    }
-
     internal sealed partial class FarmWorld
     {
         private enum BookFinish { Paper, Linen, Leather, Page }
         private readonly Material[] bookFinishes = new Material[(int)BookFinish.Page+1];
         private Material catalogueCoverInk;
-        private const float BookHinge = .052f;
-
-        private FarmBoundBook BoundBook(Transform root, float width, float depth, Color cover, BookFinish finish, bool ledger)
+        private TextMesh catalogueBalance;
+        private FarmBoundBook BoundBook(Transform root,float width,float depth,Color cover,FarmBookKind kind)
         {
-            Transform front = Group(root,"Sewn front board hinge",Vector3.up*BookHinge);
-            Color paper = ledger ? Hex(0xf1dfbc) : Hex(0xf5e7c9);
+            bool notebook=kind==FarmBookKind.Notebook, ledger=kind==FarmBookKind.Ledger;
+            BookFinish finish=notebook?BookFinish.Leather:BookFinish.Linen;
+            float boardBottom=notebook?-.0045f:-.008f;
+            float boardTop=notebook?.004f:.006f;
+            float top=notebook?.021f:ledger?.041f:.030f;
+            float hinge=top+.0014f;
+            Transform front=Group(root,"Joints of the front cover",Vector3.up*hinge);
+            Transform leaves=Group(root,"Separately turning paper signatures",Vector3.up*hinge);
+            Color paper=ledger?Hex(0xf1dfbc):notebook?Hex(0xf3e7d0):Hex(0xf5e7c9);
+            Mesh turningPaper=null, restingPaper=null;
             for (int direction=-1; direction<=1; direction+=2)
             {
                 bool left=direction<0;
-                Transform leaf=left?front:root;
-                float height=left?-BookHinge:0f;
-                Rect board=BookHalf(direction,-.015f,width+.035f,depth+.025f);
-                Rect pages=BookHalf(direction,.008f,width+.008f,depth+.006f);
-                BookSlab(leaf,"Rounded book board",board,height-.010f,height+.007f,.018f,cover,finish,2);
-                BookSlab(leaf,"Sewn paper signatures",pages,height+.006f,height+.047f,.012f,
-                    left?paper*new Color(.98f,.95f,.89f,1f):paper,BookFinish.Page,12,.006f);
+                Transform caseBoard=left?front:root, pageStack=left?leaves:root;
+                float height=left?-hinge:0f;
+                Rect board=BookHalf(direction,.004f,width+(notebook?.021f:.034f),depth+(notebook?.018f:.024f));
+                Rect pages=BookHalf(direction,.009f,width+.004f,depth+.004f);
+                BookSlab(caseBoard,notebook?"Soft leather cover":"Turned cloth-covered board",board,height+boardBottom,
+                    height+boardTop,notebook?.029f:.015f,cover,finish,3,wear: true);
+                Transform sheets=BookSlab(pageStack,"Rounded stitched paper block",pages,height+boardTop-.0006f,
+                    height+top,notebook?.016f:.009f,left?paper*.984f:paper,BookFinish.Page,notebook?6:14,wear: true);
+                if (left)
+                    turningPaper=sheets.GetComponent<MeshFilter>().sharedMesh;
+                else
+                    restingPaper=sheets.GetComponent<MeshFilter>().sharedMesh;
             }
-
-            var spine = new MeshDraft();
-            spine.Tube(t=>new Vector3(0,.011f,Mathf.Lerp(-depth-.019f,depth+.019f,t)),
-                t=>new Vector2(.034f,.028f),Vector3.up,14,12,cover*.88f);
-            foreach (float end in new[] {-depth-.011f,depth+.011f})
-                spine.Tube(t=>new Vector3(0,.016f,end+t*.009f),t=>new Vector2(.029f,.020f),
-                    Vector3.up,1,10,Hex(0xc5a77c));
-            BookMesh(root,"Cloth spine and woven headbands",spine,finish);
+            Transform spine=Group(root,notebook?"Flexible leather spine with flax stitching":"Rounded cloth spine and raised bands",Vector3.zero);
+            spine.gameObject.AddComponent<MeshFilter>();
+            spine.gameObject.AddComponent<MeshRenderer>().sharedMaterial=BookMaterial(finish);
+            var book=new FarmBoundBook(root,front,leaves,spine,turningPaper,restingPaper,hinge,top,boardBottom,depth+.014f,
+                cover,kind);
+            if (kind==FarmBookKind.Catalogue)
+            {
+                var name=WorldText(spine,"Gold spine title",Vector3.zero,"КАТАЛОГ",.276f,.034f,
+                    typeface: Resources.Load<Font>("Letters/OldStandard-Regular"));
+                name.anchor=TextAnchor.MiddleCenter;
+                name.fontStyle=FontStyle.Bold;
+                SetText(name,name.text,.276f,.034f);
+                name.color=Hex(0xead0a0);
+                book.SpineTitle=name.transform;
+            }
             if (ledger)
-                RulePages(root,front,width,depth,Hex(0xb2a490),Hex(0xb67563));
-            var book = new FarmBoundBook(root,front);
+                RulePages(book,width,depth,Hex(0xb5ab94),Hex(0xb67563));
             book.SetOpen(ledger?1f:0f);
             return book;
         }
@@ -65,57 +69,130 @@ namespace WheatHarvest
             new Vector2(rect.xMin,rect.yMax-corner),new Vector2(rect.xMin,rect.yMin+corner)
         };
 
-        private void BookSlab(Transform parent,string name,Rect outline,float bottom,float top,float corner,
-            Color colour,BookFinish finish,int layers,float gutter=0f)
+        private Transform BookSlab(Transform parent,string name,Rect outline,float bottom,float top,float corner,
+            Color colour,BookFinish finish,int layers,bool wear=false)
         {
             var draft = new MeshDraft();
-            Vector2[] rim = BookCorners(outline,corner);
+            Vector2[] corners=BookCorners(outline,corner);
+            var rim=new List<Vector2>();
+            for (int i=0;i<corners.Length;i++)
+            {
+                Vector2 a=corners[i], b=corners[(i+1)%corners.Length];
+                int segments=wear?Mathf.Max(1,Mathf.RoundToInt(Vector2.Distance(a,b)/.045f)):1;
+                for (int part=0;part<segments;part++)
+                {
+                    Vector2 point=Vector2.Lerp(a,b,part/(float)segments);
+                    if (wear)
+                        point+=(outline.center-point).normalized*WheatField.Noise(i*61+part,659)*.0042f;
+                    rim.Add(point);
+                }
+            }
             Vector3 Point(Vector2 point,float level)
             {
                 Vector2 inset=(outline.center-point).normalized*(level>.98f||level<.02f?.0022f:0f);
-                float lift=gutter*(1f-Mathf.SmoothStep(0f,1f,Mathf.Abs(point.x)/.126f));
-                return new Vector3(point.x+inset.x,Mathf.Lerp(bottom,top,level)+lift*level,point.y+inset.y);
+                return new Vector3(point.x+inset.x,Mathf.Lerp(bottom,top,level),point.y+inset.y);
             }
-            for (int i=0;i<rim.Length;i++)
+            bool paper=finish==BookFinish.Paper || finish==BookFinish.Page;
+            Color Edge(int i)
             {
-                Vector2 a=rim[i], b=rim[(i+1)%rim.Length];
-                Color edge=colour*(.96f+WheatField.Noise(i,655)*.035f);
-                draft.Triangle(Point(outline.center,1f),Point(b,1f),Point(a,1f),colour,edge,edge);
-                draft.Triangle(Point(outline.center,0f),Point(a,0f),Point(b,0f),colour*.90f);
+                if (!wear) return colour;
+                float scrape=.54f+WheatField.Noise(i,655)*.46f;
+                float tip=Mathf.InverseLerp(outline.height*.32f,outline.height*.50f,Mathf.Abs(rim[i].y-outline.center.y));
+                return paper?colour*(.94f-.06f*tip*scrape)
+                    :Color.Lerp(colour,Hex(0xa58a62),(.024f+tip*.24f)*scrape);
+            }
+            for (int i=0;i<rim.Count;i++)
+            {
+                int next=(i+1)%rim.Count;
+                Vector2 a=rim[i], b=rim[next];
+                Color left=Edge(i),right=Edge(next);
+                if (finish!=BookFinish.Page)
+                {
+                    draft.Triangle(Point(outline.center,1f),Point(b,1f),Point(a,1f),colour,right,left);
+                    draft.Triangle(Point(outline.center,0f),Point(a,0f),Point(b,0f),colour*.90f);
+                }
                 for (int layer=0;layer<layers;layer++)
                 {
                     float low=layer/(float)layers, high=(layer+1f)/layers;
-                    bool paper=finish==BookFinish.Paper || finish==BookFinish.Page;
-                    float shade=paper?.80f+WheatField.Noise(layer,657)*.16f:.83f+high*.12f;
+                    float shade=paper?.87f+WheatField.Noise(layer,657)*.10f:.83f+high*.12f;
                     draft.Quad(Point(b,low),Point(a,low),Point(a,high),Point(b,high),
-                        edge*shade,edge*shade,edge*(shade+.035f),edge*(shade+.035f));
+                        right*shade,left*shade,left*(shade+.020f),right*(shade+.020f));
                 }
             }
-            BookMesh(parent,name,draft,finish);
+            if (finish==BookFinish.Page)
+                PageFaces(draft,rim,outline,Point,colour);
+            return BookMesh(parent,name,draft,finish);
+        }
+
+        private static void PageFaces(MeshDraft draft,List<Vector2> rim,Rect outline,
+            System.Func<Vector2,float,Vector3> point,Color paper)
+        {
+            var divisions=new SortedSet<float>();
+            foreach (Vector2 edge in rim)
+                divisions.Add(edge.x);
+            for (float x=outline.xMin+.015f;x<outline.xMax;x+=.015f)
+                divisions.Add(x);
+            Vector2 previousLow=default,previousHigh=default;
+            bool started=false;
+            foreach (float x in divisions)
+            {
+                float low=float.PositiveInfinity,high=float.NegativeInfinity;
+                for (int i=0;i<rim.Count;i++)
+                {
+                    Vector2 a=rim[i], b=rim[(i+1)%rim.Count];
+                    if (x<Mathf.Min(a.x,b.x) || x>Mathf.Max(a.x,b.x))
+                        continue;
+                    if (Mathf.Approximately(a.x,b.x))
+                    {
+                        low=Mathf.Min(low,a.y,b.y);
+                        high=Mathf.Max(high,a.y,b.y);
+                        continue;
+                    }
+                    float z=Mathf.Lerp(a.y,b.y,Mathf.InverseLerp(a.x,b.x,x));
+                    low=Mathf.Min(low,z);
+                    high=Mathf.Max(high,z);
+                }
+                if (float.IsInfinity(low))
+                    continue;
+                Vector2 nextLow=new Vector2(x,low), nextHigh=new Vector2(x,high);
+                if (started)
+                {
+                    draft.Quad(point(previousLow,1f),point(previousHigh,1f),point(nextHigh,1f),point(nextLow,1f),paper);
+                    draft.Quad(point(previousLow,0f),point(nextLow,0f),point(nextHigh,0f),point(previousHigh,0f),paper*.91f);
+                }
+                started=true;
+                previousLow=nextLow;
+                previousHigh=nextHigh;
+            }
         }
 
         private Transform BookMesh(Transform parent,string name,MeshDraft draft,BookFinish finish)
         {
             Transform part=ColoredMesh(parent,name,draft);
+            part.GetComponent<MeshRenderer>().sharedMaterial=BookMaterial(finish);
+            return part;
+        }
+
+        private Material BookMaterial(BookFinish finish)
+        {
             int index=(int)finish;
             if (bookFinishes[index]==null)
             {
                 bookFinishes[index]=new Material(Resources.Load<Shader>("FarmBookSurface"));
                 bookFinishes[index].SetFloat("_Finish",index);
             }
-            part.GetComponent<MeshRenderer>().sharedMaterial=bookFinishes[index];
-            return part;
+            return bookFinishes[index];
         }
 
-        private void RulePages(Transform book,Transform front,float width,float depth,Color rule,Color margin)
+        private void RulePages(FarmBoundBook book,float width,float depth,Color rule,Color margin)
         {
             foreach (int side in new[] {-1,1})
             {
-                Transform leaf=side<0?front:book;
+                Transform leaf=side<0?book.Leaves:book.Root;
                 var lines=new MeshDraft();
                 float left=side<0?-width+.040f:.044f;
                 float right=side<0?-.044f:width-.040f;
-                float y=side<0?.054f-BookHinge:.054f;
+                float y=book.PageTop+.015f-(side<0?book.Hinge:0f);
                 float start=depth-.103f, end=-depth+.042f;
                 for (int row=0;row<12;row++)
                 {
@@ -150,13 +227,18 @@ namespace WheatHarvest
             TextMesh copy=WorldText(parent,name,position,text,width,height,handwriting,serif);
             copy.transform.localRotation=Quaternion.Euler(90f,0f,0f);
             copy.color=ink;
+            if (!handwriting)
+            {
+                copy.fontStyle=FontStyle.Bold;
+                SetText(copy,text,width,height);
+            }
             return copy;
         }
 
         private void BuildOrderCover(FarmBoundBook book,float width,float depth)
         {
             var front=Group(book.Front,"Printed face of the agricultural catalogue",
-                new Vector3(-width*.51f,-BookHinge-.012f,0f));
+                new Vector3(-width*.51f,-book.Hinge-.010f,0f));
             front.localRotation=Quaternion.Euler(0f,0f,180f);
             BookSlab(front,"Pasted letterpress cover",Rect.MinMaxRect(-.239f,-depth+.022f,.235f,depth-.022f),
                 -.001f,.002f,.015f,Hex(0xe4c895),BookFinish.Paper,1);
@@ -166,10 +248,15 @@ namespace WheatHarvest
             BookFrame(border,Rect.MinMaxRect(-.208f,-depth+.057f,.205f,depth-.057f),.0025f,.0015f,fine);
             BookLine(border,new Vector2(-.142f,.088f),new Vector2(.142f,.088f),.0025f,.0023f,fine);
             ColoredMesh(front,"Double ink frame and separator",border);
-            BookCopy(front,"Publisher",new Vector3(0,.004f,.238f),"СЕЛЬСКИЙ СКЛАД",.371f,.038f,ink);
-            BookCopy(front,"Catalogue title",new Vector3(0,.004f,.190f),"КАТАЛОГ",.387f,.080f,ink);
-            BookCopy(front,"Catalogue subject",new Vector3(0,.004f,-.171f),"Земледельческие\nпринадлежности",.341f,.067f,ink);
+            BookCopy(front,"Publisher",new Vector3(0,.004f,.239f),"СЕЛЬСКИЙ СКЛАД",.370f,.046f,ink);
+            BookCopy(front,"Catalogue title",new Vector3(0,.004f,.185f),"КАТАЛОГ",.411f,.081f,ink);
+            BookCopy(front,"Catalogue subject",new Vector3(0,.004f,-.184f),"Для хозяйства",.342f,.055f,ink);
             PrintCoverIllustration(front,new Vector3(0,.004f,-.046f),new Vector2(.354f,.250f));
+
+            FolioHeading(book,width,depth,"Сельский склад",.026f,ink);
+            catalogueBalance=BookCopy(book.Root,"Printed account line",new Vector3(width*.54f,book.PageTop+.020f,
+                depth-width*.091f),"Счёт в хозяйстве   9999999999 монет",width*.86f,.025f,ink);
+            catalogueBalance.text="Счёт в хозяйстве   0 монет";
         }
 
         private void PrintCoverIllustration(Transform parent,Vector3 position,Vector2 size)
@@ -200,7 +287,7 @@ namespace WheatHarvest
         private void BuildMasterCover(FarmBoundBook book,float width,float depth)
         {
             var cover=Group(book.Front,"Outer face of the master's notebook",
-                new Vector3(-width*.51f,-BookHinge-.011f,0f));
+                new Vector3(-width*.51f,-book.Hinge-.006f,0f));
             cover.localRotation=Quaternion.Euler(0f,0f,180f);
             var stitches=new MeshDraft();
             var stamp=new MeshDraft();
@@ -219,16 +306,35 @@ namespace WheatHarvest
             BookSlab(label,"Kraft name slip",Rect.MinMaxRect(-.136f,-.099f,.136f,.104f),.001f,.004f,.012f,
                 Hex(0xdebd8d),BookFinish.Paper,1);
             BookCopy(label,"Handwritten title",new Vector3(0,.0056f,.078f),"Тетрадь\nмастера",.230f,.143f,Hex(0x44332d),true);
-            RulePages(book.Root,book.Front,width,depth,Hex(0xb4b5a4),Hex(0xb88678));
+            RulePages(book,width,depth,Hex(0xbbb7a3),Hex(0xb88678));
+            FolioHeading(book,width,depth,"Тетрадь мастера",.044f,Hex(0x754d3b),true);
 
             var ribbon=new MeshDraft();
             Color rust=Hex(0xa75e48);
-            Vector3 A=new Vector3(.250f,.056f,-depth+.107f), B=new Vector3(.265f,.055f,-depth+.006f);
-            Vector3 C=new Vector3(.288f,.022f,-depth-.039f), D=new Vector3(.307f,.005f,-depth-.062f);
+            Vector3 A=new Vector3(.250f,book.PageTop+.004f,-depth+.107f),
+                B=new Vector3(.265f,book.PageTop+.003f,-depth+.006f);
+            Vector3 C=new Vector3(.288f,.013f,-depth-.039f), D=new Vector3(.307f,-.004f,-depth-.062f);
             void Fold(Vector3 from,Vector3 to,Color color) =>
                 ribbon.Quad(from-Vector3.right*.009f,from+Vector3.right*.009f,to+Vector3.right*.009f,to-Vector3.right*.009f,color);
             Fold(A,B,rust); Fold(B,C,rust*.89f); Fold(C,D,rust);
             BookMesh(book.Root,"Folded fabric bookmark",ribbon,BookFinish.Linen);
+        }
+
+        private void FolioHeading(FarmBoundBook book,float width,float depth,string title,float height,
+            Color ink,bool handwriting=false)
+        {
+            float z=depth-width*(handwriting?.082f:.091f);
+            BookCopy(book.Leaves,"Inked heading sewn into the page",new Vector3(-width*.515f,book.PageTop+.020f-book.Hinge,z),
+                title,width*.84f,height,ink,handwriting);
+            foreach (int side in new[] {-1,1})
+            {
+                var margin=new MeshDraft();
+                float y=book.PageTop+.018f-(side<0?book.Hinge:0f);
+                float ruleZ=depth-width*(handwriting?.208f:.156f);
+                BookLine(margin,new Vector2(side*width*.072f,ruleZ),new Vector2(side*width*.928f,ruleZ),
+                    y,.0017f,ink);
+                ColoredMesh(side<0?book.Leaves:book.Root,"Printed rule under the page header",margin);
+            }
         }
 
         private void SmallShelfBook(Transform book,float width,float depth,Color colour)
@@ -238,6 +344,10 @@ namespace WheatHarvest
             BookSlab(book,"Back cloth board",cover,-.006f,.002f,.012f,colour,BookFinish.Linen,2);
             BookSlab(book,"Darkened leaf edges",pages,.002f,.032f,.009f,Hex(0xdac6a0),BookFinish.Paper,8);
             BookSlab(book,"Front cloth board",cover,.032f,.041f,.012f,colour,BookFinish.Linen,2);
+            var spine=new MeshDraft();
+            spine.Tube(t=>new Vector3(-width+.007f,.017f,Mathf.Lerp(-depth+.006f,depth-.006f,t)),
+                t=>new Vector2(.018f,.024f),Vector3.up,12,10,colour*.81f);
+            BookMesh(book,"Side binding",spine,BookFinish.Linen);
         }
 
         internal void DisposeBookMaterials()

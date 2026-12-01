@@ -542,10 +542,17 @@ namespace WheatHarvest
                 return;
             if(!paused && CurrentBook.HasCamera)
             {
-                if(notebook.View.Ready)
-                    notebook.Draw(this,view,farm);
-                else if(catalog.View.Ready)
-                    catalog.Draw(this,view,farm);
+                Color original=GUI.color;
+                float fade=CurrentBook.InkOpacity;
+                if(fade>0f)
+                {
+                    GUI.color=new Color(original.r,original.g,original.b,original.a*fade);
+                    if(notebook.View.HasCamera)
+                        notebook.Draw(this,view,farm);
+                    else
+                        catalog.Draw(this,view,farm);
+                    GUI.color=original;
+                }
                 return;
             }
             string hint=Time.unscaledTime<dropHintUntil && dropHint!=null ? dropHint : prompt;

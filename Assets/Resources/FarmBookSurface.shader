@@ -61,7 +61,7 @@ Shader "Wheat Harvest/Book Surface"
                 float2 p = i.fibre.xz;
                 float clouds = PaperNoise(p * 18 + 1.0);
                 float tooth = PaperNoise(p * float2(246,176) + i.fibre.y * 81);
-                float tone = .96 + (clouds - .5) * .10 + (tooth - .5) * .115;
+                float tone = .975 + (clouds - .5) * .045 + (tooth - .5) * .067;
                 if (_Finish > .5 && _Finish < 1.5)
                 {
                     float warp = PaperNoise(p * float2(232,64));
@@ -69,7 +69,7 @@ Shader "Wheat Harvest/Book Surface"
                     tone = .92 + (clouds - .5) * .15 + (warp + weft - 1) * .20;
                 }
                 if (_Finish > 1.5 && _Finish < 2.5)
-                    tone = .95 + (clouds - .5) * .25 + (tooth - .5) * .17;
+                    tone = .96 + (clouds - .5) * .13 + (tooth - .5) * .113;
                 if (_Finish > 2.5)
                     tone *= lerp(.79, 1, smoothstep(.010, .077, abs(i.fibre.x)));
                 float3 n = normalize(i.normal) * (front < 0 ? -1 : 1);

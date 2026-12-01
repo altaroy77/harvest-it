@@ -297,7 +297,8 @@ namespace WheatHarvest
         {
             float mid = FarmPlan.BarnMid, left = FarmPlan.BarnLeft, right = FarmPlan.BarnRight;
             float back = FarmPlan.BarnBack, front = FarmPlan.BarnFront, peak = BarnPeak;
-            foreach (float z in new[] { back + .28f, LoftEdge, -1.32f, front - .28f })
+            float loftMid = (back + LoftEdge) * .5f;
+            foreach (float z in new[] { back + .28f, loftMid, LoftEdge, front - .28f })
             {
                 bool raised = z <= LoftEdge;
                 float tie = raised ? 5.69f : 4.32f;
@@ -318,17 +319,29 @@ namespace WheatHarvest
             const float edge = LoftEdge, deck = LoftSurface - .07f;
             float depth = edge - back;
             BoxCollider floor = barn.gameObject.AddComponent<BoxCollider>();
-            floor.center = new Vector3(mid,deck,(edge+back)*.5f);
+            floor.center = new Vector3(mid,deck,loftMid);
             floor.size = new Vector3(right-left-.18f,.14f,depth);
             BuildingBox(barn,"Heavy loft rim joist",new Vector3(mid,deck-.15f,edge),new Vector3(right-left-.20f,.29f,.20f),
                 BarnTimber,BuildingFinish.BarnWood,true);
             BarnDecking(barn,left+.18f,right-.18f,back,edge,LoftSurface,.14f,33,850);
             for (int i = 0; i < 14; i++)
-                BuildingBox(barn, "Joist beneath the loft", new Vector3(left + .46f + i * 1.01f, deck - .11f, (edge + back) * .5f),
+                BuildingBox(barn, "Joist beneath the loft", new Vector3(left + .46f + i * 1.01f, deck - .11f, loftMid),
                     new Vector3(.112f, .192f, depth), BarnTimber, BuildingFinish.Timber);
-            foreach (float x in new[] { -9.76f, -.58f, 2.85f })
-                BuildingBox(barn, "Loft bearing post", new Vector3(x, 1.69f, edge - .19f), new Vector3(.235f, 3.19f, .23f),
-                    BarnTimber, BuildingFinish.Timber, true);
+            foreach (float z in new[] { loftMid, edge - .19f })
+            {
+                const float beamHeight = .26f;
+                float beamY = deck - .206f - beamHeight * .5f;
+                BuildingBox(barn,"Crossbeam beneath the loft",new Vector3(mid,beamY,z),
+                    new Vector3(right-left-.20f,beamHeight,.29f),BarnTimber,BuildingFinish.BarnWood,true);
+                float postHeight = beamY - beamHeight * .5f - FarmPlan.BarnFloor;
+                BuildingBox(barn,"Left loft bearing post",new Vector3(-9.76f,FarmPlan.BarnFloor+postHeight*.5f,z),
+                    new Vector3(.235f,postHeight,.23f),BarnTimber,BuildingFinish.Timber,true);
+                BuildingBox(barn,"Right loft bearing post",new Vector3(2.85f,FarmPlan.BarnFloor+postHeight*.5f,z),
+                    new Vector3(.235f,postHeight,.23f),BarnTimber,BuildingFinish.Timber,true);
+                if (z > loftMid)
+                    BuildingBox(barn,"Loft rim bearing post",new Vector3(-.58f,FarmPlan.BarnFloor+postHeight*.5f,z),
+                        new Vector3(.235f,postHeight,.23f),BarnTimber,BuildingFinish.Timber,true);
+            }
             BuildLoftLadder(barn);
             FurnishLoft(barn);
 

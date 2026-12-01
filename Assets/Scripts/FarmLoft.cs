@@ -33,7 +33,7 @@ namespace WheatHarvest
 
     internal sealed partial class FarmWorld
     {
-        private const float LoftEdge = -5.15f, LoftSurface = 3.26f, LadderX = -7.46f;
+        private const float LoftEdge = -1.45f, LoftSurface = 3.26f, LadderX = -6.62f;
         private float LoftY => barnFloorY - FarmPlan.BarnFloor + LoftSurface;
         internal FarmLadder LoftLadder { get; private set; }
 
@@ -52,7 +52,7 @@ namespace WheatHarvest
             Vector3 lip = new Vector3(LadderX, LoftSurface, LoftEdge + .048f);
             Vector3 tangent = (lip - foot).normalized;
             Vector3 tip = lip + tangent * .92f;
-            LoftLadder = new FarmLadder(barn.TransformPoint(foot + new Vector3(0,.026f,.43f)),
+            LoftLadder = new FarmLadder(barn.TransformPoint(foot + new Vector3(0,.08f,.43f)),
                 barn.TransformPoint(lip + new Vector3(0,.064f,.42f)),
                 barn.TransformPoint(lip + new Vector3(0,.064f,-.89f)));
 
@@ -106,33 +106,65 @@ namespace WheatHarvest
         private void FurnishLoft(Transform barn)
         {
             var loft = Group(barn,"Hayloft and old rest corner",Vector3.up*LoftSurface);
-            var bales = new[] {
+            var rearStack = new[] {
                 new Vector3(-2.87f,0,-8.19f), new Vector3(-1.30f,0,-8.19f),
                 new Vector3(.30f,0,-8.12f), new Vector3(1.86f,0,-8.13f),
                 new Vector3(-2.32f,.50f,-8.17f), new Vector3(-.72f,.50f,-8.15f),
                 new Vector3(1.11f,.50f,-8.12f), new Vector3(1.98f,0,-7.16f)
             };
             Mesh bale = LoftBaleMesh();
-            for (int i=0;i<bales.Length;i++)
+            Color[] strawTints = { Color.white, Hex(0xe4ddca), Hex(0xf0f0de), Hex(0xf4e4cc) };
+            int baleIndex = 0;
+            void StackBale(Vector3 position)
             {
-                Transform item = Group(loft,"Straw bale with two hemp ties",bales[i]);
-                item.localRotation = Quaternion.Euler(0,(WheatField.Noise(i,432)-.5f)*9f,0);
+                int index = baleIndex++;
+                Transform item = Group(loft,"Straw bale with two hemp ties",position);
+                item.localRotation = Quaternion.Euler(0,(WheatField.Noise(index,432)-.5f)*9f,0);
                 item.gameObject.AddComponent<MeshFilter>().sharedMesh = bale;
                 item.gameObject.AddComponent<MeshRenderer>();
-                Paint(item,Color.white,BuildingFinish.BarnCloth,true);
+                int tint = Mathf.FloorToInt(WheatField.Noise(index,435) * strawTints.Length);
+                Paint(item,strawTints[Mathf.Min(tint,strawTints.Length-1)],BuildingFinish.BarnCloth,true);
                 var collider = item.gameObject.AddComponent<BoxCollider>();
                 collider.center = Vector3.up*.25f;
                 collider.size = new Vector3(1.41f,.50f,.79f);
             }
-            var fallen = new MeshDraft();
-            for (int i=0;i<94;i++)
+
+            foreach (Vector3 position in rearStack)
+                StackBale(position);
+            for (int row = 0; row < 5; row++)
             {
-                var basePoint = new Vector3(-3.48f+6.01f*WheatField.Noise(i,867),.009f,
-                    -7.76f+1.27f*WheatField.Noise(i,869));
-                var stem = new Vector3(.115f*(WheatField.Noise(i,877)-.5f),.002f,.11f);
-                fallen.Bicone(basePoint,stem,.003f,
-                    Color.Lerp(Hex(0xc39c56),Hex(0x9e7848),WheatField.Noise(i,885)));
+                float z = -6.17f + row * .91f;
+                StackBale(new Vector3(.23f,0,z));
+                StackBale(new Vector3(1.80f,0,z));
+                StackBale(new Vector3(row % 2 == 0 ? 1.00f : 1.07f,.50f,z));
             }
+            StackBale(new Vector3(.93f,1.00f,-5.24f));
+            StackBale(new Vector3(1.04f,1.00f,-4.33f));
+            for (int row = 0; row < 3; row++)
+            {
+                float z = -5.38f + row * .91f;
+                StackBale(new Vector3(-9.57f,0,z));
+                StackBale(new Vector3(-9.50f,.50f,z));
+            }
+
+            var fallen = new MeshDraft();
+            int strandIndex = 0;
+            void ScatterStraw(int count, float left, float right, float back, float front)
+            {
+                for (int strand = 0; strand < count; strand++)
+                {
+                    int i = strandIndex++;
+                    var basePoint = new Vector3(Mathf.Lerp(left,right,WheatField.Noise(i,867)),.009f,
+                        Mathf.Lerp(back,front,WheatField.Noise(i,869)));
+                    var stem = new Vector3(.22f*(WheatField.Noise(i,877)-.5f),.002f,
+                        .24f*(WheatField.Noise(i,881)-.5f));
+                    fallen.Bicone(basePoint,stem,.003f,
+                        Color.Lerp(Hex(0xc39c56),Hex(0x9e7848),WheatField.Noise(i,885)));
+                }
+            }
+            ScatterStraw(94,-3.48f,2.52f,-7.76f,-6.49f);
+            ScatterStraw(125,-1.15f,2.48f,-6.77f,-1.89f);
+            ScatterStraw(64,-10.34f,-8.12f,-5.92f,-2.91f);
             ColoredMesh(loft,"Loose strands beneath the bales",fallen);
 
             var seat = Group(loft,"David's bench beneath the loft window",new Vector3(-9.66f,0,-7.64f));

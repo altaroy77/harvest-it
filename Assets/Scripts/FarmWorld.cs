@@ -88,6 +88,7 @@ namespace WheatHarvest
             looseFinish = new Material(canopy.Finish(0,true));
             looseFinish.SetFloat("_Prop", 1f);
             Barn();
+            SetLetterAddress(state.playerName);
             transportCrate.Restore(RaiseBarnProp(state.cratePose, .25f));
             Van = new DeliveryVan(this, root);
             BuildWorkshop(state);

@@ -23,6 +23,7 @@ namespace WheatHarvest
         private float swingElapsed, swingDuration;
         private Vector2 toolSway;
         private int equipped = FarmState.Stowed;
+        internal Camera OverlayCamera => camera;
 
         internal HarvestTool(Camera worldCamera, FarmWorld world)
         {
@@ -92,6 +93,9 @@ namespace WheatHarvest
         }
 
         internal void ShowOverlay(bool visible) => camera.enabled = visible;
+
+        internal void MatchWorldProjection(Camera view,bool inspection) =>
+            camera.fieldOfView = inspection ? view.fieldOfView : equipped == 1 ? 70f : 50f;
 
         internal void HoldBox(FarmBox box)
         {

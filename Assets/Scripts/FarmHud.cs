@@ -4,7 +4,7 @@ namespace WheatHarvest
 {
     internal sealed class FarmHud
     {
-        private readonly GUIStyle pauseTitle, menuButton, menuText, hint, slotNumber;
+        private readonly GUIStyle pauseTitle, menuButton, menuText, hint, slotNumber, profileField;
         private readonly Texture2D paper, sickle, scythe;
         private static readonly Color Ink = FarmWorld.Hex(0x273b37);
         private static readonly Color Ivory = FarmWorld.Hex(0xf4e4bc);
@@ -17,6 +17,9 @@ namespace WheatHarvest
             if(hand==null) hand=body;
             pauseTitle=Style(hand,76,Ink,TextAnchor.MiddleCenter);
             menuText=Style(body,16,Ink,TextAnchor.MiddleCenter);
+            profileField=Style(body,21,Ink,TextAnchor.MiddleLeft);
+            profileField.padding=new RectOffset(12,12,4,4);
+            profileField.focused.textColor=Ink;
             menuButton=Style(body,20,Ivory,TextAnchor.MiddleCenter);
             menuButton.normal.background=ButtonFill(new Color(.19f,.32f,.28f,.98f));
             menuButton.hover.background=ButtonFill(new Color(.25f,.40f,.35f,1f));
@@ -65,6 +68,54 @@ namespace WheatHarvest
             GUI.Label(new Rect(area.x+1.5f,area.y+2f,area.width,area.height),prompt,hint);
             hint.normal.textColor=Ivory;
             GUI.Label(area,prompt,hint);
+        }
+
+        internal bool DrawProfile(ref string name,ref bool focus)
+        {
+            const string fieldName = "FarmPlayerName";
+            Matrix4x4 old=GUI.matrix;
+            float scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1f));
+            float width=Screen.width/scale,height=Screen.height/scale;
+            const float cardWidth=408f, cardHeight=281f;
+            float x=(width-cardWidth)*.5f,y=(height-cardHeight)*.5f;
+            Fill(new Rect(0,0,width,height),new Color(.105f,.16f,.14f,.57f));
+            Fill(new Rect(x-3,y+11,cardWidth+11,cardHeight),new Color(.10f,.13f,.095f,.41f));
+            GUI.DrawTexture(new Rect(x,y,cardWidth,cardHeight),paper);
+            GUI.Label(new Rect(x+24,y+17,360,87),"Профиль",pauseTitle);
+            GUI.Label(new Rect(x+54,y+113,300,26),"Имя игрока",menuText);
+            var input=new Rect(x+54,y+143,300,42);
+            Fill(input,new Color(.57f,.44f,.24f,.46f));
+            Fill(new Rect(input.x+1,input.y+1,input.width-2,input.height-2),new Color(.99f,.94f,.79f,.84f));
+            Event current=Event.current;
+            bool enter=current.type==EventType.KeyDown && (current.keyCode==KeyCode.Return || current.keyCode==KeyCode.KeypadEnter)
+                && string.IsNullOrEmpty(Input.compositionString);
+            if(enter)
+                current.Use();
+            GUI.SetNextControlName(fieldName);
+            name=GUI.TextField(input,name,96,profileField);
+            if(focus && current.type==EventType.Repaint)
+            {
+                GUI.FocusControl(fieldName);
+                focus=false;
+            }
+            bool previous=GUI.enabled;
+            bool ready=FarmState.NormalizePlayerName(name).Length>0;
+            GUI.enabled=previous && ready;
+            bool confirmed=GUI.Button(new Rect(x+54,y+208,300,43),"Продолжить",menuButton);
+            GUI.enabled=previous;
+            GUI.matrix=old;
+            return ready && (confirmed || enter);
+        }
+
+        internal void DrawLetterControls()
+        {
+            Matrix4x4 old=GUI.matrix;
+            float scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1f));
+            float width=Screen.width/scale,height=Screen.height/scale;
+            DrawHint(new Rect(width*.5f-210,height-68,420,32),"E / Esc  Вернуть письмо");
+            GUI.matrix=old;
         }
 
         private void HandTools(FarmState state,float width,float height)

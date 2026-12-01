@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
@@ -8,26 +9,32 @@ namespace WheatHarvest
         private const float LetterFlapTop = .013f, PaperThickness = .00027f;
         private const float CreaseStart = LetterFold-.006f, CreaseEnd = LetterFold+.007f;
         private const float LetterPitch = .024f, FlapPitch = -.022f;
+        private Transform letterMount, letterPaper, foldedLetter, openLetter;
+        private GameObject letterPickup;
+        private TextMesh letterAddress;
+        private Vector3 LetterSeat => letterMount.TransformPoint(new Vector3(0,-LetterFold*.5f,0));
 
         private void BuildBarnLetter(Transform gate)
         {
-            Transform letter = Group(gate,"David's letter pinned to the gate",new Vector3(0,1.474f,.0805f));
-            letter.localRotation = Quaternion.Euler(0,0,-2.7f);
+            letterMount = Group(gate,"David's letter pinned to the gate",new Vector3(0,1.474f,.0805f));
+            letterMount.localRotation = Quaternion.Euler(0,0,-2.7f);
+            letterPaper = Group(letterMount,"Movable paper sheet",Vector3.zero);
             Color paper = Hex(0xfbedca), outer = Hex(0xf7e5c1);
-            BuildLetterTack(letter);
+            BuildLetterTack(letterMount);
 
-            foldedLetter = Group(letter,"Folded letter",Vector3.zero);
+            foldedLetter = Group(letterPaper,"Folded letter",Vector3.zero);
             BuildLetterSheet(foldedLetter,"Back of the folded letter",0,LetterFold,false,false,paper);
             BuildLetterSheet(foldedLetter,"Outer flap of the letter",LetterFlapTop,LetterFold,false,true,outer);
             BuildLetterFold(foldedLetter,paper);
-            const float addressTop = .061f;
-            TextMesh address = WorldText(foldedLetter,"Handwritten address",InkPoint(0,addressTop,false,true),
-                "Тебе",.135f,.054f,true);
-            TiltLetterInk(address,LetterPitch+FlapPitch);
-            Action(foldedLetter,"Read the folded letter",new Vector3(0,-LetterFold*.5f,.014f),
-                new Vector3(LetterWidth+.015f,LetterFold+.012f,.042f),FarmAction.Letter);
+            const float addressTop = .046f;
+            letterAddress = WorldText(foldedLetter,"Handwritten address",InkPoint(0,addressTop,false,true),
+                "Моему племяннику,",.201f,.087f,true);
+            letterAddress.richText = false;
+            TiltLetterInk(letterAddress,LetterPitch+FlapPitch);
+            letterPickup = Action(letterMount,"Pick up the folded letter",new Vector3(0,-LetterFold*.5f,.014f),
+                new Vector3(LetterWidth+.015f,LetterFold+.012f,.042f),FarmAction.Letter).gameObject;
 
-            openLetter = Group(letter,"Unfolded letter",Vector3.zero);
+            openLetter = Group(letterPaper,"Unfolded letter",Vector3.zero);
             BuildLetterSheet(openLetter,"Opened paper with a pressed fold",0,LetterHeight,true,false,paper);
             TextMesh upper = WriteLetterPanel(openLetter,"David's letter above the crease",.021f,.131f,
                 "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.");
@@ -35,9 +42,54 @@ namespace WheatHarvest
                 "Каталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.");
             float scale = Mathf.Min(upper.transform.localScale.x,lower.transform.localScale.x);
             upper.transform.localScale = lower.transform.localScale = Vector3.one*scale;
-            Action(openLetter,"Fold the open letter",new Vector3(0,-LetterHeight*.5f,.014f),
-                new Vector3(LetterWidth+.015f,LetterHeight+.012f,.054f),FarmAction.Letter);
             openLetter.gameObject.SetActive(false);
+        }
+
+        internal void SetLetterAddress(string name)
+        {
+            string address = string.IsNullOrEmpty(name) ? "Моему племяннику," : "Моему племяннику,\n"+name;
+            SetText(letterAddress,address,.201f,.087f);
+        }
+
+        internal bool CanReachLetter(Vector3 eye) => (LetterSeat-eye).sqrMagnitude <= 1.48f*1.48f;
+
+        internal void HoldLetter(bool held)
+        {
+            letterPickup.SetActive(!held);
+            foreach (Transform child in letterPaper.GetComponentsInChildren<Transform>(true))
+                child.gameObject.layer = held ? HarvestTool.OverlayLayer : letterMount.gameObject.layer;
+            foreach (Renderer part in letterPaper.GetComponentsInChildren<Renderer>(true))
+            {
+                part.shadowCastingMode = held ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                part.receiveShadows = !held;
+            }
+            if (!held)
+            {
+                letterPaper.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
+                foldedLetter.gameObject.SetActive(true);
+                openLetter.gameObject.SetActive(false);
+            }
+        }
+
+        internal void PoseHeldLetter(Camera camera,float lift,Vector2 tilt)
+        {
+            bool unfolded = lift>.57f;
+            if (openLetter.gameObject.activeSelf!=unfolded)
+            {
+                openLetter.gameObject.SetActive(unfolded);
+                foldedLetter.gameObject.SetActive(!unfolded);
+            }
+            float t = Mathf.SmoothStep(0f,1f,lift);
+            float screenHeight = Mathf.Max(LetterHeight/.76f,LetterWidth/(.77f*Mathf.Max(.2f,camera.aspect)));
+            float readingDistance = screenHeight/(2f*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f));
+            Transform eye = camera.transform;
+            var near = eye.TransformPoint(new Vector3(0,.009f,readingDistance));
+            float arc = Mathf.Sin(lift*Mathf.PI);
+            Vector3 center = Vector3.Lerp(LetterSeat,near,t)+eye.TransformVector(new Vector3(.105f,-.044f,0))*arc;
+            Quaternion grip = eye.rotation*Quaternion.Euler(tilt.y,180f+tilt.x,1.2f+arc*8f);
+            Quaternion pose = Quaternion.Slerp(letterMount.rotation,grip,t);
+            float halfHeight = (unfolded ? LetterHeight : LetterFold)*.5f;
+            letterPaper.SetPositionAndRotation(center+pose*(Vector3.up*halfHeight),pose);
         }
 
         private TextMesh WriteLetterPanel(Transform sheet,string name,float top,float height,string text)

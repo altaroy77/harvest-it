@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
 namespace WheatHarvest
 {
@@ -28,6 +30,7 @@ namespace WheatHarvest
     internal sealed class FarmState
     {
         internal const int Version = 11;
+        internal const int PlayerNameLimit = 24;
         private const int ProgressVersion = 7;
         private const int SingleItemHandsVersion = 8;
         private const int SmallerArmfulVersion = 9;
@@ -44,6 +47,7 @@ namespace WheatHarvest
         private static readonly int[] Costs = { 48, 36, 140, 255, 110, 12 };
 
         public int version = Version;
+        public string playerName = "";
         public int coins;
         public int carried;
         public int tool;
@@ -81,6 +85,25 @@ namespace WheatHarvest
         internal static int Cost(Purchase purchase) => Costs[(int)purchase];
         internal int Stock(Product product) => stock[(int)product];
         internal byte[] Plot(int plot) => plot == 0 ? meadow : ridge;
+
+        internal static string NormalizePlayerName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return "";
+            var clean = new StringBuilder();
+            var elements = StringInfo.GetTextElementEnumerator(value.Trim());
+            int length = 0;
+            while (length < PlayerNameLimit && elements.MoveNext())
+            {
+                string element = elements.GetTextElement();
+                UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(element,0);
+                if (category is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.Surrogate)
+                    continue;
+                clean.Append(char.IsWhiteSpace(element,0) ? " " : element);
+                length++;
+            }
+            return clean.ToString().Trim();
+        }
 
         internal void Upgrade()
         {
@@ -125,6 +148,7 @@ namespace WheatHarvest
 
         private void FinishUpgrade()
         {
+            playerName = NormalizePlayerName(playerName);
             MigrateProgress();
             if (version < SingleItemHandsVersion && HasGoods)
                 tool = Stowed;

@@ -14,13 +14,10 @@ namespace WheatHarvest
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
         private FarmBox transportCrate;
         private readonly Transform[] stockProps = new Transform[3];
-        private Transform foldedLetter, openLetter, twineDisplay;
-        private bool letterOpen;
+        private Transform twineDisplay;
         private int ledgerState = -1;
         private int shownWheat = -1, shownProducts = -1;
         private float ledgerNextUpdate;
-
-        internal bool LetterOpen => letterOpen;
 
         private FarmUse Action(Transform parent, string name, Vector3 at, Vector3 size, FarmAction action)
         {
@@ -128,13 +125,6 @@ namespace WheatHarvest
             Action(Van.Body,"Rear door latch target",new Vector3(0,1.65f,-2.43f),new Vector3(1.31f,.60f,.53f),FarmAction.Send);
             foreach (LooseCrop drop in state.drops)
                 SpawnCrop(drop,false);
-        }
-
-        internal void ChangeLetter()
-        {
-            letterOpen=!letterOpen;
-            foldedLetter.gameObject.SetActive(!letterOpen);
-            openLetter.gameObject.SetActive(letterOpen);
         }
 
         internal void ShowFarmStock(FarmState state,float now,bool update = false)

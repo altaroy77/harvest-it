@@ -74,16 +74,20 @@ namespace WheatHarvest
             hud = new FarmHud();
             SetUpFarmStories();
             world.ShowFarmStock(farm,0f,true);
-            CaptureCursor(true);
+            BeginProfileSetup();
             saveAgain = Time.unscaledTime + 4f;
         }
 
         private void Update()
         {
+            if (creatingProfile)
+                return;
             float now = Time.unscaledTime, delta = Time.deltaTime;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (CurrentBook.Open && !paused)
+                if (LetterInHands && !paused)
+                    ReturnHeldLetter();
+                else if (CurrentBook.Open && !paused)
                     CloseFarmBook();
                 else
                     SetPause(!paused);
@@ -96,6 +100,13 @@ namespace WheatHarvest
             if(RunFarmStories(now,delta))
             {
                 if(now>=saveAgain)
+                    Save();
+                return;
+            }
+            if (LetterInHands)
+            {
+                TickHeldLetter(delta);
+                if (now >= saveAgain)
                     Save();
                 return;
             }
@@ -148,7 +159,7 @@ namespace WheatHarvest
             else if (dragged==null && Input.GetKeyDown(KeyCode.E) && use!=null && use!=ClearHandsHint)
             {
                 Interact(target);
-                if(AnsweringPhone || CurrentBook.HasCamera || climbing)
+                if(AnsweringPhone || CurrentBook.HasCamera || climbing || LetterInHands)
                     return;
             }
             else if (target!=null && target.Action==FarmAction.Tie && use!=null && dragged==null
@@ -295,7 +306,8 @@ namespace WheatHarvest
                 return null;
             return use.Action switch
             {
-                FarmAction.Letter => world.LetterOpen?"E  Сложить письмо":"E  Развернуть письмо",
+                FarmAction.Letter when world.CanReachLetter(view.transform.position) => farm.CanPickUp?"E  Взять письмо":ClearHandsHint,
+                FarmAction.Letter => "Подойти к письму",
                 FarmAction.Store => farm.carried>0?"E  Выложить пшеницу"
                     : farm.packed>0 && farm.packedProduct==Product.Wheat?"E  Вернуть пшеницу"
                     : farm.CanPickUp && farm.Stock(Product.Wheat)>0?"E  Взять пшеницу для продажи":null,
@@ -335,10 +347,8 @@ namespace WheatHarvest
                     GrabLoftLadder();
                     return;
                 case FarmAction.Letter:
-                    world.ChangeLetter();
-                    farm.letterRead=true;
-                    sound.ReadLetter();
-                    break;
+                    BeginLetterReading();
+                    return;
                 case FarmAction.Store:
                     if(farm.carried>0)
                         farm.Unload();
@@ -489,13 +499,13 @@ namespace WheatHarvest
 
         private void OnApplicationFocus(bool focused)
         {
-            if(!focused && player!=null && sound!=null && !paused)
+            if(!focused && player!=null && sound!=null && !paused && !creatingProfile)
                 SetPause(true);
         }
 
         private void OnApplicationQuit()
         {
-            if(player!=null)
+            if(player!=null && !creatingProfile)
                 Save();
             save?.Dispose();
         }
@@ -524,6 +534,18 @@ namespace WheatHarvest
         {
             if(hud==null)
                 return;
+            if(creatingProfile)
+            {
+                if(hud.DrawProfile(ref profileNameDraft,ref focusProfileName))
+                    FinishProfileSetup(profileNameDraft);
+                return;
+            }
+            if(!paused && LetterInHands)
+            {
+                if(LetterReadyToRead)
+                    hud.DrawLetterControls();
+                return;
+            }
             if(!paused && CurrentBook.HasCamera)
             {
                 Color original=GUI.color;

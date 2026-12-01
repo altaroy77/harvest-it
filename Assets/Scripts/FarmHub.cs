@@ -214,13 +214,57 @@ namespace WheatHarvest
             Box(vise,"Vise screw",new Vector3(0,.052f,.131f),new Vector3(.04f,.04f,.18f),HubSteel);
             Box(vise,"Vise handle",new Vector3(0,.052f,.23f),new Vector3(.29f,.025f,.027f),HubSteel);
 
-            twineDisplay=Group(bench,"Twine and bundling station",new Vector3(.43f,1.061f,.11f));
-            Transform spool = Primitive(PrimitiveType.Cylinder,twineDisplay,"Twine spool",Vector3.zero,
-                new Vector3(.24f,.073f,.24f),Hex(0xbfa675)).transform;
+            twineDisplay=Group(bench,"Twine and bundling station",new Vector3(.43f,1.026f,.075f));
+            BuildTwineSpool(twineDisplay);
+            Action(twineDisplay,"Work with twine",new Vector3(0,.116f,0),new Vector3(.44f,.27f,.38f),FarmAction.Tie);
+        }
+
+        private void BuildTwineSpool(Transform parent)
+        {
+            var twine = new MeshDraft();
+            Color jute = Hex(0xb28a59), dark = Hex(0x68472c);
+            twine.TurnedProfile(new[]
+            {
+                new Vector2(.009f,.062f),new Vector2(.009f,.117f),new Vector2(.025f,.137f),
+                new Vector2(.191f,.135f),new Vector2(.217f,.127f),new Vector2(.224f,.066f),
+                new Vector2(.207f,.060f)
+            },Vector3.up,40,dark);
+            for (int i=0; i<19; i++)
+            {
+                float height=.021f+i*.0108f, offset=i*.48f;
+                float radius=.133f+.010f*Mathf.Sin(i*Mathf.PI/19f);
+                Vector3 Wind(float t)
+                {
+                    float a=t*Mathf.PI*2f+offset;
+                    return new Vector3(Mathf.Cos(a)*radius,height+.0038f*Mathf.Sin(a+offset),Mathf.Sin(a)*radius);
+                }
+                twine.Tube(Wind,t=>new Vector2(.0080f,.0067f)*(1f+.12f*Mathf.Cos(t*Mathf.PI*44f+offset)),
+                    Vector3.up,66,6,Color.Lerp(jute,dark,WheatField.Noise(i,295)*.43f),true);
+            }
             for (int i=0; i<6; i++)
-                Primitive(PrimitiveType.Cylinder,spool,"Wound cord",new Vector3(0,-.64f+i*.24f,0),
-                    new Vector3(1.035f,.055f,1.035f),Hex(i%2==0?0xc7b384:0xac9062));
-            Action(twineDisplay,"Work with twine",new Vector3(0,.018f,0),new Vector3(.40f,.26f,.39f),FarmAction.Tie);
+            {
+                float r=.074f+i*.0118f, y=.226f+.006f*Mathf.Sin(i*Mathf.PI/5f);
+                twine.Tube(t=>new Vector3(Mathf.Cos(t*Mathf.PI*2f)*r,y+.0016f*Mathf.Cos(t*Mathf.PI*10f+i),
+                        Mathf.Sin(t*Mathf.PI*2f)*r),
+                    t=>Vector2.one*.0064f,Vector3.up,46,6,Color.Lerp(dark,jute,.51f+i*.068f),true);
+            }
+            for (int i=0; i<3; i++)
+            {
+                float y=.077f+i*.035f, tilt=.044f+(i%2)*.012f;
+                twine.Tube(t=>new Vector3(Mathf.Cos(t*6.283185f)*.146f,y+Mathf.Sin(t*6.283185f+i)*tilt,
+                        Mathf.Sin(t*6.283185f)*.146f),
+                    t=>Vector2.one*.0070f,Vector3.up,46,6,jute*1.08f,true);
+            }
+            Vector3 Tail(float t)
+            {
+                float u=1f-t;
+                return u*u*u*new Vector3(.067f,.051f,.130f)
+                    +3f*u*u*t*new Vector3(.23f,.001f,.23f)
+                    +3f*u*t*t*new Vector3(.08f,.000f,.323f)
+                    +t*t*t*new Vector3(-.064f,.008f,.224f);
+            }
+            twine.Tube(Tail,t=>Vector2.one*.006f,Vector3.up,26,6,Color.Lerp(jute,dark,.31f));
+            ColoredMesh(parent,"Hollow wound jute with a loose end",twine);
         }
 
         private void BuildHubDeskShelf()

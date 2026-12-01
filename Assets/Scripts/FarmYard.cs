@@ -237,19 +237,7 @@ namespace WheatHarvest
             Box(mill,"Feed gate",new Vector3(0,.70f,-.35f),new Vector3(.23f,.16f,.12f),iron);
             Action(mill,"Repair or run the mill",new Vector3(0,.89f,-.14f),new Vector3(.90f,.83f,.65f),FarmAction.Mill);
 
-            Transform oven = Group(root,"Bakery oven", FarmLandscape.OnGround(FarmPlan.Bakery+new Vector3(-1.23f,0,-2.75f)));
-            Color brick=Hex(0xb37856);
-            BuildingBox(oven,"Brick oven base",new Vector3(0,.54f,0),new Vector3(1.29f,1.08f,.66f),brick,BuildingFinish.Stone,true);
-            Box(oven,"Iron oven mouth",new Vector3(0,.71f,-.363f),new Vector3(.71f,.42f,.075f),Hex(0x3f4540));
-            Box(oven,"Oven handle",new Vector3(0,.79f,-.432f),new Vector3(.25f,.047f,.10f),iron);
-            for(int i=0;i<5;i++)
-            {
-                Transform log = Primitive(PrimitiveType.Cylinder,oven,"Chopped firewood",
-                    new Vector3(.88f+(i%2)*.14f,.096f+(i/2)*.135f,-.08f),new Vector3(.147f,.31f,.147f),
-                    Hex(i%2==0?0xa58055:0xc2a36d)).transform;
-                log.localRotation=Quaternion.Euler(90f,0f,i*13f);
-            }
-            Action(oven,"Repair or light the oven",new Vector3(0,.73f,-.43f),new Vector3(.91f,.75f,.30f),FarmAction.Oven);
+            BuildBreadOven();
 
             for (int i=0;i<2;i++)
             {

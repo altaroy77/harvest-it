@@ -99,9 +99,9 @@ namespace WheatHarvest
             bool mill = state.Owns(Purchase.Mill), bakery = state.Owns(Purchase.Bakery);
             millDamage.SetActive(!mill);
             sailsCloth.SetActive(mill);
-            millDoor.sharedMaterial = Surface(mill ? Hex(0x526653) : Hex(0x3e3029));
+            millDoor.sharedMaterial = Surface(mill ? Hex(0x96714d) : Hex(0x644633));
             bakeryDamage.SetActive(!bakery);
-            bakeryDoor.sharedMaterial = Surface(bakery ? Hex(0xaa613b) : Hex(0x473b30));
+            Paint(bakeryDoor.transform, bakery ? Hex(0xa67247) : Hex(0x5d4938), BuildingFinish.Timber);
             foreach (Transform puff in smoke)
                 puff.gameObject.SetActive(bakery);
         }
@@ -332,10 +332,19 @@ namespace WheatHarvest
         private (GameObject, Renderer, Transform, GameObject) Mill()
         {
             Transform mill = Group(root, "Old mill", FarmLandscape.OnGround(FarmPlan.Mill, -.10f));
-            Color stone = Hex(0xdac59d), roof = Hex(0x8b5645), timber = Hex(0x704e36);
-            GameObject tower = Primitive(PrimitiveType.Cylinder, mill, "Stone tower", new Vector3(0, 2.56f, 0),
-                new Vector3(5.15f, 2.62f, 5.15f), stone, true);
-            Paint(tower.transform, stone, BuildingFinish.Stone);
+            Color stone = Hex(0xe4cfab), roof = Hex(0xa56045), timber = Hex(0x76513a);
+            GameObject hull = Primitive(PrimitiveType.Cylinder, mill, "Mill wall collider",new Vector3(0,2.50f,0),
+                new Vector3(5.15f,2.53f,5.15f),stone,true);
+            hull.GetComponent<Renderer>().enabled=false;
+            var tower = new MeshDraft();
+            tower.TurnedProfile(new[]
+            {
+                new Vector2(.01f,.025f),new Vector2(.01f,2.526f),new Vector2(.13f,2.574f),
+                new Vector2(.32f,2.565f),new Vector2(4.99f,2.275f),new Vector2(5.12f,2.26f),
+                new Vector2(5.12f,.025f)
+            },Vector3.up,48,stone);
+            ColoredMesh(mill,"Tapered limewashed tower",tower);
+            Paint(mill.Find("Tapered limewashed tower"),stone,BuildingFinish.Stone);
             for (int row = 0; row < 8; row++)
             for (int i = 0; i < 16; i++)
             {
@@ -343,33 +352,41 @@ namespace WheatHarvest
                 float angle = i * Mathf.PI / 8 + row * .20f;
                 if (WheatField.Noise(key, 67) < .78f)
                     continue;
-                float r = 2.532f;
+                float height=.34f+row*.56f;
+                float r = 2.56f - .062f*(height-.32f);
                 Transform joint = BuildingBox(mill, "Exposed limewashed stone", new Vector3(Mathf.Sin(angle) * r,
-                    .34f + row * .56f, Mathf.Cos(angle) * r),
-                    new Vector3(.54f, .27f, .095f), Color.Lerp(stone, Hex(0x9e8c6f), WheatField.Noise(key, 68) * .54f),
+                    height, Mathf.Cos(angle) * r),
+                    new Vector3(.48f, .24f, .072f), Color.Lerp(stone, Hex(0x9e8c6f), .46f+WheatField.Noise(key, 68) * .30f),
                     BuildingFinish.Stone);
                 joint.localEulerAngles = new Vector3(0, angle * Mathf.Rad2Deg, 0);
             }
             MeshDraft tiles = new MeshDraft();
-            for (int i = 0; i < 14; i++)
+            Vector3 ShinglePoint(float slope,float angle)
             {
-                Vector3 Eave(int index)
-                {
-                    float angle = index * Mathf.PI / 7;
-                    return new Vector3(Mathf.Cos(angle) * 2.87f, 5.02f, Mathf.Sin(angle) * 2.87f);
-                }
-                tiles.Triangle(Eave(i + 1), Eave(i), new Vector3(0, 7.1f, 0),
-                    Color.Lerp(roof, timber, WheatField.Noise(i, 76) * .35f));
+                float r = Mathf.Lerp(2.84f,.069f,Mathf.Pow(slope,.84f));
+                return new Vector3(Mathf.Cos(angle)*r,5.02f+2.10f*slope,Mathf.Sin(angle)*r);
+            }
+            for (int ring=0; ring<9; ring++)
+            for (int i=0; i<36; i++)
+            {
+                float a=i*Mathf.PI/18f,b=(i+1)*Mathf.PI/18f;
+                tiles.Quad(ShinglePoint(ring/9f,a),ShinglePoint((ring+1)/9f,a),
+                    ShinglePoint((ring+1)/9f,b),ShinglePoint(ring/9f,b),roof);
+                if (ring<1)
+                    tiles.Quad(ShinglePoint(0f,a),ShinglePoint(0f,b),ShinglePoint(0f,b)+Vector3.down*.102f,
+                        ShinglePoint(0f,a)+Vector3.down*.102f,timber);
             }
             ColoredMesh(mill, "Conical shingle roof", tiles);
             Paint(mill.Find("Conical shingle roof"), roof, BuildingFinish.Shingles);
-            Transform door = Box(mill, "Mill door", new Vector3(0, 1f, -2.55f), new Vector3(1.40f, 2.0f, .19f), timber);
-            Window(mill, new Vector3(.87f, 3.52f, -2.45f), .54f, .79f);
+            Primitive(PrimitiveType.Sphere,mill,"Terracotta finial",new Vector3(0,7.143f,0),
+                new Vector3(.173f,.257f,.173f),roof);
+            Renderer door = BuildMillDoor(mill,timber);
+            Window(mill,new Vector3(0,3.55f,-2.365f),.54f,.75f);
             Transform damage = Group(mill, "Boards over mill door", new Vector3(0f, 1.0f, -2.70f));
             Beam(damage, "Board", new Vector3(-.76f, -.45f, 0), new Vector3(.77f, .59f, 0), .14f, Hex(0x927052));
             Beam(damage, "Board", new Vector3(-.75f, .56f, -.037f), new Vector3(.72f, -.38f, -.037f), .16f, Hex(0x8e684d));
             Transform sails = Group(mill, "Sail axle", new Vector3(0f, 5.22f, -2.87f));
-            sails.localEulerAngles = new Vector3(0, 0, 18);
+            sails.localEulerAngles = new Vector3(0,0,44f);
             Primitive(PrimitiveType.Cylinder, sails, "Hub", Vector3.zero, new Vector3(.59f, .22f, .59f), timber)
                 .transform.localEulerAngles = new Vector3(90, 0, 0);
             Transform cloth = Group(sails, "New sailcloth", Vector3.zero);
@@ -379,13 +396,44 @@ namespace WheatHarvest
                 Vector3 P(float x, float y, float z = 0) => rotation * new Vector3(x, y, z);
                 Beam(sails, "Sail spar", P(0, .14f), P(0, 3.30f), .13f, timber);
                 Beam(sails, "Lattice edge", P(.69f, 1.07f), P(.69f, 3.22f), .078f, timber);
+                Beam(sails,"Middle lattice batten",P(.35f,1.10f),P(.35f,3.21f),.055f,Hex(0x927756));
                 for (int r = 0; r < 8; r++)
                     Beam(sails, "Lattice batten", P(0, 1.13f + r * .29f), P(.71f, 1.13f + r * .29f), .062f, Hex(0x967c5e));
-                Transform panel = Box(cloth, "Linen panel", P(.35f, 2.16f, -.052f),
-                    new Vector3(.62f, 2.02f, .021f), Hex(0xe4d1a5));
+                Transform panel = Box(cloth,"Partly furled linen",P(.55f,2.15f,.052f),
+                    new Vector3(.232f,2.02f,.045f),Hex(0xd6c197));
                 panel.localRotation = rotation;
             }
-            return (damage.gameObject, door.GetComponent<Renderer>(), sails, cloth.gameObject);
+            return (damage.gameObject, door, sails, cloth.gameObject);
+        }
+
+        private Renderer BuildMillDoor(Transform mill,Color timber)
+        {
+            const float face=-2.611f, shoulder=1.62f;
+            Vector3 Point(float a,float width,float rise,float z) =>
+                new Vector3(Mathf.Cos(a)*width,shoulder+Mathf.Sin(a)*rise,z);
+            var oak=new MeshDraft();
+            var casing=new MeshDraft();
+            oak.Quad(new Vector3(-.616f,.105f,face),new Vector3(-.616f,shoulder,face),
+                new Vector3(.616f,shoulder,face),new Vector3(.616f,.105f,face),timber);
+            Color frame=Hex(0xaf9675);
+            for (int i=0; i<15; i++)
+            {
+                float a=i*Mathf.PI/15f,b=(i+1)*Mathf.PI/15f;
+                oak.Triangle(new Vector3(0,shoulder,face),Point(b,.616f,.335f,face),Point(a,.616f,.335f,face),timber);
+                casing.Quad(Point(a,.621f,.340f,face-.027f),Point(b,.621f,.340f,face-.027f),
+                    Point(b,.783f,.495f,face+.058f),Point(a,.783f,.495f,face+.058f),frame);
+            }
+            ColoredMesh(mill,"Rounded timber door",oak);
+            ColoredMesh(mill,"Arched stone surround",casing);
+            foreach (float side in new[] {-1f,1f})
+                BuildingBox(mill,"Stone jamb",new Vector3(side*.700f,.858f,-2.503f),
+                    new Vector3(.171f,1.520f,.255f),frame,BuildingFinish.Stone);
+            for (int i=0; i<5; i++)
+                Box(mill,"Door board seam",new Vector3(-.403f+i*.203f,.889f,face-.008f),
+                    new Vector3(.010f,1.52f,.012f),Hex(0x745637));
+            Box(mill,"Forged mill latch",new Vector3(.338f,1.055f,face-.030f),
+                new Vector3(.136f,.058f,.044f),Hex(0x535147));
+            return mill.Find("Rounded timber door").GetComponent<Renderer>();
         }
 
         private (GameObject, Renderer, Transform) Bakery()
@@ -404,7 +452,18 @@ namespace WheatHarvest
                     new Vector3(.827f, .022f, .717f), Hex(0xba8567));
             Box(bakery, "Chimney cap", new Vector3(1.43f, 4.5f, .47f), new Vector3(.97f, .19f, .85f), Hex(0x6b5144));
             Transform chimney = Group(bakery, "Chimney outlet", new Vector3(1.43f, 4.62f, .47f));
-            Transform door = Box(bakery, "Bakery door", new Vector3(-.78f, .99f, -2.04f), new Vector3(1.10f, 1.94f, .10f), timber);
+            Transform door = BuildingBox(bakery,"Bakery door",new Vector3(-.78f,.99f,-2.04f),
+                new Vector3(1.10f,1.94f,.10f),timber,BuildingFinish.Timber);
+            for (int i=0; i<5; i++)
+                Box(bakery,"Bakery door board seam",new Vector3(-1.145f+i*.1825f,.99f,-2.093f),
+                    new Vector3(.012f,1.882f,.008f),Hex(0x654730));
+            foreach (float x in new[] {-1.352f,-.208f})
+                BuildingBox(bakery,"Bakery door jamb",new Vector3(x,1.01f,-2.076f),
+                    new Vector3(.10f,2.01f,.145f),timber,BuildingFinish.Timber);
+            BuildingBox(bakery,"Bakery door head",new Vector3(-.78f,2.026f,-2.078f),
+                new Vector3(1.26f,.13f,.147f),timber,BuildingFinish.Timber);
+            Box(bakery,"Bakery door latch",new Vector3(-.368f,1.01f,-2.116f),
+                new Vector3(.131f,.045f,.058f),Hex(0x615448));
             Window(bakery, new Vector3(1.09f, 1.44f, -2.075f), 1.17f, .95f);
             SideWindow(bakery, new Vector3(2.62f, 1.46f, .14f), 90f, .76f, .80f);
             SideWindow(bakery, new Vector3(-2.62f, 1.47f, -.39f), -90f, .76f, .80f);

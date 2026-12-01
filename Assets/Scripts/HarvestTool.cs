@@ -40,7 +40,7 @@ namespace WheatHarvest
 
             scythe = new GameObject("Scythe");
             scythe.transform.SetParent(pivot, false);
-            BuildScythe(world,scythe.transform);
+            world.Craft.Scythe(scythe.transform);
             for (int i=0;i<held.Length;i++)
             {
                 held[i]=world.ParcelModel(cameraObject.transform,(Product)i,"Carried crop");
@@ -154,51 +154,6 @@ namespace WheatHarvest
                 float bob = walking ? Mathf.Sin(seconds*10f)*.012f : 0f;
                 held[product].localPosition=new Vector3(-.25f-fullness*.055f,Mathf.Lerp(-.275f,-.405f,fullness)+bob,.87f);
             }
-        }
-
-        internal static void BuildScythe(FarmWorld world, Transform parent)
-        {
-            Rod(world, parent, new Vector3(.206f, -.53f, -.095f), new Vector3(.050f, -.20f, 0f),
-                .045f, FarmWorld.Hex(0x996c42));
-            Rod(world, parent, new Vector3(.050f, -.20f, 0f), new Vector3(-.042f, .244f, .045f),
-                .040f, FarmWorld.Hex(0xa27349));
-            Rod(world, parent, new Vector3(.073f, -.262f, -.012f), new Vector3(-.045f, -.254f, -.118f),
-                .030f, FarmWorld.Hex(0x94613c));
-            Rod(world, parent, new Vector3(-.037f, .221f, .039f), new Vector3(-.052f, .258f, .054f),
-                .051f, FarmWorld.Hex(0x706e68));
-            ScytheBlade(world, parent);
-
-        }
-
-        private static void Rod(FarmWorld world, Transform parent, Vector3 bottom, Vector3 top, float thickness, Color tint)
-        {
-            Transform rod = world.Primitive(PrimitiveType.Cylinder, parent, "Handle", (bottom + top) * .5f,
-                new Vector3(thickness, (top - bottom).magnitude * .5f, thickness), tint).transform;
-            rod.localRotation = Quaternion.FromToRotation(Vector3.up, top - bottom);
-        }
-
-        private static void ScytheBlade(FarmWorld world, Transform parent)
-        {
-            MeshDraft blade = new MeshDraft();
-            const int segments = 22;
-            Color iron = FarmWorld.Hex(0x87969a), edge = FarmWorld.Hex(0xc8cebb), spine = FarmWorld.Hex(0x6a7777);
-            Vector3 Point(float t, float width, float front)
-            {
-                float x = -.05f - t * .64f;
-                float y = .245f + t * .145f - Mathf.Sin(t * Mathf.PI) * .064f;
-                float bladeWidth = (1f - t) * (.032f + Mathf.Sin(t * Mathf.PI) * .065f);
-                return new Vector3(x, y + width * bladeWidth, .046f + front);
-            }
-            for (int i = 0; i < segments; i++)
-            {
-                float a = i / (float)segments, b = (i + 1) / (float)segments;
-                blade.Quad(Point(a, -.65f, -.006f), Point(b, -.65f, -.006f), Point(b, .82f, -.006f), Point(a, .82f, -.006f), iron);
-                blade.Quad(Point(a, -1.02f, .002f), Point(b, -1.02f, .002f),
-                    Point(b, -.65f, -.006f), Point(a, -.65f, -.006f), edge);
-                blade.Quad(Point(a, .82f, -.006f), Point(b, .82f, -.006f), Point(b, 1f, 0), Point(a, 1f, 0), spine);
-                blade.Quad(Point(a, 1f, 0), Point(b, 1f, 0), Point(b, -1.02f, 0), Point(a, -1.02f, 0), iron * .86f);
-            }
-            world.ColoredMesh(parent, "Forged blade", blade);
         }
     }
 }

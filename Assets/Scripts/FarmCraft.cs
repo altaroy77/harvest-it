@@ -98,6 +98,60 @@ namespace WheatHarvest
             Attach(parent, name, plank, wood);
         }
 
+        internal void Scythe(Transform parent)
+        {
+            Color ash = FarmWorld.Hex(0xa8794d), iron = FarmWorld.Hex(0x605e58);
+            Vector3 Snath(float t)
+            {
+                float u=1f-t;
+                return u*u*u*new Vector3(.205f,-.574f,-.098f)
+                    + 3f*u*u*t*new Vector3(.133f,-.316f,-.114f)
+                    + 3f*u*t*t*new Vector3(-.052f,-.043f,.063f)
+                    + t*t*t*new Vector3(-.045f,.243f,.048f);
+            }
+            var wood = new MeshDraft();
+            wood.Tube(Snath,t => Vector2.one*Mathf.Lerp(.022f,.019f,t),Vector3.forward,26,12,ash);
+            Vector3 grip = Snath(.43f);
+            wood.Tube(t => grip+new Vector3(-.145f*t,.022f*t,-.122f*t),
+                t => Vector2.one*Mathf.Lerp(.017f,.020f,t),Vector3.up,9,10,ash*.95f);
+            Attach(parent,"Curved ash snath and side grip",wood,verticalWood);
+
+            var fitting = new MeshDraft();
+            fitting.Tube(t => Snath(Mathf.Lerp(.890f,.994f,t)),t => new Vector2(.024f,.027f),
+                Vector3.forward,8,12,iron);
+            for (int i=0; i<2; i++)
+                fitting.Bicone(Snath(.925f+i*.049f)-Vector3.forward*.025f,-Vector3.forward*.006f,.0095f,
+                    FarmWorld.Hex(0xa4a199));
+            Attach(parent,"Two-rivet iron heel clamp",fitting,steel);
+
+            Color forged = FarmWorld.Hex(0x8c9393), bevel = FarmWorld.Hex(0xc8ccca), back = FarmWorld.Hex(0x646e6d);
+            var blade = new MeshDraft();
+            float[] across = { -1f,-.67f,.73f,1f,.72f,-.65f };
+            float[] thickness = { 0f,-.010f,-.014f,0f,.010f,.008f };
+            Color[] faces = { bevel, forged, back, back*.97f, forged*.91f, bevel*.91f };
+            Vector3 Edge(float t,int side)
+            {
+                float width = Mathf.Pow(1f-t,.73f)*(.043f+.014f*Mathf.Sin(t*Mathf.PI));
+                float y = .245f+.100f*Mathf.Sin(t*Mathf.PI)-.169f*Mathf.Pow(t,1.3f);
+                return new Vector3(-.039f-.676f*t,y+across[side]*width,
+                    .047f+thickness[side]*Mathf.Sqrt(1f-t)+.031f*t*t);
+            }
+            const int strips=36;
+            for (int side=0; side<across.Length; side++)
+            {
+                int next=(side+1)%across.Length;
+                for (int i=0; i<strips-1; i++)
+                {
+                    float a=i/(float)strips, b=(i+1)/(float)strips;
+                    blade.Quad(Edge(a,side),Edge(b,side),Edge(b,next),Edge(a,next),faces[side]);
+                }
+                float last=(strips-1)/(float)strips;
+                blade.Triangle(Edge(last,side),Edge(1f,side),Edge(last,next),faces[side]);
+                blade.Triangle(new Vector3(-.039f,.245f,.047f),Edge(0f,side),Edge(0f,next),back);
+            }
+            Attach(parent,"Long arched blade with a honed edge",blade,steel);
+        }
+
         internal void Sickle(Transform parent)
         {
             MeshDraft wood = new MeshDraft();

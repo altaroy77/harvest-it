@@ -22,6 +22,7 @@ Shader "Wheat Harvest/Farm Ground"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
+            #include "FarmDaylight.cginc"
             #include "FarmTerrainDetail.cginc"
 
             struct Output
@@ -71,8 +72,8 @@ Shader "Wheat Harvest/Farm Ground"
                 float rowsInsideField = smoothstep(.70,.98,i.field.x);
                 float yard = i.color.a + (verge-.5)*.51 * i.color.a * (1-i.color.a);
                 float bare = max(field,yard);
-                float grassDetail = (detail.r-.5) * lerp(.63,.91,dry);
-                float soilDetail = (detail.g-.5)*.68 + (detail.b-.5)*.16;
+                float grassDetail = (detail.r-.5) * lerp(.76,1.02,dry) + (detail.a-.5)*.14;
+                float soilDetail = (detail.g-.5)*.80 + (detail.b-.5)*.22;
                 float angle = (i.field.y - .5) * 3.14159265;
                 float2 across = float2(cos(angle), sin(angle));
                 float2 along = float2(-across.y, across.x);
@@ -85,23 +86,19 @@ Shader "Wheat Harvest/Farm Ground"
 
                 float pattern = .869 + .181*broad + .102*mottles + .022*(verge-.5)
                     + lerp(grassDetail,soilDetail,bare);
-                float3 grassTone = lerp(float3(.915,.997,1.021),float3(1.091,1.033,.955),dry);
+                float3 grassTone = lerp(float3(.87,.982,.963),float3(1.108,1.026,.916),dry);
                 float groundRows = rowsInsideField * lerp(.64,.86,smoothstep(13,61,range));
                 float3 land = i.color.rgb * pattern * lerp(grassTone, 1, bare) * (1 + fieldRelief * groundRows);
                 float3 normal = normalize(i.normal);
-                float sunlight = dot(normal, normalize(float3(-.46,.72,-.52)));
-                float light = .80 + .20 * smoothstep(.18,.84,sunlight);
-                float grade = clamp(dot(normal.xz,float2(-.664,-.747)) * 5.4,-1,1);
-                float3 slopeTone = 1 + grade * float3(.094,.083,.061);
-                float3 shade = lerp(float3(.74,.82,.82), 1.0, SHADOW_ATTENUATION(i));
+                float3 light = FarmDiffuse(normal,SHADOW_ATTENUATION(i));
                 float2 uv = (p - _StandingRect.xy) / _StandingRect.zw;
                 float2 planted = tex2D(_StandingCrop, uv).rg;
                 float stand = smoothstep(22.0, 65.0, range) * i.field.x * smoothstep(.057,.48,planted.x);
                 float ripe = lerp(1, _UpperRipe, saturate(planted.y / max(.30, planted.x)));
-                float3 stalks = lerp(float3(.668,.635,.387),float3(.820,.693,.419),ripe);
+                float3 stalks = lerp(float3(.666,.627,.396),float3(.766,.643,.418),ripe);
                 float variation = TerrainNoise(p * .031 + 29.0)*.64 + mottles*.36;
                 stalks *= .91 + .18*variation + fieldRelief*rowsInsideField*.72;
-                fixed4 color = fixed4(lerp(land, stalks, stand) * slopeTone * light * shade, 1);
+                fixed4 color = fixed4(lerp(land, stalks, stand) * light, 1);
                 UNITY_APPLY_FOG(i.fogCoord, color);
                 return color;
             }

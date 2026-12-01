@@ -17,8 +17,8 @@ namespace WheatHarvest
             ears = WheatGrainAtlas.Create();
             Material prototype = Resources.Load<Material>("WheatCanopyMaterial");
             finishes[0] = Finish(prototype, new Color(1f, 1f, 1f));
-            finishes[1] = Finish(prototype, new Color(1.04f, .95f, .82f));
-            finishes[2] = Finish(prototype, new Color(.92f, .99f, .72f));
+            finishes[1] = Finish(prototype, new Color(1.025f, .967f, .91f));
+            finishes[2] = Finish(prototype, new Color(.91f, .98f, .82f));
             for (int detail = 0; detail < stand.GetLength(0); detail++)
             for (int variant = 0; variant < Varieties; variant++)
                 stand[detail, variant] = MakeStand(detail, variant);
@@ -273,12 +273,12 @@ namespace WheatHarvest
                 float angle = WheatField.Noise(key, 185) * Mathf.PI * 2f;
                 Vector3 lean = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 Vector3 across = Vector3.Cross(Vector3.up, lean);
-                float length = .65f + WheatField.Noise(key, 186) * .48f;
+                float length = .59f + WheatField.Noise(key, 186) * .39f;
                 float stem = .0038f + WheatField.Noise(key, 187) * .0017f;
                 Vector3 a = new Vector3(u * .53f, -.059f, v * .53f);
                 Vector3 b = new Vector3(u * .53f, length, v * .53f) + lean * (.041f + WheatField.Noise(key, 188) * .129f);
                 Vector3 mid = Vector3.Lerp(a, b, .59f) - lean * .015f;
-                Color straw = Color.Lerp(FarmWorld.Hex(0xc0914a), FarmWorld.Hex(0xd4b36b), WheatField.Noise(key, 189));
+                Color straw = Color.Lerp(FarmWorld.Hex(0xb18a50), FarmWorld.Hex(0xd5b87d), WheatField.Noise(key, 189));
 
                 if (detail == 2)
                 {
@@ -299,8 +299,8 @@ namespace WheatHarvest
                         -lean, across, length*.73f, straw*.88f, key+177, 1, .77f);
 
                 int atlas = (key + variant) % 2;
-                float earLength = .183f + WheatField.Noise(key, 190) * .061f;
-                float width = .079f + WheatField.Noise(key, 191) * .021f;
+                float earLength = .151f + WheatField.Noise(key, 190) * .058f;
+                float width = .070f + WheatField.Noise(key, 191) * .023f;
                 float amber = .91f + WheatField.Noise(key, 192) * .12f;
                 Vector3 axis = Vector3.up * earLength + lean * (.022f + WheatField.Noise(key, 193) * .051f);
                 mesh.EarPair(b,axis,across,lean,width*(detail==0?1.12f:1f),atlas,1f,amber);

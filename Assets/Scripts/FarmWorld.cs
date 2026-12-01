@@ -9,14 +9,16 @@ namespace WheatHarvest
 
     internal sealed partial class FarmWorld
     {
-        internal static readonly Color Haze = new Color(.73f, .84f, .90f);
+        internal static readonly Color Haze = new Color(.735f, .806f, .851f);
+        private static readonly Vector3 SunDirection = new Vector3(-.442f,.746f,-.50f).normalized;
         internal static readonly Vector3 Spawn = FarmPlan.Barn + new Vector3(FarmPlan.BarnLetterX + .19f, 0f, 6.05f);
         private readonly Transform root;
         private readonly Material colored;
+        private readonly Material foliage;
         private readonly Material surface;
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
-        private readonly Dictionary<(Color, BuildingFinish), Material> buildingFinishes =
-            new Dictionary<(Color, BuildingFinish), Material>();
+        private readonly Dictionary<(Color, BuildingFinish, bool), Material> buildingFinishes =
+            new Dictionary<(Color, BuildingFinish, bool), Material>();
         private readonly Shader buildingShader;
         private readonly Texture woodGrain;
         private readonly Mesh boulder;
@@ -43,6 +45,8 @@ namespace WheatHarvest
         {
             root = new GameObject("Farm landscape").transform;
             colored = new Material(Resources.Load<Shader>("HarvestColor"));
+            foliage = new Material(colored);
+            foliage.SetFloat("_Foliage",1f);
             surface = Resources.Load<Material>("FarmSurface");
             Craft = new FarmCraft();
             buildingShader = Resources.Load<Shader>("FarmBuilding");
@@ -50,24 +54,31 @@ namespace WheatHarvest
             canopy = new WheatCanopy();
             coverage = new CropCoverage(state);
             boulder = BoulderMesh();
-            RenderSettings.skybox = new Material(Resources.Load<Shader>("FarmSky"));
+            var sky = new Material(Resources.Load<Shader>("FarmSky"));
+            sky.SetTexture("_Panorama",Resources.Load<Texture2D>("FarmMaterials/SummerSky"));
+            // Align the photographed sun with the directional light.
+            sky.SetFloat("_AzimuthOffset",.5958f - Mathf.Atan2(SunDirection.x,SunDirection.z) / (2f*Mathf.PI));
+            sky.SetColor("_Horizon",Haze);
+            RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.77f, .85f, .94f);
-            RenderSettings.ambientEquatorColor = new Color(.67f, .70f, .59f);
-            RenderSettings.ambientGroundColor = new Color(.47f, .40f, .30f);
-            RenderSettings.ambientIntensity = .96f;
+            RenderSettings.ambientSkyColor = new Color(.73f, .79f, .85f);
+            RenderSettings.ambientEquatorColor = new Color(.64f, .66f, .58f);
+            RenderSettings.ambientGroundColor = new Color(.44f, .39f, .32f);
+            RenderSettings.ambientIntensity = .92f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = Haze;
-            RenderSettings.fogDensity = .00096f;
+            RenderSettings.fogDensity = .00118f;
             Light sun = new GameObject("Summer sun").AddComponent<Light>();
             sun.transform.SetParent(root);
-            sun.transform.rotation = Quaternion.LookRotation(new Vector3(.46f, -.72f, .52f));
+            sun.transform.rotation = Quaternion.LookRotation(-SunDirection);
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, .958f, .853f);
-            sun.intensity = 1.06f;
+            sun.color = new Color(1f, .97f, .91f);
+            sun.intensity = 1.03f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .62f;
+            sun.shadowStrength = .73f;
+            RenderSettings.sun = sun;
+            Shader.SetGlobalVector("_FarmSunDirection",SunDirection);
             QualitySettings.shadowDistance = 65f;
 
             Landscape();
@@ -219,16 +230,19 @@ namespace WheatHarvest
             return part;
         }
 
-        private void Paint(Transform part, Color color, BuildingFinish finish)
+        private void Paint(Transform part, Color color, BuildingFinish finish, bool vertexTint = false)
         {
-            if (!buildingFinishes.TryGetValue((color, finish), out Material material))
+            if (!buildingFinishes.TryGetValue((color, finish, vertexTint), out Material material))
             {
                 material = new Material(buildingShader);
                 material.SetColor("_Tint", color);
                 material.SetFloat("_Finish", (float)finish);
+                material.SetFloat("_VertexTint",vertexTint ? 1f : 0f);
+                if (vertexTint)
+                    material.SetFloat("_Cull",(float)CullMode.Off);
                 if (finish == BuildingFinish.Timber && woodGrain != null)
                     material.SetTexture("_WoodGrain", woodGrain);
-                buildingFinishes.Add((color, finish), material);
+                buildingFinishes.Add((color, finish, vertexTint), material);
             }
             part.GetComponent<Renderer>().sharedMaterial = material;
         }
@@ -252,7 +266,7 @@ namespace WheatHarvest
         private void Landscape()
         {
             FarmLandscape.BuildGround(root, coverage);
-            FarmVegetation.Build(root, colored);
+            FarmVegetation.Build(root, foliage);
             Tree(FarmLandscape.OnGround(new Vector3(-67f, 0, -48.6f)), 1.38f, 18);
             Tree(FarmLandscape.OnGround(new Vector3(-127f, 0, -66f)), 1.19f, 12);
             Tree(FarmLandscape.OnGround(new Vector3(-153f, 0, -54f)), 1.52f, 11);
@@ -304,7 +318,7 @@ namespace WheatHarvest
             Vector3 fork = new Vector3(.12f, height * .57f, -.10f);
             Beam(tree, "Trunk", Vector3.down * .07f, fork, .23f, Hex(0x655843));
             MeshDraft leaves = new MeshDraft();
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 16; i++)
             {
                 int key = seed * 17 + i;
                 float spread = tall ? .91f : 1.71f;
@@ -312,11 +326,14 @@ namespace WheatHarvest
                     height * .84f + WheatField.Noise(key, 52) * 1.53f, (WheatField.Noise(key, 53) - .5f) * spread * 2f);
                 if (i % 3 == 0)
                     Beam(tree, "Branch", fork, at - Vector3.up * .32f, .10f, Hex(0x66573e));
-                Color tint = Color.Lerp(Hex(0x52724f), Hex(0x94aa65), WheatField.Noise(key, 56));
+                Color tint = Color.Lerp(Hex(0x4f6348), Hex(0x87945d), WheatField.Noise(key, 56));
                 FarmVegetation.Canopy(leaves, at, new Vector3(.61f + spread * .39f, tall ? 1.42f : 1.08f, .94f),
-                    tint, key, 10, 6);
+                    tint, key, 11, 7);
+                Vector3 shoot = new Vector3(WheatField.Noise(key,57)-.5f,.55f,WheatField.Noise(key,58)-.5f);
+                FarmVegetation.Canopy(leaves,at + shoot,new Vector3(.58f,.65f,.51f),
+                    tint * 1.06f,key+19,8,5);
             }
-            ColoredMesh(tree, "Layered foliage", leaves);
+            ColoredMesh(tree, "Layered foliage", leaves).GetComponent<Renderer>().sharedMaterial = foliage;
         }
 
         private void Fence(Vector3 start, Vector3 end, int sections)

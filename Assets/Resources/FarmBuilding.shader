@@ -4,11 +4,14 @@ Shader "Wheat Harvest/Farm Building"
     {
         _Tint ("Surface color", Color) = (.67,.58,.46,1)
         _Finish ("Material", Float) = 0
+        _VertexTint ("Use mesh board colors", Float) = 0
+        [HideInInspector] _Cull ("Cull mode", Float) = 2
         _WoodGrain ("Weathered timber", 2D) = "gray" {}
     }
     SubShader
     {
         Tags { "RenderType" = "Opaque" }
+        Cull [_Cull]
         Pass
         {
             Tags { "LightMode" = "ForwardBase" }
@@ -20,16 +23,19 @@ Shader "Wheat Harvest/Farm Building"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
+            #include "FarmDaylight.cginc"
 
             struct Output
             {
                 float4 pos : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 normal : TEXCOORD1;
+                fixed3 boardTint : COLOR;
                 SHADOW_COORDS(2)
                 UNITY_FOG_COORDS(3)
             };
             float _Finish;
+            float _VertexTint;
             fixed4 _Tint;
             sampler2D _WoodGrain;
             float Hash(float2 p)
@@ -63,30 +69,34 @@ Shader "Wheat Harvest/Farm Building"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
+                o.boardTint = lerp(fixed3(1,1,1),v.color.rgb,_VertexTint);
                 TRANSFER_SHADOW(o)
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
-            fixed4 frag(Output i) : SV_Target
+            fixed4 frag(Output i, fixed facing : VFACE) : SV_Target
             {
-                float3 n = normalize(i.normal);
+                float3 n = normalize(i.normal) * (facing >= 0 ? 1 : -1);
                 float2 w = float2(lerp(i.world.x, i.world.z, abs(n.x)), i.world.y);
+                float3 baseTone = _Tint.rgb * i.boardTint;
                 float value;
                 if (_Finish < .5)
                 {
-                    float2 wallGrain = w * float2(1.02,.54);
-                    float2 endGrain = i.world.xz * float2(1.26,.59);
+                    float2 wallGrain = w * float2(1.24,.39);
+                    float2 endGrain = i.world.xz * float2(1.02,.51);
                     float grain = lerp(dot(tex2D(_WoodGrain, wallGrain).rgb,float3(.27,.57,.16)),
                         dot(tex2D(_WoodGrain, endGrain).rgb,float3(.27,.57,.16)),abs(n.y));
-                    float wear = Noise(w * float2(1.44,.52) + 2.0);
-                    value = .85 + grain * .30 + wear * .10;
+                    float wear = Noise(w * float2(2.15,.62) + 2.0);
+                    float fading = smoothstep(.36,.79,wear*.54 + grain*.46);
+                    baseTone = lerp(baseTone,lerp(baseTone,float3(.61,.545,.462),.32),fading*.32);
+                    value = .79 + grain * .43 + wear * .115;
                 }
                 else if (_Finish < 1.5)
                 {
                     float wash = Noise(w * .77 + 2.0);
                     float lime = Noise(w * 7.5);
                     float risingDamp = smoothstep(.60,.94,Noise(w * float2(2.4,.28) + float2(2.0,12.0)));
-                    value = .88 + .14 * wash + .055 * lime - .065 * risingDamp;
+                    value = .81 + .20 * wash + .11 * lime - .086 * risingDamp;
                 }
                 else if (_Finish < 2.5)
                 {
@@ -102,10 +112,8 @@ Shader "Wheat Harvest/Farm Building"
                     float visibility = 1 - saturate(max(length(ddx(courses)), length(ddy(courses))) * 2);
                     value = 1 + ((Hash(floor(courses)) - .5) * .16 - .17 * smoothstep(.81,.985,joint)) * visibility;
                 }
-                float sunlight = dot(n, normalize(float3(-.46,.72,-.52)));
-                float3 daylight = lerp(float3(.71,.76,.80), float3(1,.983,.945), smoothstep(-.23,.67,sunlight));
-                float3 shade = lerp(float3(.73,.80,.83), 1, SHADOW_ATTENUATION(i));
-                fixed4 color = fixed4(_Tint.rgb * value * daylight * shade, 1);
+                half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
+                fixed4 color = fixed4(baseTone * value * light, 1);
                 UNITY_APPLY_FOG(i.fogCoord, color);
                 return color;
             }

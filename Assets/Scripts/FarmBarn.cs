@@ -5,8 +5,8 @@ namespace WheatHarvest
     internal sealed partial class FarmWorld
     {
         private const float BarnEave = 4.52f, BarnPeak = 7.94f, BarnGateHeight = 3.32f;
-        private static readonly Color BarnRed = Hex(0xa04336), BarnRedShade = Hex(0x743c32);
-        private static readonly Color BarnTrim = Hex(0xe4d6b7), BarnIron = Hex(0x414442);
+        private static readonly Color BarnRed = Hex(0xa35443), BarnRedShade = Hex(0x774638);
+        private static readonly Color BarnTrim = Hex(0xdcd3bd), BarnIron = Hex(0x414442);
         private static readonly Color BarnTimber = Hex(0x795b43), BarnBoards = Hex(0xa8835f);
         private float barnFloorY;
 
@@ -215,7 +215,7 @@ namespace WheatHarvest
                 {
                     float a = Mathf.Lerp(left, right, i / 48f), b = Mathf.Lerp(left, right, (i + 1) / 48f);
                     float heightA = ridgeY - Mathf.Abs(a - mid) * fall, heightB = ridgeY - Mathf.Abs(b - mid) * fall;
-                    Color paint = Color.Lerp(BarnRed, BarnRedShade, WheatField.Noise(i, face == front ? 807 : 810) * .62f);
+                    Color paint = Color.Lerp(BarnRed, BarnRedShade, WheatField.Noise(i, face == front ? 807 : 810) * .41f);
                     void Board(float bottom,float topA,float topB)
                     {
                         Vector3 lowerA = new Vector3(a,bottom,z), lowerB = new Vector3(b,bottom,z);
@@ -234,7 +234,7 @@ namespace WheatHarvest
                         Board(BarnEave-.025f,heightA,heightB);
                 }
             }
-            ColoredMesh(barn, "Painted gable boards", gables);
+            Paint(ColoredMesh(barn, "Painted gable boards", gables),Color.white,BuildingFinish.Timber,true);
 
             foreach (int side in new[] { -1, 1 })
             {

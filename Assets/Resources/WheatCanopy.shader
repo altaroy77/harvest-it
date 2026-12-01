@@ -68,8 +68,9 @@ Shader "Wheat Harvest/Wheat Canopy"
                 position.xz += away * (bend * .38);
                 position.y -= bend * .28;
                 position.y -= v.vertex.y * dissolve * .79;
-                float light = .975 + .047 * swell + .014 * shimmer;
-                float stems = 1 - .18 * (1 - saturate(v.motion.x * 2.1));
+                float light = .982 + .033 * swell + .011 * shimmer;
+                float stems = lerp(.82,1,smoothstep(0,.82,v.motion.x));
+                stems = lerp(stems,.94,_Prop*.78);
                 o.pos = UnityWorldToClipPos(position);
                 o.tint = v.color.rgb * _CropTint.rgb * light * stems;
                 float distanceBlend = smoothstep(25.0, 68.0, range);

@@ -22,6 +22,7 @@ Shader "Wheat Harvest/Farm Lane"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
+            #include "FarmDaylight.cginc"
             #include "FarmTerrainDetail.cginc"
 
             struct Output
@@ -53,22 +54,22 @@ Shader "Wheat Harvest/Farm Lane"
                 float4 detail = GroundSurface(p,age);
                 float side = abs(i.track.x + (drift-.5)*.075);
                 float track = abs(side - lerp(.41,.37,i.track.w) + (edge-.5)*.10);
-                float width = .108 + (age-.5)*.058;
+                float width = .104 + (age-.5)*.097;
                 float trackAA = max(.011, fwidth(track) * .49);
                 float rut = 1 - smoothstep(width-.030-trackAA,width+.055+trackAA,track);
                 float shoulder = smoothstep(width-.012-trackAA,width+.035+trackAA,track)
                     * (1 - smoothstep(width+.053-trackAA,width+.144+trackAA,track));
                 float center = 1 - smoothstep(.13,.31,side);
-                float3 dust = lerp(float3(.525,.434,.359),float3(.731,.632,.519),
-                    .14 + rut*lerp(.39,.57,i.track.w) + age*.17);
-                dust *= .980 + (edge-.5)*.096 + (detail.g-.5)*lerp(.75,.49,rut)
-                    + (detail.b-.5)*lerp(.40,.16,rut) - shoulder*.09;
+                float3 dust = lerp(float3(.467,.386,.318),float3(.717,.636,.520),
+                    .19 + rut*lerp(.34,.50,i.track.w) + age*.24);
+                dust *= .97 + (edge-.5)*.112 + (detail.g-.5)*lerp(.82,.55,rut)
+                    + (detail.b-.5)*lerp(.44,.24,rut) - shoulder*.058;
                 float edgeAA = max(.020,fwidth(side) * .48);
                 float verge = side + (edge-.5)*.169 + (detail.b-.5)*.10;
                 float alpha = (1 - smoothstep(.70-edgeAA,.96+edgeAA,verge))
                     * (1 - center*lerp(.42,.75 + .23*age,i.track.w))*i.track.z;
-                float light = .80 + .20 * smoothstep(.18,.84,dot(normalize(i.normal), normalize(float3(-.46,.72,-.52))));
-                fixed4 color = fixed4(dust * lerp(float3(.74,.82,.82),1.0,SHADOW_ATTENUATION(i)) * light, alpha);
+                half3 light = FarmDiffuse(normalize(i.normal),SHADOW_ATTENUATION(i));
+                fixed4 color = fixed4(dust * light, alpha);
                 UNITY_APPLY_FOG(i.fogCoord, color);
                 return color;
             }

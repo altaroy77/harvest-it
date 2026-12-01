@@ -5,9 +5,9 @@ namespace WheatHarvest
 {
     internal static class FarmVegetation
     {
-        private static readonly Color Sage = FarmWorld.Hex(0x668447);
-        private static readonly Color Grass = FarmWorld.Hex(0x8ba65a);
-        private static readonly Color DryGrass = FarmWorld.Hex(0xacaa66);
+        private static readonly Color Sage = FarmWorld.Hex(0x617747);
+        private static readonly Color Grass = FarmWorld.Hex(0x889555);
+        private static readonly Color DryGrass = FarmWorld.Hex(0xaaa271);
         private static readonly Color MeadowBlue = FarmWorld.Hex(0x738dd3);
 
         internal static void Build(Transform parent, Material material)
@@ -36,9 +36,9 @@ namespace WheatHarvest
         private static void Entrance(Transform parent, Material material)
         {
             var grass = new MeshDraft();
-            for (int i = 0; i < 4300; i++)
+            for (int i = 0; i < 5650; i++)
             {
-                float x = -44f + WheatField.Noise(i, 81) * 114f;
+                float x = -79f + WheatField.Noise(i, 81) * 149f;
                 float z = -41f + WheatField.Noise(i, 82) * 81f;
                 Vector2 sample = new Vector2(x, z);
                 if (InField(sample, -.57f) || InYard(sample) || FarmLandscape.NearRoad(sample, .19f))
@@ -47,7 +47,7 @@ namespace WheatHarvest
                 if (cluster < .38f)
                     continue;
                 Vector3 root = FarmLandscape.OnGround(new Vector3(x, 0f, z), .008f);
-                Color lean = Color.Lerp(FarmWorld.Hex(0x728c50), FarmWorld.Hex(0xa6ab65), cluster);
+                Color lean = Color.Lerp(FarmWorld.Hex(0x66774e), FarmWorld.Hex(0x9ca16a), cluster);
                 Tuft(grass, root, lean, i + 12200, 5);
                 if (i % 7 == 0 && cluster > .56f)
                     Wildflower(grass, root, i + 1900, (i & 3) != 0);
@@ -209,7 +209,7 @@ namespace WheatHarvest
                     continue;
                 Vector3 root = FarmLandscape.OnGround(new Vector3(point.x, 0, point.y));
                 float height = 4.1f + Mathf.Pow(WheatField.Noise(key, 144), .61f) * (near ? 7.6f : 10.1f);
-                Color dark = FarmWorld.Hex(0x48664b), mid = FarmWorld.Hex(0x839d58);
+                Color dark = FarmWorld.Hex(0x435945), mid = FarmWorld.Hex(0x778858);
                 Color color = Color.Lerp(dark, mid, WheatField.Noise(key, 145));
                 Vector3 stem = root + Vector3.up * (height * .59f);
                 float girth = height * .047f;
@@ -223,8 +223,16 @@ namespace WheatHarvest
                     Vector3 crown = root + new Vector3((WheatField.Noise(clump, 146) - .5f) * height * .65f,
                         height * (.39f + WheatField.Noise(clump, 147) * .37f),
                         (WheatField.Noise(clump, 148) - .5f) * height * .65f);
-                    Vector3 size = new Vector3(.26f + WheatField.Noise(clump, 149) * .14f, .29f, .29f) * height;
-                    Canopy(forest, crown, size, color * (.85f + WheatField.Noise(clump, 150) * .26f), clump, near ? 9 : 7, near ? 5 : 4);
+                    Vector3 size = new Vector3(.23f + WheatField.Noise(clump,149) * .16f,
+                        .23f + WheatField.Noise(clump,150) * .12f,.25f + WheatField.Noise(clump,154) * .10f) * height;
+                    Color leaves = color * (.83f + WheatField.Noise(clump,155) * .31f);
+                    Canopy(forest,crown,size,leaves,clump,near ? 10 : 7,near ? 6 : 4);
+                    if (near)
+                    {
+                        Vector3 shoot = crown + new Vector3((WheatField.Noise(clump,156)-.5f)*size.x,
+                            size.y*(.46f+WheatField.Noise(clump,158)*.27f),(WheatField.Noise(clump,157)-.5f)*size.z);
+                        Canopy(forest,shoot,size*.58f,leaves*1.045f,clump+73,7,4);
+                    }
                 }
                 if (near && WheatField.Noise(key, 153) > .43f)
                 {
@@ -246,12 +254,12 @@ namespace WheatHarvest
                 column %= sides;
                 float theta = (column / (float)sides + .023f * row) * Mathf.PI * 2f;
                 float phi = (row / (float)belts - .5f) * Mathf.PI;
-                float wave = .91f + WheatField.Noise(seed * 71 + row * 11 + column, 151) * .16f;
+                float wave = .86f + WheatField.Noise(seed * 71 + row * 11 + column, 151) * .24f;
                 return center + Vector3.Scale(size * wave, new Vector3(Mathf.Cos(theta) * Mathf.Cos(phi),
                     Mathf.Sin(phi), Mathf.Sin(theta) * Mathf.Cos(phi)));
             }
-            Color shadow = tint * new Color(.71f, .85f, .93f);
-            Color sunlight = tint * new Color(1.15f, 1.12f, .96f);
+            Color shadow = tint * new Color(.69f, .77f, .83f);
+            Color sunlight = tint * new Color(1.13f, 1.10f, 1.025f);
             Color Shade(Vector3 point)
             {
                 Vector3 direction = point - center;

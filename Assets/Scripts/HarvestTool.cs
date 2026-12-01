@@ -11,11 +11,14 @@ namespace WheatHarvest
         private readonly Transform boxAnchor;
         private static readonly Quaternion CrateYaw = Quaternion.Euler(0f,-7f,0f);
         private static readonly Quaternion ParcelTilt = Quaternion.Euler(12f,-7f,0f);
+        private const float SickleReadyPhase = .20f, SickleDrawEnd = .66f;
+        private const float SickleContactPhase = (SickleReadyPhase + SickleDrawEnd) * .5f;
+        private const float ScytheContactPhase = .40f / .98f;
         internal const int OverlayLayer = 30;
         private readonly GameObject sickle, scythe;
         private readonly Transform[] held = new Transform[4];
         private float heldScale;
-        private float timeLeft, swingDuration;
+        private float swingElapsed, swingDuration;
         private Vector2 toolSway;
         private int equipped = FarmState.Stowed;
 
@@ -75,12 +78,11 @@ namespace WheatHarvest
         {
             if (equipped == tool)
                 return;
-            timeLeft = 0f;
             equipped = tool;
             sickle.SetActive(tool == 0);
             scythe.SetActive(tool == 1);
             camera.fieldOfView = tool == 1 ? 70f : 50f;
-            PoseTool(0f);
+            CancelSwing();
         }
 
         internal void ShowOverlay(bool visible) => camera.enabled = visible;
@@ -98,14 +100,30 @@ namespace WheatHarvest
 
         internal void Swing(float duration)
         {
+            swingElapsed = 0f;
             swingDuration = duration;
-            timeLeft = duration;
         }
 
-        internal void Pose(float seconds, float delta, bool walking, Vector3 localVelocity, bool grounded)
+        internal void CancelSwing()
         {
-            timeLeft = Mathf.Max(0f, timeLeft - delta);
-            float phase = timeLeft > 0 ? 1f - timeLeft / swingDuration : 0f;
+            swingDuration = 0f;
+            PoseTool(0f);
+        }
+
+        internal bool Pose(float seconds, float delta, bool walking, Vector3 localVelocity, bool grounded)
+        {
+            float phase = 0f;
+            bool contact = false;
+            if (swingDuration > 0f)
+            {
+                float previous = swingElapsed / swingDuration;
+                swingElapsed += delta;
+                phase = Mathf.Clamp01(swingElapsed / swingDuration);
+                float contactPhase = equipped == 0 ? SickleContactPhase : ScytheContactPhase;
+                contact = previous < contactPhase && phase >= contactPhase;
+                if (phase == 1f)
+                    swingDuration = 0f;
+            }
             float step = walking ? Mathf.Sin(seconds * 10f) * .009f : Mathf.Sin(seconds * 1.4f) * .003f;
             boxAnchor.localPosition = new Vector3(0,-.415f+step*.84f,1.14f);
             float air = grounded ? 0f : Mathf.Clamp(localVelocity.y / 5.45f, -1f, 1f);
@@ -113,6 +131,7 @@ namespace WheatHarvest
             Vector2 drift = new Vector2(step * 1.65f - side * .004f + air * .009f, step * .64f - air * .023f);
             toolSway = Vector2.Lerp(toolSway, drift, 1f - Mathf.Exp(-14f * delta));
             PoseTool(phase);
+            return contact;
         }
 
         private void PoseTool(float phase)
@@ -127,27 +146,27 @@ namespace WheatHarvest
         {
             Vector3 rest = new Vector3(.365f,-.245f,.69f);
             Quaternion resting = Quaternion.Euler(62f,24f,-13f);
-            Vector3 ready = new Vector3(.408f,-.247f,.743f);
-            Quaternion reaching = Quaternion.Euler(65f,32f,-15f);
-            Vector3 release = new Vector3(.246f,-.291f,.721f);
-            Quaternion drawn = Quaternion.Euler(73f,13f,-26f);
+            Vector3 ready = new Vector3(.439f,-.230f,.846f);
+            Quaternion reaching = Quaternion.Euler(66f,32f,-9f);
+            Vector3 release = new Vector3(-.233f,-.271f,.775f);
+            Quaternion drawn = Quaternion.Euler(70f,-28f,-33f);
             Vector3 position;
             Quaternion rotation;
-            if (phase < .20f)
+            if (phase < SickleReadyPhase)
             {
-                float t = Mathf.SmoothStep(0f,1f,phase/.20f);
+                float t = Mathf.SmoothStep(0f,1f,phase/SickleReadyPhase);
                 position = Vector3.Lerp(rest,ready,t);
                 rotation = Quaternion.Slerp(resting,reaching,t);
             }
-            else if (phase < .58f)
+            else if (phase < SickleDrawEnd)
             {
-                float t = Mathf.SmoothStep(0f,1f,(phase-.20f)/.38f);
-                position = Vector3.Lerp(ready,release,t) + Vector3.forward * (Mathf.Sin(t*Mathf.PI)*.039f);
+                float t = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(SickleReadyPhase,SickleDrawEnd,phase));
+                position = Vector3.Lerp(ready,release,t) + new Vector3(0f,-.059f,.082f) * Mathf.Sin(t*Mathf.PI);
                 rotation = Quaternion.Slerp(reaching,drawn,t);
             }
             else
             {
-                float t = Mathf.SmoothStep(0f,1f,(phase-.58f)/.42f);
+                float t = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(SickleDrawEnd,1f,phase));
                 position = Vector3.Lerp(release,rest,t);
                 rotation = Quaternion.Slerp(drawn,resting,t);
             }

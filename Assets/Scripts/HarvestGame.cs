@@ -15,7 +15,6 @@ namespace WheatHarvest
         private Rigidbody dragged;
         private float yaw, pitch, vertical, cutAgain, gatherAgain, tieAgain, footstepsAgain, saveAgain;
         private bool paused, muted, saveFailed, toggleWork, working, showTools;
-        private float strikeAt = -1f;
         private HarvestStroke swing;
         private FarmUse target;
         private string prompt;
@@ -125,7 +124,6 @@ namespace WheatHarvest
                 footstepsAgain=now+(running?.34f:.46f);
             }
 
-            handTool.Pose(now,delta,walking,player.transform.InverseTransformDirection(player.velocity),player.isGrounded);
             if (Input.GetKeyDown(KeyCode.Alpha1))
                 SetTool(0);
             if (Input.GetKeyDown(KeyCode.Alpha2) && farm.Owns(Purchase.Scythe))
@@ -165,9 +163,8 @@ namespace WheatHarvest
                 GatherCrop(ground);
             }
 
-            if (strikeAt>=0f && now>=strikeAt)
+            if (handTool.Pose(now,delta,walking,player.transform.InverseTransformDirection(player.velocity),player.isGrounded))
             {
-                strikeAt=-1f;
                 int count=world.Cut(swing);
                 if(count>0)
                     sound.Cut(farm.tool==1,count);
@@ -293,7 +290,6 @@ namespace WheatHarvest
             bool scythe=farm.tool==1;
             float period=scythe?.70f:.52f;
             cutAgain=now+period;
-            strikeAt=now+period*(scythe?.40f:.43f);
             handTool.Swing(period*.98f);
             swing=new HarvestStroke(player.transform.position,player.transform.forward,scythe);
         }
@@ -459,7 +455,7 @@ namespace WheatHarvest
             if(pause)
             {
                 working=false;
-                strikeAt=-1f;
+                handTool.CancelSwing();
                 Save();
             }
         }

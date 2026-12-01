@@ -32,7 +32,6 @@ namespace WheatHarvest
             phoneDestination = booth.TransformPoint(new Vector3(.06f,0f,walkingToDoor ? 1.06f : .27f));
             phoneAnswer = PhoneAnswer.Approach;
             phoneProgress = phoneWalkSpeed = phoneBlocked = 0f;
-            strikeAt = -1f;
             working = false;
             prompt = null;
             handTool.ShowOverlay(false);

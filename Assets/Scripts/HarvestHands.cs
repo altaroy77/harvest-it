@@ -23,7 +23,6 @@ namespace WheatHarvest
 
         private void SyncHandTool()
         {
-            strikeAt = -1f;
             working = false;
             handTool.Equip(farm.tool);
         }

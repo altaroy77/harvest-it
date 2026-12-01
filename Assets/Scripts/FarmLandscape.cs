@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -215,42 +214,31 @@ namespace WheatHarvest
 
         private static void Road(Transform parent, Material material, FarmPlan.Lane lane, int order)
         {
-            List<Vector2> points = new List<Vector2>();
-            Vector2[] controls = lane.Knots;
-            for (int i = 0; i < controls.Length - 1; i++)
-            {
-                Vector2 a = controls[Mathf.Max(0, i - 1)], b = controls[i];
-                Vector2 c = controls[i + 1], d = controls[Mathf.Min(controls.Length - 1, i + 2)];
-                int divisions = Mathf.CeilToInt(Vector2.Distance(b, c) / 1.22f);
-                for (int j = 0; j < divisions; j++)
-                    points.Add(FarmPlan.Catmull(a, b, c, d, j / (float)divisions));
-            }
-            points.Add(controls[controls.Length - 1]);
+            Vector2[] points = lane.Points;
             const int strips = 10;
             int across = strips + 1;
-            Vector3[] vertices = new Vector3[points.Count * across];
+            Vector3[] vertices = new Vector3[points.Length * across];
             Vector2[] uv = new Vector2[vertices.Length];
             Vector2[] variation = new Vector2[vertices.Length];
-            int[] indices = new int[(points.Count - 1) * strips * 6];
-            float along = 0f;
+            int[] indices = new int[(points.Length - 1) * strips * 6];
+            float length = lane.Metres[points.Length - 1];
             int k = 0;
-            for (int i = 0; i < points.Count; i++)
+            for (int i = 0; i < points.Length; i++)
             {
-                if (i > 0)
-                    along += Vector2.Distance(points[i - 1], points[i]);
-                Vector2 path = (points[Mathf.Min(i + 1, points.Count - 1)] - points[Mathf.Max(0, i - 1)]).normalized;
+                float along = lane.Metres[i];
+                Vector2 path = (points[Mathf.Min(i + 1, points.Length - 1)] - points[Mathf.Max(0, i - 1)]).normalized;
                 Vector2 left = new Vector2(-path.y, path.x);
-                float end = Mathf.SmoothStep(0f, 1f, Mathf.Min(i, points.Count - 1 - i) / 7f);
+                float blend = Mathf.SmoothStep(0f, 1f, Mathf.Min(along / lane.FadeIn, (length - along) / lane.FadeOut));
+                float width = lane.Width * (1f + .065f * Mathf.Sin(along * .031f + order));
                 for (int w = 0; w <= strips; w++)
                 {
                     int index = i * across + w;
                     float side = w / (float)strips * 2f - 1f;
-                    float width = lane.Width * (1f + .09f * Mathf.Sin(along * .031f + order));
                     Vector2 point = points[i] + left * side * width;
-                    vertices[index] = OnGround(new Vector3(point.x, 0f, point.y), .028f + order * .003f);
+                    vertices[index] = OnGround(new Vector3(point.x, 0f, point.y), .028f + order * .002f);
                     uv[index] = new Vector2(side, along);
-                    variation[index] = new Vector2(end, order == 0 ? 1f : .52f);
-                    if (i == points.Count - 1 || w == strips)
+                    variation[index] = new Vector2(blend, lane.Wear);
+                    if (i == points.Length - 1 || w == strips)
                         continue;
                     indices[k++] = index;
                     indices[k++] = index + 1;
@@ -260,19 +248,18 @@ namespace WheatHarvest
                     indices[k++] = index + across;
                 }
             }
-            Mesh mesh = new Mesh { name = $"Farm lane {order}", vertices = vertices,
+            Mesh mesh = new Mesh { name = lane.Name, vertices = vertices,
                 uv = uv, uv2 = variation, triangles = indices };
             mesh.RecalculateNormals();
             Attach(parent, mesh.name, mesh, material);
         }
 
-        internal static float DistanceToRoad(Vector2 point)
+        internal static bool NearRoad(Vector2 point, float shoulder = 0f)
         {
-            float distance = float.PositiveInfinity;
             foreach (FarmPlan.Lane lane in FarmPlan.Lanes)
-            for (int i = 1; i < lane.Knots.Length; i++)
-                distance = Mathf.Min(distance, FarmPlan.SegmentDistanceSquared(point, lane.Knots[i - 1], lane.Knots[i]));
-            return Mathf.Sqrt(distance);
+                if (lane.Near(point, lane.Width * .85f + shoulder))
+                    return true;
+            return false;
         }
 
         private static void Attach(Transform parent, string name, Mesh mesh, Material material, bool collision = false)

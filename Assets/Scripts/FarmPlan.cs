@@ -7,6 +7,7 @@ namespace WheatHarvest
     internal static class FarmPlan
     {
         internal static readonly Vector3 Barn = new Vector3(-58f, 0f, -32f);
+        internal static readonly Vector3 TractorShed = new Vector3(-67.4f, 0f, -31.4f);
         internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);
         internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
         internal const float WorkshopJoin = .45f, WorkshopPassage = .84f;
@@ -57,21 +58,34 @@ namespace WheatHarvest
                 1071,1161, 847,1053, 763,894))
         };
 
+        internal static readonly Lane MainRoad = new Lane("Village road through the farmyard", 2.48f, Outline(
+            -515,-244, -371,-166, -273,-114, -222,-96, -196,-85, -177,-78.8f, -160,-75.8f, -144,-72.2f,
+            -133,-66.6f, -123,-57.7f, -108,-49.2f, -96,-42, -87,-34, -79,-27.9f,
+            -72.4f,-24.95f, -64,-23.8f, -55.5f,-23.75f, -43,-23.8f, -26,-22.1f, -7,-21.65f,
+            12,-22, 33,-25, 61,-30, 111,-31, 161,-21, 206,-10, 269,13, 332,43, 416,72, 507,58),
+            wear: 1f, fadeIn: 8f, fadeOut: 8f);
+
         internal static readonly Lane[] Lanes =
         {
-            new Lane(2.55f, Outline(-515,-244, -371,-166, -273,-114, -196,-85, -147,-65,
-                -109,-53, -78,-37, -54,-26, -21,-21, 17,-22, 61,-30, 111,-31, 161,-21,
-                206,-10, 269,13, 332,43, 416,72, 507,58)),
-            new Lane(1.69f, Outline(-78,-37, -107,-22, -124,-5, -151,23, -175,48, -213,83,
-                -248,115, -271,147, -288,169, -307,186, -326,230, -345,299,
-                -340,381, -323,447, -278,513, -229,560, -150,584)),
-            new Lane(1.64f, Outline(12,-22, 15,-7, 16.4f,5, 16.1f,38, 17.1f,75, 32,107, 62,148,
+            MainRoad,
+            new Lane("Mill lane past the west fields", 1.69f, Outline(-87,-34, -94,-27, -107,-19, -124,-5,
+                -151,23, -175,48, -213,83, -248,115, -271,147, -283,161, -283.9f,170.5f, -282.5f,179,
+                -288,196, -311,224, -331,261, -345,299, -340,381, -323,447, -278,513, -229,560, -150,584)),
+            new Lane("Lane between the two fields", 1.48f, Outline(12,-22, 14.2f,-11, 15.4f,5, 16.15f,36,
+                16.35f,65, 17.22f,78, 20,91, 28,106, 52,142, 77,178,
                 85,186, 88,226, 84,268, 66,317, 51,355, 38,399, 36,443,
                 47,500, 76,566, 100,624, 117,663, 151,702)),
-            new Lane(1.57f, Outline(61,-30, 70,-15, 70,1.8f, 55,8.2f)),
-            new Lane(1.08f, Outline(-54,-26, -51,-15, -45,-5, -40,3)),
-            new Lane(1.26f, Outline(-147,-65, -145,-68, -153,-80, -161,-92, -185,-98)),
-            new Lane(1.53f, Outline(416,72, 431,125, 424,181, 426,248, 418,334, 396,410,
+            new Lane("Near field entrance", 1.42f, Outline(-50,-23.77f, -47.8f,-20.4f, -45.6f,-14.5f,
+                -44.4f,-7, -44.3f,.30f), fadeOut: 2.6f),
+            new Lane("Tractor shed apron", 1.48f, Outline(-70.4f,-24.52f, -68.7f,-25.03f, -67.7f,-26.44f,
+                TractorShed.x,TractorShed.z + 3.04f), wear: .46f, fadeIn: 1.15f, fadeOut: .82f),
+            new Lane("Barn doors apron", 1.12f, Outline(-54.5f,-23.75f, -56.35f,-24.75f, -57.72f,-26.48f,
+                Barn.x,Barn.z + 3.04f), wear: .35f, fadeIn: 1.2f, fadeOut: .92f),
+            new Lane("Bakery loading apron", 1.20f, Outline(-146.5f,-72.9f, -144.3f,-71.35f, -142.2f,-68.86f,
+                Bakery.x - .78f,Bakery.z - 4.81f), wear: .38f, fadeIn: 1.7f, fadeOut: 1.5f),
+            new Lane("Mill grain intake approach", 1.16f, Outline(-283.6f,167.2f, -285,169.8f,
+                -287.6f,170.8f, Mill.x + 1.22f,Mill.z - 4.15f), wear: .38f, fadeIn: 1.5f, fadeOut: 1.55f),
+            new Lane("Far ridge boundary road", 1.53f, Outline(416,72, 431,125, 424,181, 426,248, 418,334, 396,410,
                 362,488, 305,565, 246,626, 199,683, 151,702))
         };
 
@@ -188,13 +202,71 @@ namespace WheatHarvest
 
         internal sealed class Lane
         {
-            internal readonly float Width;
-            internal readonly Vector2[] Knots;
+            internal readonly string Name;
+            internal readonly float Width, Wear, FadeIn, FadeOut;
+            internal readonly Vector2[] Points;
+            internal readonly float[] Metres;
+            private readonly Rect bounds;
 
-            internal Lane(float width, Vector2[] points)
+            internal Lane(string name, float width, Vector2[] knots, float wear = .59f,
+                float fadeIn = 2.4f, float fadeOut = 6f)
             {
+                Name = name;
                 Width = width;
-                Knots = points;
+                Wear = wear;
+                FadeIn = fadeIn;
+                FadeOut = fadeOut;
+                var samples = new List<Vector2>();
+                for (int i = 0; i < knots.Length - 1; i++)
+                {
+                    Vector2 a = knots[Mathf.Max(0, i - 1)], b = knots[i];
+                    Vector2 c = knots[i + 1], d = knots[Mathf.Min(knots.Length - 1, i + 2)];
+                    int steps = Mathf.CeilToInt(Vector2.Distance(b, c) / 1.1f);
+                    for (int step = 0; step < steps; step++)
+                        samples.Add(Catmull(a, b, c, d, step / (float)steps));
+                }
+                samples.Add(knots[knots.Length - 1]);
+                Points = samples.ToArray();
+                Metres = new float[Points.Length];
+                Vector2 min = Points[0], max = min;
+                for (int i = 1; i < Points.Length; i++)
+                {
+                    Metres[i] = Metres[i - 1] + Vector2.Distance(Points[i - 1], Points[i]);
+                    min = Vector2.Min(min, Points[i]);
+                    max = Vector2.Max(max, Points[i]);
+                }
+                bounds = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+
+            internal Vector2 At(float distance)
+            {
+                distance = Mathf.Clamp(distance, 0f, Metres[Metres.Length - 1]);
+                int index = Array.BinarySearch(Metres, distance);
+                if (index >= 0)
+                    return Points[index];
+                index = ~index;
+                return Vector2.Lerp(Points[index - 1], Points[index],
+                    Mathf.InverseLerp(Metres[index - 1], Metres[index], distance));
+            }
+
+            internal bool Near(Vector2 point, float radius)
+            {
+                if (point.x < bounds.xMin - radius || point.x > bounds.xMax + radius
+                    || point.y < bounds.yMin - radius || point.y > bounds.yMax + radius)
+                    return false;
+                float squared = radius * radius;
+                for (int i = 1; i < Points.Length; i++)
+                {
+                    Vector2 a = Points[i - 1], b = Points[i];
+                    if ((point.x - a.x > radius && point.x - b.x > radius)
+                        || (a.x - point.x > radius && b.x - point.x > radius)
+                        || (point.y - a.y > radius && point.y - b.y > radius)
+                        || (a.y - point.y > radius && b.y - point.y > radius))
+                        continue;
+                    if (SegmentDistanceSquared(point, a, b) < squared)
+                        return true;
+                }
+                return false;
             }
         }
     }

@@ -99,7 +99,7 @@ namespace WheatHarvest
 
         internal void Step(Vector3 position, bool running)
         {
-            bool road = FarmLandscape.DistanceToRoad(new Vector2(position.x, position.z)) < 1.25f;
+            bool road = FarmLandscape.NearRoad(new Vector2(position.x, position.z));
             AudioClip[] surface = OnBarnBoards(position) ? wood : road ? lane : grass;
             Play(feet, Choose(surface, ref lastStep), running ? .81f : .63f, .039f);
         }

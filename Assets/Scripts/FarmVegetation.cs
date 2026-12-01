@@ -41,7 +41,7 @@ namespace WheatHarvest
                 float x = -44f + WheatField.Noise(i, 81) * 114f;
                 float z = -41f + WheatField.Noise(i, 82) * 81f;
                 Vector2 sample = new Vector2(x, z);
-                if (InField(sample, -.57f) || InYard(sample) || FarmLandscape.DistanceToRoad(sample) < 1.68f)
+                if (InField(sample, -.57f) || InYard(sample) || FarmLandscape.NearRoad(sample, .19f))
                     continue;
                 float cluster = Mathf.PerlinNoise(x * .19f + 17f, z * .167f + 5.2f);
                 if (cluster < .38f)
@@ -60,22 +60,20 @@ namespace WheatHarvest
             foreach (FarmPlan.Lane lane in FarmPlan.Lanes)
             {
                 MeshDraft plants = new MeshDraft();
-                for (int i = 0; i < lane.Knots.Length - 1; i++)
+                for (int i = 0; i < lane.Points.Length - 1; i++)
                 {
-                    Vector2 b = lane.Knots[i], c = lane.Knots[i + 1];
-                    Vector2 a = lane.Knots[Mathf.Max(0, i - 1)];
-                    Vector2 d = lane.Knots[Mathf.Min(lane.Knots.Length - 1, i + 2)];
+                    Vector2 b = lane.Points[i], c = lane.Points[i + 1];
+                    Vector2 along = c - b;
+                    Vector2 side = new Vector2(-along.y, along.x).normalized;
                     int count = Mathf.RoundToInt(Vector2.Distance(b, c) * 2.45f);
                     for (int j = 0; j < count; j++)
                     {
                         int key = i * 1229 + j;
                         float t = (j + WheatField.Noise(key, 102)) / count;
-                        Vector2 point = FarmPlan.Catmull(a, b, c, d, t);
-                        Vector2 along = FarmPlan.Catmull(a, b, c, d, t + .015f) - point;
-                        Vector2 side = new Vector2(-along.y, along.x).normalized;
+                        Vector2 point = Vector2.Lerp(b, c, t);
                         float distance = lane.Width * .91f + WheatField.Noise(key, 103) * 3.65f;
                         Vector2 sample = point + side * distance * ((j & 1) == 0 ? 1f : -1f);
-                        if (InYard(sample) || InField(sample, -.56f))
+                        if (InYard(sample) || InField(sample, -.56f) || FarmLandscape.NearRoad(sample))
                             continue;
                         Vector3 root = FarmLandscape.OnGround(new Vector3(sample.x, 0f, sample.y), .009f);
                         Color tint = Color.Lerp(Color.Lerp(Sage, Grass, WheatField.Noise(key, 107)),
@@ -92,7 +90,7 @@ namespace WheatHarvest
             for (int i = 0; i < 2880; i++)
             {
                 Vector2 sample = new Vector2(-208f + WheatField.Noise(i, 90) * 285f, -98f + WheatField.Noise(i, 91) * 140f);
-                if (InField(sample, .05f) || InYard(sample) || FarmLandscape.DistanceToRoad(sample) < 1.84f)
+                if (InField(sample, .05f) || InYard(sample) || FarmLandscape.NearRoad(sample, .32f))
                     continue;
                 Vector3 root = FarmLandscape.OnGround(new Vector3(sample.x, 0f, sample.y), .015f);
                 Color tint = Color.Lerp(Sage, DryGrass, WheatField.Noise(i, 92));
@@ -115,7 +113,7 @@ namespace WheatHarvest
                     float z = start + WheatField.Noise(key, 96) * 93f;
                     float x = FarmPlan.HollowX(z) + (WheatField.Noise(key, 97) - .5f) * 34f;
                     Vector2 p = new Vector2(x, z);
-                    if (InField(p, -.4f) || FarmLandscape.DistanceToRoad(p) < 1.8f)
+                    if (InField(p, -.4f) || FarmLandscape.NearRoad(p, .32f))
                         continue;
                     Vector3 root = FarmLandscape.OnGround(new Vector3(x, 0f, z), .015f);
                     Color green = Color.Lerp(FarmWorld.Hex(0x5e8253), FarmWorld.Hex(0x9cac65), WheatField.Noise(key, 98));
@@ -195,7 +193,7 @@ namespace WheatHarvest
                 float distance = Mathf.Sqrt(WheatField.Noise(key, 142));
                 float wiggle = .77f + Mathf.Sin(angle * 3f + seed) * .18f;
                 Vector2 point = center + Vector2.Scale(spread, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle))) * distance * wiggle;
-                if (InField(point, 1.6f) || FarmLandscape.DistanceToRoad(point) < 4.1f || InYard(point))
+                if (InField(point, 1.6f) || FarmLandscape.NearRoad(point, 2.65f) || InYard(point))
                     continue;
                 bool hasCrop = false;
                 foreach (FarmPlan.Parcel far in FarmPlan.OuterParcels)

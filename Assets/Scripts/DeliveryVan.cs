@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace WheatHarvest
@@ -6,11 +5,8 @@ namespace WheatHarvest
     internal sealed class DeliveryVan
     {
         internal const float DoorTime = .30f;
-        private static readonly Vector2 Yard = new Vector2(-43f, -23.8f);
-        private readonly Route arrival = new Route(new Vector2(-196f,-85f), new Vector2(-147f,-65f),
-            new Vector2(-109f,-53f), new Vector2(-78f,-37f), new Vector2(-54f,-26f), Yard);
-        private readonly Route departure = new Route(Yard, new Vector2(-21f,-21f), new Vector2(17f,-22f),
-            new Vector2(61f,-30f), new Vector2(111f,-31f), new Vector2(161f,-21f));
+        private static readonly float MarketEntry = RoadDistance(-196f), MarketStop = RoadDistance(-43f),
+            MarketExit = RoadDistance(161f);
 
         private readonly FarmWorld world;
         private readonly Transform body;
@@ -142,7 +138,6 @@ namespace WheatHarvest
             if (!present)
                 return;
 
-            Route path = phase == VanPhase.Leaving ? departure : arrival;
             float fraction = phase switch
             {
                 VanPhase.Approaching => 1f - Mathf.Pow(1f - delivery.seconds / FarmDelivery.ApproachTime, 1.36f),
@@ -152,11 +147,12 @@ namespace WheatHarvest
             Pace = phase == VanPhase.Approaching ? Mathf.InverseLerp(1f,.88f,fraction)
                 : Mathf.InverseLerp(0f,.23f,fraction);
 
-            float progress = fraction * path.Length;
-            Vector3 at = path.At(progress);
-            Vector3 behind = path.At(progress - 1.35f), ahead = path.At(progress + 1.35f);
+            float progress = phase == VanPhase.Leaving
+                ? Mathf.Lerp(MarketStop, MarketExit, fraction) : Mathf.Lerp(MarketEntry, MarketStop, fraction);
+            Vector3 at = RoadPosition(progress, .007f);
+            Vector3 behind = RoadPosition(progress - 1.35f), ahead = RoadPosition(progress + 1.35f);
             body.SetPositionAndRotation(at, Quaternion.LookRotation(ahead - behind, Vector3.up));
-            float spin = ((phase == VanPhase.Leaving ? arrival.Length : 0f) + progress) * Mathf.Rad2Deg / .415f;
+            float spin = (progress - MarketEntry) * Mathf.Rad2Deg / .415f;
             foreach (Transform wheel in wheels)
                 wheel.localRotation = Quaternion.Euler(spin,0,0);
             for (int i = 0; i < doors.Length; i++)
@@ -205,42 +201,26 @@ namespace WheatHarvest
             }
         }
 
-        private sealed class Route
+        internal static float RoadDistance(float x)
         {
-            private readonly List<Vector3> samples = new List<Vector3>();
-            private readonly List<float> lengths = new List<float>();
-            internal float Length => lengths[lengths.Count - 1];
+            FarmPlan.Lane road = FarmPlan.MainRoad;
+            for (int i = 1; i < road.Points.Length; i++)
+                if (x <= road.Points[i].x)
+                    return Mathf.Lerp(road.Metres[i - 1], road.Metres[i],
+                        Mathf.InverseLerp(road.Points[i - 1].x, road.Points[i].x, x));
+            return road.Metres[road.Metres.Length - 1];
+        }
 
-            internal Route(params Vector2[] knots)
-            {
-                for (int i = 0; i < knots.Length - 1; i++)
-                {
-                    Vector2 b = knots[i], c = knots[i + 1];
-                    Vector2 a = i == 0 ? b : knots[i - 1];
-                    Vector2 d = i + 2 < knots.Length ? knots[i + 2] : c;
-                    int count = Mathf.CeilToInt(Vector2.Distance(b,c));
-                    for (int j = 0; j < count; j++)
-                        Sample(FarmPlan.Catmull(a,b,c,d,(float)j/count));
-                }
-                Sample(knots[knots.Length - 1]);
-            }
+        internal static Vector3 RoadPosition(float distance, float offset = 0f)
+        {
+            Vector2 point = FarmPlan.MainRoad.At(distance);
+            return FarmLandscape.OnGround(new Vector3(point.x, 0f, point.y), offset);
+        }
 
-            private void Sample(Vector2 p)
-            {
-                Vector3 point = FarmLandscape.OnGround(new Vector3(p.x,0f,p.y), .007f);
-                lengths.Add(samples.Count == 0 ? 0f : Length + Vector3.Distance(samples[samples.Count - 1],point));
-                samples.Add(point);
-            }
-
-            internal Vector3 At(float metres)
-            {
-                int index = lengths.BinarySearch(Mathf.Clamp(metres,0f,Length));
-                if (index >= 0)
-                    return samples[index];
-                index = ~index;
-                return Vector3.Lerp(samples[index - 1],samples[index],
-                    Mathf.InverseLerp(lengths[index - 1], lengths[index],metres));
-            }
+        internal static float RoadHeading(float distance)
+        {
+            Vector2 direction = FarmPlan.MainRoad.At(distance + 1.35f) - FarmPlan.MainRoad.At(distance - 1.35f);
+            return Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg;
         }
     }
 }

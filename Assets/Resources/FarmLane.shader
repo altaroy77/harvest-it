@@ -71,12 +71,12 @@ Shader "Wheat Harvest/Farm Lane"
                     * (1 - smoothstep(.164-trackAA,.249+trackAA,track));
                 float center = 1 - smoothstep(.13,.31,side);
                 float age = Soil(p * .201 + 8.2);
-                float3 dust = lerp(float3(.598,.452,.314), float3(.803,.674,.492), rut * .74 + age * .18);
+                float3 dust = lerp(float3(.598,.452,.314), float3(.803,.674,.492), rut * lerp(.20,.74,i.track.w) + age * .18);
                 float gravel = tex2D(_GroundDetail,p * .262 + float2(age,edge) * .15).b - .5;
                 dust *= .968 + (edge - .5) * .083 + gravel * lerp(.82,.51,rut) - shoulder * .073;
                 float edgeAA = max(.020,fwidth(side) * .48);
                 float alpha = (1 - smoothstep(.70-edgeAA,.97+edgeAA,side + (edge - .5) * .171))
-                    * (1 - center * (.62 + .29 * age)) * i.track.z;
+                    * (1 - center * lerp(.16,.62 + .29 * age,i.track.w)) * i.track.z;
                 float light = .80 + .20 * smoothstep(.18,.84,dot(normalize(i.normal), normalize(float3(-.46,.72,-.52))));
                 fixed4 color = fixed4(dust * lerp(float3(.74,.82,.82),1.0,SHADOW_ATTENUATION(i)) * light, alpha);
                 UNITY_APPLY_FOG(i.fogCoord, color);

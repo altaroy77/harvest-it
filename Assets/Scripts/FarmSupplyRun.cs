@@ -4,6 +4,8 @@ namespace WheatHarvest
 {
     internal sealed class FarmSupplyRun
     {
+        private static readonly float Entry = DeliveryVan.RoadDistance(-145f), Turn = DeliveryVan.RoadDistance(-68f),
+            Unload = DeliveryVan.RoadDistance(-56.85f), Exit = DeliveryVan.RoadDistance(-159f);
         private readonly DeliveryVan courier;
         private readonly Rigidbody box;
         private readonly AudioSource engine, effects;
@@ -81,35 +83,34 @@ namespace WheatHarvest
             const float turnStart=5.1f, stop=6.9f, leave=7.24f, exit=11.15f;
             float turn=Mathf.InverseLerp(turnStart,stop,time);
             float departure=Mathf.InverseLerp(leave,exit,time);
-            Vector3 p;
-            float course, angle, spin;
+            float distance, rotation, angle, spin;
             if(time<turnStart)
             {
                 float i=Mathf.InverseLerp(0,turnStart,time);
-                p = Curve(new Vector3(-143,0,-63),new Vector3(-99,0,-49),new Vector3(-68,0,-30.6f),i);
-                course=Mathf.Lerp(70f,60f,i);
+                distance=Mathf.Lerp(Entry,Turn,i);
+                rotation=0f;
                 angle=.6f;
                 spin=-time*835f;
             }
             else if(time<leave)
             {
                 float glide=1f-Mathf.Pow(1f-turn,2.1f);
-                p=Curve(new Vector3(-68,0,-30.6f),new Vector3(-61.8f,0,-26.2f),new Vector3(-56.85f,0,-25.1f),glide);
-                course=Mathf.Lerp(60f,-108f,Mathf.SmoothStep(0f,1f,turn));
+                distance=Mathf.Lerp(Turn,Unload,glide);
+                rotation=-Mathf.SmoothStep(0f,180f,turn);
                 angle=Mathf.Sin(turn*Mathf.PI)*8.2f;
                 spin=-turn*740f;
             }
             else
             {
                 float accelerate=departure*departure;
-                p=Curve(new Vector3(-56.85f,0,-25.1f),new Vector3(-82,0,-40),new Vector3(-159,0,-71),accelerate);
-                course=Mathf.Lerp(-108f,-121f,Mathf.Clamp01(departure*2.7f));
+                distance=Mathf.Lerp(Unload,Exit,accelerate);
+                rotation=-180f;
                 angle=-Mathf.Sin(departure*Mathf.PI)*3.1f;
                 spin=-1000f-(time-leave)*1670f;
             }
             float doors=101f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(5.71f,6.27f,time))
                 *(1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6.91f,7.23f,time)));
-            courier.CourierPose(FarmLandscape.OnGround(p,.015f),course,angle,doors,spin);
+            courier.CourierPose(DeliveryVan.RoadPosition(distance),DeliveryVan.RoadHeading(distance)+rotation,angle,doors,spin);
             engine.pitch=.94f + (time>=leave?.24f*Mathf.Sin(Mathf.Clamp01(departure*1.35f)*Mathf.PI):0f);
             if(!skidded && time>=5.2f)
             {
@@ -203,7 +204,6 @@ namespace WheatHarvest
             }
         }
 
-        private static Vector3 Curve(Vector3 a,Vector3 b,Vector3 c,float t) => Vector3.Lerp(Vector3.Lerp(a,b,t),Vector3.Lerp(b,c,t),t);
 
         private static AudioSource Source(Transform parent,float volume,float range)
         {

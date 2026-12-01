@@ -17,7 +17,7 @@ namespace WheatHarvest
         private void BuildWorkshop(FarmState state)
         {
             BuildPhoneBooth();
-            Vector3 at = FarmLandscape.OnGround(new Vector3(-67.4f, 0, -31.4f), -.025f);
+            Vector3 at = FarmLandscape.OnGround(FarmPlan.TractorShed, -.025f);
             Transform shed = Group(root, "Tractor shed", at);
             Color boards = Hex(0x807d62), dark = Hex(0x514f41), trim = Hex(0xa19775), iron = Hex(0x484d4b);
             BuildingBox(shed, "Back boards", new Vector3(0, 1.43f, -2.52f), new Vector3(5.4f,2.88f,.18f), boards, BuildingFinish.Timber, true);

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
-    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles }
+    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth }
 
     internal sealed partial class FarmWorld
     {
@@ -240,7 +240,8 @@ namespace WheatHarvest
                 material.SetFloat("_VertexTint",vertexTint ? 1f : 0f);
                 if (vertexTint)
                     material.SetFloat("_Cull",(float)CullMode.Off);
-                if (finish == BuildingFinish.Timber && woodGrain != null)
+                if (woodGrain != null && (finish == BuildingFinish.Timber || finish == BuildingFinish.BarnPaint ||
+                    finish == BuildingFinish.BarnWood))
                     material.SetTexture("_WoodGrain", woodGrain);
                 buildingFinishes.Add((color, finish, vertexTint), material);
             }

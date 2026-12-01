@@ -33,6 +33,7 @@ Shader "Wheat Harvest/Farm Building"
                 fixed3 boardTint : COLOR;
                 SHADOW_COORDS(2)
                 UNITY_FOG_COORDS(3)
+                float3 timber : TEXCOORD4;
             };
             float _Finish;
             float _VertexTint;
@@ -70,6 +71,22 @@ Shader "Wheat Harvest/Farm Building"
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.boardTint = lerp(fixed3(1,1,1),v.color.rgb,_VertexTint);
+                o.timber = 0;
+                if (_Finish > 3.5 && _Finish < 5.5)
+                {
+                    float3 scale = float3(length(unity_ObjectToWorld._m00_m10_m20),
+                        length(unity_ObjectToWorld._m01_m11_m21),length(unity_ObjectToWorld._m02_m12_m22));
+                    float3 p = v.vertex.xyz * scale;
+                    float3 face = abs(v.normal);
+                    float3 along = scale * (1 - face);
+                    if (along.y >= max(along.x,along.z))
+                        o.timber.xy = float2(face.x > .7 ? p.z : p.x,p.y);
+                    else if (along.x >= along.z)
+                        o.timber.xy = float2(face.y > .7 ? p.z : p.y,p.x);
+                    else
+                        o.timber.xy = float2(face.y > .7 ? p.x : p.y,p.z);
+                    o.timber.z = v.vertex.y + .5;
+                }
                 TRANSFER_SHADOW(o)
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -104,13 +121,46 @@ Shader "Wheat Harvest/Farm Building"
                     value = Stone(i.world.zy) * weights.x + Stone(i.world.xz) * weights.y
                         + Stone(i.world.xy) * weights.z;
                 }
-                else
+                else if (_Finish < 3.5)
                 {
                     float2 courses = i.world.xz * float2(2.8, 3.1);
                     courses.y += floor(courses.x) * .5;
                     float joint = max(abs(frac(courses.x) * 2 - 1) * .89, abs(frac(courses.y) * 2 - 1));
                     float visibility = 1 - saturate(max(length(ddx(courses)), length(ddy(courses))) * 2);
                     value = 1 + ((Hash(floor(courses)) - .5) * .16 - .17 * smoothstep(.81,.985,joint)) * visibility;
+                }
+                else if (_Finish < 5.5)
+                {
+                    float offset = frac(dot(unity_ObjectToWorld._m03_m13_m23,float3(.147,.219,.386)));
+                    float2 grainUV = i.timber.xy * float2(2.16,.52) + float2(offset,offset * 2.71);
+                    float fibers = dot(tex2D(_WoodGrain,grainUV).rgb,float3(.27,.57,.16));
+                    float pores = Noise(grainUV * float2(48,9));
+                    float stain = Noise(w * float2(1.47,.84) + 2.6);
+                    value = .68 + fibers*.65 + pores*.093 + stain*.125;
+                    if (_Finish < 4.5)
+                    {
+                        float rain = Noise(w * float2(7.7,.98) + 16.4);
+                        float erosion = 1 - smoothstep(.015,.39,i.timber.z);
+                        float flakes = smoothstep(.56,.82,(1-fibers)*.48 + pores*.25 + rain*.27 + erosion*.13);
+                        baseTone = lerp(baseTone,float3(.55,.475,.393),flakes*.74);
+                        value *= 1 - .13*rain*erosion;
+                    }
+                    else
+                        baseTone *= lerp(float3(.82,.83,.80),float3(1.06,1.05,1.0),stain);
+                }
+                else if (_Finish < 6.5)
+                {
+                    float patina = Noise(w * 21 + i.world.xz*4.8);
+                    float rust = smoothstep(.47,.80,patina*.58 + Noise(w*3.1 + 8.3)*.42);
+                    baseTone = lerp(baseTone,float3(.36,.223,.153),rust*.66);
+                    value = .79 + patina*.26;
+                }
+                else
+                {
+                    float2 cloth = i.world.xz*float2(.73,.58) + w;
+                    float warp = Noise(cloth*float2(121,33));
+                    float weft = Noise(cloth*float2(34,116) + 2.4);
+                    value = .75 + (warp+weft)*.24 + Noise(cloth*9.1)*.12;
                 }
                 half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
                 fixed4 color = fixed4(baseTone * value * light, 1);

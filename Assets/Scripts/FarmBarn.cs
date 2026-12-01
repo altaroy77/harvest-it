@@ -27,13 +27,7 @@ namespace WheatHarvest
             float footing = lowest - foundation.y - .28f;
             BuildingBox(barn, "Stone plinth", new Vector3(mid, (low + footing - .006f) * .5f, (back + front) * .5f),
                 new Vector3(width + .05f, low - footing - .006f, depth + .02f), Hex(0x9a8b73), BuildingFinish.Stone, true);
-            for (int i = 0; i < 43; i++)
-            {
-                float pitch = width / 43f;
-                BuildingBox(barn, "Plank floor", new Vector3(left + (i + .5f) * pitch, low - .028f, (back + front) * .5f),
-                    new Vector3(pitch - .005f, .046f, depth), Color.Lerp(BarnBoards, BarnTimber, WheatField.Noise(i, 511) * .37f),
-                    BuildingFinish.Timber);
-            }
+            BarnDecking(barn,left,right,back,front,low + .006f,.046f,43,511);
 
             BarnSiding(barn, left, gateLeft, low, BarnEave, front, 521);
             BarnSiding(barn, gateRight, right, low, BarnEave, front, 587);
@@ -62,7 +56,7 @@ namespace WheatHarvest
                     float sx = x == left ? -1f : 1f, sz = z == back ? -1f : 1f;
                     float y = (BarnEave + low) * .5f;
                     BuildingBox(barn, "Painted corner post", new Vector3(x + sx*.045f, y, z + sz*.045f),
-                        new Vector3(.24f, BarnEave - low, .24f), BarnTrim, BuildingFinish.Timber);
+                        new Vector3(.24f, BarnEave - low, .24f), BarnTrim, BuildingFinish.BarnPaint);
                     BuildingBox(barn, "Interior corner timber", new Vector3(x - sx*.154f, y, z - sz*.154f),
                         new Vector3(.178f,BarnEave-low,.178f), BarnTimber, BuildingFinish.Timber);
                 }
@@ -70,7 +64,9 @@ namespace WheatHarvest
             BarnEntrance(barn, gateLeft, gateRight);
             BarnRoof(barn);
             BarnLoft(barn);
+            DressBarnStructure(barn);
             DressBarnStorage(barn);
+            DressBarnFamilyStorage(barn);
             BarnWork(barn, BarnTimber, BarnBoards);
             BuildFarmHub(barn);
         }
@@ -109,7 +105,8 @@ namespace WheatHarvest
             return relocated ? FarmLandscape.OnGround(bay) : position;
         }
 
-        private void BarnSiding(Transform wall, float start, float end, float bottom, float top, float face, int seed, int outward = 1)
+        private void BarnSiding(Transform wall, float start, float end, float bottom, float top, float face, int seed, int outward = 1,
+            bool interior = true)
         {
             int count = Mathf.CeilToInt((end - start) / .31f);
             float pitch = (end - start) / count, height = top - bottom, center = (bottom + top) * .5f;
@@ -117,12 +114,25 @@ namespace WheatHarvest
             {
                 float x = start + (i + .5f) * pitch;
                 float profile = Mathf.Round(9f * WheatField.Noise(i, seed)) / 9f;
-                Color paint = Color.Lerp(BarnRed, BarnRedShade, profile * .46f);
-                BuildingBox(wall, "Painted vertical siding", new Vector3(x, center, face),
-                    new Vector3(pitch, height, .16f), paint, BuildingFinish.Timber);
+                Color paint = Color.Lerp(BarnRed, BarnRedShade, profile * .38f);
+                bool splice = interior && height > 2.4f && WheatField.Noise(i,seed+164) > .91f;
+                if (splice)
+                {
+                    float split = height * (.20f + WheatField.Noise(i,seed+27) * .18f);
+                    BuildingBox(wall,"Scarf-repaired siding foot",new Vector3(x,bottom + split*.5f,face),
+                        new Vector3(pitch,split-.008f,.16f),Color.Lerp(paint,Hex(0x92644c),.46f),BuildingFinish.BarnPaint);
+                    BuildingBox(wall,"Old siding above the splice",new Vector3(x,bottom + (height+split)*.5f,face),
+                        new Vector3(pitch,height-split-.004f,.16f),paint,BuildingFinish.BarnPaint);
+                }
+                else
+                    BuildingBox(wall, "Painted vertical siding", new Vector3(x, center, face),
+                        new Vector3(pitch, height, .16f), paint, BuildingFinish.BarnPaint);
                 if (i > 0)
                     BuildingBox(wall, "Raised seam batten", new Vector3(x - pitch * .5f, center, face + outward * .085f),
-                        new Vector3(.045f, height, .031f), Color.Lerp(BarnRed, BarnRedShade, .27f), BuildingFinish.Timber);
+                        new Vector3(.045f, height, .031f), Color.Lerp(paint, BarnRedShade, .19f), BuildingFinish.BarnPaint);
+                if (interior)
+                    BuildingBox(wall,"Unpainted inner face of the siding",new Vector3(x,center,face-outward*.086f),
+                        new Vector3(pitch-.006f,height,.019f),Color.Lerp(BarnInnerBoard,BarnOldWood,profile*.55f),BuildingFinish.BarnWood);
             }
             BoxCollider barrier = wall.gameObject.AddComponent<BoxCollider>();
             barrier.center = new Vector3((start + end) * .5f, center, face);
@@ -159,30 +169,30 @@ namespace WheatHarvest
                 BuildingBox(barn, "Cream gate jamb", new Vector3(jamb + side * .06f, (BarnGateHeight + low) * .5f, front + .09f),
                     new Vector3(.14f, BarnGateHeight - low, .15f), BarnTrim, BuildingFinish.Timber);
                 Transform leaf = Group(barn, "Open sliding gate", new Vector3(jamb + side * (panel * .5f + .11f), low + .044f, front + .19f));
-                BarnSiding(leaf, -panel * .5f, panel * .5f, 0, 3.13f, 0, 763 + side);
+                BarnSiding(leaf, -panel * .5f, panel * .5f, 0, 3.13f, 0, 763 + side, interior:false);
                 foreach (float x in new[] { -panel * .5f + .049f, panel * .5f - .049f })
                 {
                     BuildingBox(leaf, "Gate stile", new Vector3(x, 1.57f, .093f), new Vector3(.097f, 3.14f, .073f),
-                        BarnTrim, BuildingFinish.Timber);
-                    Box(leaf, "Hanger bracket", new Vector3(x, 3.155f, .139f), new Vector3(.115f, .26f, .051f), BarnIron);
+                        BarnTrim, BuildingFinish.BarnPaint);
+                    BarnGateHanger(leaf,x);
                 }
                 foreach (float y in new[] { .052f, 1.58f, 3.08f })
                     BuildingBox(leaf, "Gate rail", new Vector3(0, y, .096f), new Vector3(panel, .103f, .074f),
-                        BarnTrim, BuildingFinish.Timber);
+                        BarnTrim, BuildingFinish.BarnPaint);
                 for (int i = 0; i < 2; i++)
                 {
                     float y = .10f + i * 1.52f;
-                    Beam(leaf, "Diagonal gate brace", new Vector3(-panel * .45f, y, .099f),
-                        new Vector3(panel * .45f, y + 1.43f, .099f), .076f, BarnTrim);
-                    Beam(leaf, "Diagonal gate brace", new Vector3(panel * .45f, y, .099f),
-                        new Vector3(-panel * .45f, y + 1.43f, .099f), .076f, BarnTrim);
+                    BarnBeam(leaf,"Diagonal gate brace",new Vector3(-panel * .45f,y,.099f),
+                        new Vector3(panel * .45f,y+1.43f,.099f),.076f,BarnTrim,BuildingFinish.BarnPaint);
+                    BarnBeam(leaf,"Diagonal gate brace",new Vector3(panel * .45f,y,.099f),
+                        new Vector3(-panel * .45f,y+1.43f,.099f),.076f,BarnTrim,BuildingFinish.BarnPaint);
                 }
-                Box(leaf, "Black gate pull", new Vector3(-side * .89f, 1.34f, .159f), new Vector3(.072f, .23f, .066f), BarnIron);
+                BarnGatePull(leaf,-side*.89f);
             }
             BuildingBox(barn, "Gate lintel", new Vector3(mid, BarnGateHeight + .066f, front + .052f),
                 new Vector3(right - left + .33f, .186f, .27f), BarnTrim, BuildingFinish.Timber);
-            Box(barn, "Sliding iron rail", new Vector3(mid, BarnGateHeight + .043f, front + .36f),
-                new Vector3((right - left) * 2f + .56f, .056f, .06f), BarnIron);
+            BuildingBox(barn, "Sliding iron rail", new Vector3(mid, BarnGateHeight + .043f, front + .36f),
+                new Vector3((right - left) * 2f + .56f, .056f, .06f), BarnIron,BuildingFinish.BarnIron);
 
             float outerZ = FarmPlan.BarnRampEnd;
             float soil = FarmLandscape.Height(barn.position.x + mid, barn.position.z + outerZ) - barn.position.y;
@@ -196,7 +206,7 @@ namespace WheatHarvest
             for (int i = 0; i < 16; i++)
                 BuildingBox(pivot, "Weathered ramp plank", new Vector3((i - 7.5f) * width / 16f, .035f, 0),
                     new Vector3(width / 16f - .009f, .043f, length),
-                    Color.Lerp(BarnBoards, BarnTimber, WheatField.Noise(i, 790) * .60f), BuildingFinish.Timber);
+                    Color.Lerp(BarnBoards, BarnTimber, WheatField.Noise(i, 790) * .60f), BuildingFinish.BarnWood);
         }
 
         private void BarnRoof(Transform barn)
@@ -208,9 +218,11 @@ namespace WheatHarvest
             float roofZ = (back + front) * .5f, roofDepth = front - back + 1.08f;
             Color roof = Hex(0x544e4c), roofEdge = Hex(0x3e3d3c);
             var gables = new MeshDraft();
+            var innerGables = new MeshDraft();
             foreach (float face in new[] { back, front })
             {
-                float z = face + (face == front ? .083f : -.083f);
+                float direction = face == front ? 1f : -1f;
+                float z = face + direction*.083f;
                 for (int i = 0; i < 48; i++)
                 {
                     float a = Mathf.Lerp(left, right, i / 48f), b = Mathf.Lerp(left, right, (i + 1) / 48f);
@@ -224,6 +236,12 @@ namespace WheatHarvest
                             gables.Quad(lowerA,lowerB,upperB,upperA,paint);
                         else
                             gables.Quad(lowerB,lowerA,upperA,upperB,paint);
+                        Vector3 inner = Vector3.back*(direction*.148f);
+                        Color bare = Color.Lerp(BarnInnerBoard,BarnOldWood,WheatField.Noise(i,819)*.66f);
+                        if (face == front)
+                            innerGables.Quad(lowerB+inner,lowerA+inner,upperA+inner,upperB+inner,bare);
+                        else
+                            innerGables.Quad(lowerA+inner,lowerB+inner,upperB+inner,upperA+inner,bare);
                     }
                     if (i>=22 && i<26)
                     {
@@ -234,7 +252,8 @@ namespace WheatHarvest
                         Board(BarnEave-.025f,heightA,heightB);
                 }
             }
-            Paint(ColoredMesh(barn, "Painted gable boards", gables),Color.white,BuildingFinish.Timber,true);
+            Paint(ColoredMesh(barn, "Painted gable boards", gables),Color.white,BuildingFinish.BarnPaint,true);
+            Paint(ColoredMesh(barn,"Bare inner gable boards",innerGables),Color.white,BuildingFinish.BarnWood,true);
 
             foreach (int side in new[] { -1, 1 })
             {
@@ -292,12 +311,12 @@ namespace WheatHarvest
                 float span = raised ? (right-left)*(peak-tie)/(peak-BarnEave) : right-left-.14f;
                 BuildingBox(barn, "Timber tie beam", new Vector3(mid, tie, z), new Vector3(span, .25f, .25f),
                     BarnTimber, BuildingFinish.Timber, true);
-                Beam(barn, "King post", new Vector3(mid, tie, z), new Vector3(mid, peak - .21f, z), .23f, BarnTimber);
+                BarnBeam(barn,"King post",new Vector3(mid,tie,z),new Vector3(mid,peak-.21f,z),.23f,BarnOldWood);
                 foreach (float x in new[] { left + .16f, right - .16f })
                 {
-                    Beam(barn, "Principal rafter", new Vector3(x, BarnEave - .058f, z), new Vector3(mid, peak - .13f, z),
-                        .24f, BarnTimber);
-                    Beam(barn, "Truss brace", new Vector3(mid, tie+.17f, z),
+                    BarnBeam(barn, "Principal rafter", new Vector3(x, BarnEave - .058f, z), new Vector3(mid, peak - .13f, z),
+                        .24f,BarnTimber);
+                    BarnBeam(barn, "Truss brace", new Vector3(mid, tie+.17f, z),
                         new Vector3(Mathf.Lerp(x, mid, raised ? .69f : .45f), raised ? 6.78f : 5.94f, z),
                         .17f, BarnTimber);
                 }
@@ -308,12 +327,9 @@ namespace WheatHarvest
             BoxCollider floor = barn.gameObject.AddComponent<BoxCollider>();
             floor.center = new Vector3(mid,deck,(edge+back)*.5f);
             floor.size = new Vector3(right-left-.18f,.14f,depth);
-            Box(barn, "Heavy loft rim joist", new Vector3(mid, deck - .15f, edge), new Vector3(right - left - .20f, .29f, .20f),
-                BarnTimber, true);
-            for (int i = 0; i < 33; i++)
-                BuildingBox(barn, "Loft decking", new Vector3(left + .18f + (i + .5f) * (right - left - .36f) / 33f,
-                    deck, (edge + back) * .5f), new Vector3((right - left - .36f) / 33f - .005f, .14f, depth),
-                    Color.Lerp(BarnTimber, BarnBoards, WheatField.Noise(i, 850) * .67f), BuildingFinish.Timber);
+            BuildingBox(barn,"Heavy loft rim joist",new Vector3(mid,deck-.15f,edge),new Vector3(right-left-.20f,.29f,.20f),
+                BarnTimber,BuildingFinish.BarnWood,true);
+            BarnDecking(barn,left+.18f,right-.18f,back,edge,LoftSurface,.14f,33,850);
             for (int i = 0; i < 14; i++)
                 BuildingBox(barn, "Joist beneath the loft", new Vector3(left + .46f + i * 1.01f, deck - .11f, (edge + back) * .5f),
                     new Vector3(.112f, .192f, depth), BarnTimber, BuildingFinish.Timber);

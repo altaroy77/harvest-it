@@ -118,7 +118,8 @@ namespace WheatHarvest
                 Transform item = Group(loft,"Straw bale with two hemp ties",bales[i]);
                 item.localRotation = Quaternion.Euler(0,(WheatField.Noise(i,432)-.5f)*9f,0);
                 item.gameObject.AddComponent<MeshFilter>().sharedMesh = bale;
-                item.gameObject.AddComponent<MeshRenderer>().sharedMaterial = colored;
+                item.gameObject.AddComponent<MeshRenderer>();
+                Paint(item,Color.white,BuildingFinish.BarnCloth,true);
                 var collider = item.gameObject.AddComponent<BoxCollider>();
                 collider.center = Vector3.up*.25f;
                 collider.size = new Vector3(1.41f,.50f,.79f);
@@ -157,6 +158,7 @@ namespace WheatHarvest
             Box(note,"Paper scrap",Vector3.zero,new Vector3(.29f,.22f,.006f),Hex(0xdac597));
             WorldText(note,"Pencil on the paper",new Vector3(0,.077f,.004f),
                 "Перерыв засчитан.\nДэвид",.258f,.15f,true);
+            DressDavidCorner(loft,seat);
 
             Transform fork = Group(loft,"Hayfork resting against the wall",new Vector3(-5.32f,.04f,-8.64f));
             fork.localRotation = Quaternion.Euler(-8f,10f,-12f);
@@ -173,7 +175,7 @@ namespace WheatHarvest
         private static Mesh LoftBaleMesh()
         {
             var straw = new MeshDraft();
-            Color dry = Hex(0xcba35e), shade = Hex(0x8c6338), tie = Hex(0xa9814e);
+            Color dry = Hex(0xc09f67), shade = Hex(0x7d623f), tie = Hex(0x88724f);
             Vector2[] edge = {
                 new Vector2(-.30f,.006f), new Vector2(.30f,.006f), new Vector2(.395f,.085f),
                 new Vector2(.395f,.415f), new Vector2(.30f,.50f), new Vector2(-.30f,.50f),
@@ -191,12 +193,12 @@ namespace WheatHarvest
             {
                 int next = (i+1)%edge.Length;
                 Color tone = Color.Lerp(dry,shade,WheatField.Noise(i,35)*.37f);
-                straw.Triangle(new Vector3(-.705f,.25f,0),Corner(0,i),Corner(0,next),dry*.92f);
-                straw.Triangle(new Vector3(.705f,.25f,0),Corner(3,next),Corner(3,i),dry*.92f);
+                straw.Triangle(new Vector3(-.705f,.25f,0),Corner(0,i),Corner(0,next),tone*.97f);
+                straw.Triangle(new Vector3(.705f,.25f,0),Corner(3,next),Corner(3,i),tone*.97f);
                 for (int ring=0;ring<3;ring++)
                     straw.Quad(Corner(ring,next),Corner(ring,i),Corner(ring+1,i),Corner(ring+1,next),tone);
             }
-            for (int i=0;i<150;i++)
+            for (int i=0;i<280;i++)
             {
                 float x = Mathf.Lerp(-.64f,.64f,WheatField.Noise(i,13));
                 float z = Mathf.Lerp(-.28f,.28f,WheatField.Noise(i,71));

@@ -64,6 +64,8 @@ namespace WheatHarvest
             Aim();
             handTool = new HarvestTool(view,world);
             handTool.Equip(farm.tool);
+            if (farm.heldBox != HandBox.None)
+                handTool.HoldBox(world.HeldBox(farm.heldBox));
             sound = new FarmSound(eye.transform);
             sound.AttachVan(world.Van.Body);
             world.Van.Sync(farm.delivery,1f);
@@ -122,7 +124,8 @@ namespace WheatHarvest
             string use=Hint(target);
             Vector3 ground=PickStalks();
             bool gather=use==null && dragged==null && world.CanGather(ground);
-            prompt=dragged!=null?"F  Отпустить":gather?"E  Подобрать пшеницу":use;
+            prompt=dragged!=null?"F  Отпустить":farm.heldBox==HandBox.ScytheParcel?"E  Распаковать косу    G  Положить"
+                :gather?"E  Подобрать пшеницу":use ?? (farm.heldBox==HandBox.Crate?"G  Положить ящик":null);
             if (Input.GetKeyDown(KeyCode.F))
             {
                 if (dragged != null)
@@ -132,7 +135,9 @@ namespace WheatHarvest
             }
             if (Input.GetKeyDown(KeyCode.G))
                 Drop();
-            if (dragged==null && Input.GetKeyDown(KeyCode.E) && use!=null)
+            if (Input.GetKeyDown(KeyCode.E) && farm.heldBox==HandBox.ScytheParcel)
+                UnpackHandParcel();
+            else if (dragged==null && Input.GetKeyDown(KeyCode.E) && use!=null && use!=ClearHandsHint)
             {
                 Interact(target);
                 if(AnsweringPhone || CurrentBook.HasCamera)
@@ -144,8 +149,7 @@ namespace WheatHarvest
             else if (gather && Input.GetKey(KeyCode.E) && now >= gatherAgain)
             {
                 gatherAgain=now+.34f;
-                if(world.Gather(ground)>0)
-                    sound.Gather();
+                GatherCrop(ground);
             }
 
             if (strikeAt>=0f && now>=strikeAt)
@@ -155,7 +159,7 @@ namespace WheatHarvest
                 if(count>0)
                     sound.Cut(farm.tool==1,count);
             }
-            if(toggleWork && Input.GetMouseButtonDown(0))
+            if(farm.tool!=FarmState.Stowed && toggleWork && Input.GetMouseButtonDown(0))
                 working=!working;
             if (dragged==null && (toggleWork ? working : Input.GetMouseButton(0)) && now>=cutAgain)
                 StartStroke(now);
@@ -271,23 +275,14 @@ namespace WheatHarvest
 
         private void StartStroke(float now)
         {
+            if(farm.tool==FarmState.Stowed)
+                return;
             bool scythe=farm.tool==1;
             float period=scythe?.70f:.52f;
             cutAgain=now+period;
             strikeAt=now+period*(scythe?.40f:.43f);
             handTool.Swing(period*.98f);
             swing=new HarvestStroke(player.transform.position,player.transform.forward,scythe);
-        }
-
-        private void SetTool(int tool)
-        {
-            if(farm.tool!=tool)
-            {
-                strikeAt=-1f;
-                working=false;
-            }
-            farm.tool=tool;
-            handTool.Equip(tool);
         }
 
         private string Hint(FarmUse use)
@@ -299,10 +294,10 @@ namespace WheatHarvest
                 FarmAction.Letter => world.LetterOpen?"E  Сложить письмо":"E  Развернуть письмо",
                 FarmAction.Store => farm.carried>0?"E  Выложить пшеницу"
                     : farm.packed>0 && farm.packedProduct==Product.Wheat?"E  Вернуть пшеницу"
-                    : farm.FreeHands && farm.Stock(Product.Wheat)>0?"E  Взять пшеницу для продажи":null,
+                    : farm.CanPickUp && farm.Stock(Product.Wheat)>0?"E  Взять пшеницу для продажи":null,
                 FarmAction.Pack => farm.packed>0 && farm.packedProduct==use.Product?"E  Вернуть на полку"
-                    : farm.FreeHands && farm.Stock(use.Product)>0?"E  Взять с полки":null,
-                FarmAction.Tie => farm.Owns(Purchase.Twine)
+                    : farm.CanPickUp && farm.Stock(use.Product)>0?"E  Взять с полки":null,
+                FarmAction.Tie => farm.CanPickUp && farm.Owns(Purchase.Twine)
                     ? farm.Stock(Product.Wheat)>=6*FarmState.CellsPerSite?"E  Связать сноп":null
                     : null,
                 FarmAction.Mill => farm.Owns(Purchase.Mill)
@@ -316,11 +311,13 @@ namespace WheatHarvest
                 FarmAction.Load => farm.delivery.phase==VanPhase.Parked && farm.packed>0
                     && farm.delivery.Units+(farm.packedProduct==Product.Wheat?1:FarmState.CellsPerSite)<=FarmDelivery.Capacity
                         ?"E  Положить груз в кузов":null,
-                FarmAction.Send => farm.delivery.phase==VanPhase.Parked && farm.delivery.Units>0 && farm.FreeHands
+                FarmAction.Send => farm.delivery.phase==VanPhase.Parked && farm.delivery.Units>0 && farm.CanPickUp
                     ?"E  Закрыть двери и отправить":null,
-                FarmAction.Loose => use.Crop!=null && (use.Crop.product==Product.Wheat
-                    ?farm.packed==0&&farm.carried<farm.Capacity:farm.FreeHands)?"E  Подобрать    F  Потянуть":"F  Потянуть",
-                FarmAction.Drag => "E  Потянуть",
+                FarmAction.Loose => CanTakeLoose(use.Crop)
+                    ? (farm.CanPickUp ? "E  Подобрать    F  Потянуть" : "E  Подобрать")
+                    : farm.CanPickUp ? "F  Потянуть" : ClearHandsHint,
+                FarmAction.Crate => BoxHint(use),
+                FarmAction.Parcel when farm.scytheDelivery==ScytheDelivery.AtDoor => BoxHint(use),
                 _ => StoryHint(use.Action)
             };
         }
@@ -339,20 +336,21 @@ namespace WheatHarvest
                         farm.Unload();
                     else if(farm.packed>0)
                         farm.Unpack();
-                    else
-                        farm.Pack(Product.Wheat);
+                    else if(farm.Pack(Product.Wheat))
+                        SyncHandTool();
                     sound.Store(true);
                     break;
                 case FarmAction.Pack:
                     if(farm.packed>0)
                         farm.Unpack();
-                    else
-                        farm.Pack(use.Product);
+                    else if(farm.Pack(use.Product))
+                        SyncHandTool();
                     sound.Store(use.Product==Product.Bundle);
                     break;
                 case FarmAction.Tie:
-                    if(Time.unscaledTime<tieAgain || !Produce(Product.Bundle))
+                    if(!farm.CanPickUp || Time.unscaledTime<tieAgain || !Produce(Product.Bundle))
                         return;
+                    StowTool();
                     tieAgain=Time.unscaledTime+farm.progress.TieInterval;
                     break;
                 case FarmAction.Mill:
@@ -379,14 +377,18 @@ namespace WheatHarvest
                     }
                     break;
                 case FarmAction.Send:
-                    farm.delivery.Send();
+                    if(!farm.CanPickUp || !farm.delivery.Send())
+                        return;
+                    StowTool();
                     break;
                 case FarmAction.Loose:
                     TakeCrop(use);
                     break;
-                case FarmAction.Drag:
-                    BeginDrag(use.Body);
-                    return;
+                case FarmAction.Crate:
+                case FarmAction.Parcel:
+                    if(!TakeBox(use.Box))
+                        return;
+                    break;
                 default:
                     if(!UseStory(use.Action))
                         return;
@@ -394,59 +396,6 @@ namespace WheatHarvest
             }
             world.ShowFarmStock(farm,Time.unscaledTime,true);
             Save();
-        }
-
-        private void BeginDrag(Rigidbody body)
-        {
-            if(body==null)
-                return;
-            dragged=body;
-            strikeAt=-1f;
-            working=false;
-            body.WakeUp();
-        }
-
-        private void Drop()
-        {
-            if(farm.FreeHands || farm.drops.Count>=256 || dragged!=null)
-                return;
-            Vector3 forward=player.transform.forward;
-            Vector3 from=player.transform.position+Vector3.up*.72f;
-            float reach=Physics.Raycast(from,forward,.78f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)?.33f:.78f;
-            var crop=new LooseCrop
-            {
-                product=farm.carried>0?Product.Wheat:farm.packedProduct,
-                units=farm.carried>0?farm.carried:farm.packed,
-                position=from+forward*reach,
-                rotation=Quaternion.LookRotation(forward)*Quaternion.Euler(29f,0f,17f)
-            };
-            farm.carried=0;
-            farm.packed=0;
-            world.SpawnCrop(crop,true);
-            sound.Gather();
-            Save();
-        }
-
-        private void TakeCrop(FarmUse use)
-        {
-            LooseCrop crop=use.Crop;
-            if(crop.product==Product.Wheat)
-            {
-                int amount=Mathf.Min(farm.Capacity-farm.carried,crop.units);
-                farm.carried+=amount;
-                crop.units-=amount;
-            }
-            else
-            {
-                farm.packedProduct=crop.product;
-                farm.packed=crop.units;
-                crop.units=0;
-            }
-            if(crop.units==0)
-                world.CollectCrop(use);
-            else
-                use.transform.localScale=Vector3.one*Mathf.Lerp(.51f,1.20f,Mathf.Sqrt(crop.units/(float)farm.Capacity));
-            sound.Gather();
         }
 
         private void TickDelivery(float delta)
@@ -585,7 +534,8 @@ namespace WheatHarvest
                     catalog.Draw(this,view,farm);
                 return;
             }
-            hud.Draw(this,farm,paused,muted,toggleWork,showTools && !driving && !AnsweringPhone,saveFailed,prompt);
+            string hint=Time.unscaledTime<dropHintUntil && dropHint!=null ? dropHint : prompt;
+            hud.Draw(this,farm,paused,muted,toggleWork,showTools && !driving && !AnsweringPhone,saveFailed,hint);
             if(!paused)
                 DrawDialogue(phone.Caption);
         }

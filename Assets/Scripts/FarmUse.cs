@@ -4,7 +4,7 @@ namespace WheatHarvest
 {
     internal enum FarmAction
     {
-        Letter, Store, Pack, Mill, Oven, Tie, Replant, Load, Send, Loose, Drag,
+        Letter, Store, Pack, Mill, Oven, Tie, Replant, Load, Send, Loose, Crate,
         Phone, Hideaway, Shed, Tractor, Catalog, Parcel, Notebook
     }
 
@@ -15,5 +15,6 @@ namespace WheatHarvest
         internal int Plot;
         internal Rigidbody Body;
         internal LooseCrop Crop;
+        internal FarmBox Box;
     }
 }

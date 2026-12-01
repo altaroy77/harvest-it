@@ -12,7 +12,7 @@ namespace WheatHarvest
         private bool walkingToDoor;
 
         private bool AnsweringPhone => phoneAnswer != PhoneAnswer.Idle;
-        private bool CanAnswerPhone
+        private bool CanReachPhone
         {
             get
             {
@@ -25,6 +25,7 @@ namespace WheatHarvest
 
         private void BeginPhoneAnswer()
         {
+            StowTool();
             Transform booth = world.PhoneMount.parent;
             Vector3 local = booth.InverseTransformPoint(player.transform.position);
             walkingToDoor = local.z > .91f && Mathf.Abs(local.x - .06f) > .20f;

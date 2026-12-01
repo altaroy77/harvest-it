@@ -78,15 +78,14 @@ namespace WheatHarvest
 
         private string StoryHint(FarmAction action) => action switch
         {
-            FarmAction.Phone when CanAnswerPhone => "E  Взять трубку",
+            FarmAction.Phone when CanReachPhone => farm.CanPickUp ? "E  Взять трубку" : ClearHandsHint,
             FarmAction.Catalog => "E  Открыть каталог",
             FarmAction.Notebook => "E  Открыть тетрадь мастера",
-            FarmAction.Hideaway when farm.machine == MachineStage.Heard => "E  Приподнять коробку",
-            FarmAction.Hideaway when farm.machine == MachineStage.BoxOpened => "E  Взять ключ",
+            FarmAction.Hideaway when farm.machine == MachineStage.Heard => farm.CanPickUp ? "E  Приподнять коробку" : ClearHandsHint,
+            FarmAction.Hideaway when farm.machine == MachineStage.BoxOpened => farm.CanPickUp ? "E  Взять ключ" : ClearHandsHint,
             FarmAction.Shed when farm.machine != MachineStage.Owned => farm.machine == MachineStage.HasKey
                 ? "E  Отпереть сарай" : "Заперто",
-            FarmAction.Tractor when farm.machine == MachineStage.Owned && farm.FreeHands => "E  Сесть за руль",
-            FarmAction.Parcel when farm.scytheDelivery == ScytheDelivery.AtDoor => "E  Распаковать косу",
+            FarmAction.Tractor when farm.machine == MachineStage.Owned => farm.CanPickUp ? "E  Сесть за руль" : ClearHandsHint,
             _ => null
         };
 
@@ -95,17 +94,21 @@ namespace WheatHarvest
             switch(action)
             {
                 case FarmAction.Phone:
-                    if(CanAnswerPhone)
+                    if(farm.CanPickUp && CanReachPhone)
                         BeginPhoneAnswer();
                     return true;
                 case FarmAction.Hideaway:
+                    if(!farm.CanPickUp)
+                        return false;
                     if(farm.machine == MachineStage.Heard)
                     {
+                        StowTool();
                         farm.machine=MachineStage.BoxOpened;
                         sound.Store(false);
                     }
                     else if(farm.machine == MachineStage.BoxOpened)
                     {
+                        StowTool();
                         farm.machine=MachineStage.HasKey;
                         sound.ReadLetter();
                     }
@@ -118,20 +121,12 @@ namespace WheatHarvest
                     }
                     return true;
                 case FarmAction.Tractor:
-                    if(farm.machine == MachineStage.Owned && farm.FreeHands)
+                    if(farm.machine == MachineStage.Owned && farm.CanPickUp)
                         MountTractor();
                     return true;
                 case FarmAction.Catalog:
                 case FarmAction.Notebook:
                     OpenFarmBook(action==FarmAction.Notebook);
-                    return true;
-                case FarmAction.Parcel:
-                    if(farm.ReceiveScythe())
-                    {
-                        world.SupplyRun.RemoveBox();
-                        SetTool(1);
-                        sound.Store(false);
-                    }
                     return true;
                 default:
                     return false;
@@ -204,6 +199,7 @@ namespace WheatHarvest
 
         private void MountTractor()
         {
+            StowTool();
             driving=true;
             working=false;
             strikeAt=-1f;

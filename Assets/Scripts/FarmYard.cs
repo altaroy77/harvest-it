@@ -10,6 +10,7 @@ namespace WheatHarvest
         private Material looseFinish;
         private readonly Dictionary<Font,Material> lettering = new Dictionary<Font,Material>();
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
+        private FarmBox transportCrate;
         private readonly Transform[] storedWheat = new Transform[15];
         private readonly Transform[] stockProps = new Transform[3];
         private Transform foldedLetter, openLetter, twineDisplay;
@@ -393,6 +394,10 @@ namespace WheatHarvest
 
         internal void SavePositions(FarmState state)
         {
+            if (state.heldBox != HandBox.Crate)
+                state.cratePose = transportCrate.CapturePose();
+            if (state.scytheDelivery == ScytheDelivery.AtDoor && state.heldBox != HandBox.ScytheParcel)
+                state.parcelPose = SupplyRun.Parcel.CapturePose();
             state.drops.Clear();
             foreach(FarmUse item in looseProps)
             {
@@ -422,10 +427,10 @@ namespace WheatHarvest
             }
             BoxCollider box=crate.gameObject.AddComponent<BoxCollider>();
             box.size=new Vector3(.57f,.47f,.49f);
-            var use=crate.gameObject.AddComponent<FarmUse>();
-            use.Action=FarmAction.Drag;
-            use.Body=GiveWeight(crate,2.8f);
+            transportCrate=new FarmBox(GiveWeight(crate,2.8f),box,HandBox.Crate);
         }
+
+        internal FarmBox HeldBox(HandBox kind) => kind == HandBox.Crate ? transportCrate : SupplyRun.Parcel;
 
         private static Rigidbody GiveWeight(Transform item,float mass)
         {

@@ -74,6 +74,7 @@ namespace WheatHarvest
             looseFinish = new Material(canopy.Finish(0,true));
             looseFinish.SetFloat("_Prop", 1f);
             Barn();
+            transportCrate.Restore(state.cratePose);
             Van = new DeliveryVan(this, root);
             BuildWorkshop(state);
             (millDamage, millDoor, millSails, sailsCloth) = Mill();

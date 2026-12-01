@@ -26,7 +26,10 @@ namespace WheatHarvest
     [Serializable]
     internal sealed class FarmState
     {
-        internal const int Version = 7;
+        internal const int Version = 8;
+        private const int ProgressVersion = 7;
+        internal const int Stowed = -1;
+        internal const int MaxDrops = 256;
         internal const int CellsPerSite = 4;
         private const int CarryBonus = 8;
         internal const int MaxHandCapacity = (42 + CarryBonus * 2) * CellsPerSite;
@@ -54,6 +57,8 @@ namespace WheatHarvest
         public float tractorX, tractorZ, tractorYaw;
         public int packed;
         public Product packedProduct;
+        public HandBox heldBox;
+        public BoxPose cratePose, parcelPose;
         public List<LooseCrop> drops = new List<LooseCrop>();
         public FarmDelivery delivery = new FarmDelivery();
         public FarmProgress progress = new FarmProgress();
@@ -61,8 +66,9 @@ namespace WheatHarvest
         public float x, z, yaw, pitch;
 
         internal int Capacity => ((Owns(Purchase.Twine) ? 42 : 24) + CarryBonus * progress.Rank(FarmSkill.Carry)) * CellsPerSite;
-        internal bool CanGather => carried < Capacity && packed == 0;
-        internal bool FreeHands => carried == 0 && packed == 0;
+        internal bool HasGoods => carried > 0 || packed > 0;
+        internal bool CanPickUp => !HasGoods && heldBox == HandBox.None;
+        internal bool CanGather => carried < Capacity && packed == 0 && heldBox == HandBox.None;
         internal bool Owns(Purchase purchase) => unlocked[(int)purchase];
         internal bool PlotOpen(int plot) => plot == 0 || Owns(Purchase.Ridge);
         internal static int Cost(Purchase purchase) => Costs[(int)purchase];
@@ -94,6 +100,7 @@ namespace WheatHarvest
             if (version >= 5)
             {
                 MigrateProgress();
+                MigrateHands();
                 version = Version;
                 return;
             }
@@ -109,12 +116,19 @@ namespace WheatHarvest
             stock[0] = ScaleOld(stock[0]);
             delivery.cargo[0] = ScaleOld(delivery.cargo[0]);
             MigrateProgress();
+            MigrateHands();
             version = Version;
+        }
+
+        private void MigrateHands()
+        {
+            if (version < Version && HasGoods)
+                tool = Stowed;
         }
 
         private void MigrateProgress()
         {
-            if (version >= Version)
+            if (version >= ProgressVersion)
                 return;
             progress = new FarmProgress();
             progress.Migrate(this);
@@ -178,7 +192,10 @@ namespace WheatHarvest
                 || (scytheDelivery != ScytheDelivery.None && unlocked != null && unlocked.Length > 0 && Owns(Purchase.Scythe))
                 || (tractorParked && (machine != MachineStage.Owned || !float.IsFinite(tractorX)
                     || !float.IsFinite(tractorZ) || !float.IsFinite(tractorYaw)))
-                || drops == null || drops.Count > 256 || drops.Exists(drop => drop == null || !drop.IsValid())
+                || drops == null || drops.Count > MaxDrops || drops.Exists(drop => drop == null || !drop.IsValid())
+                || (uint)heldBox > (uint)HandBox.ScytheParcel || (heldBox != HandBox.None && HasGoods)
+                || (heldBox == HandBox.ScytheParcel && scytheDelivery != ScytheDelivery.AtDoor)
+                || !cratePose.IsValid() || !parcelPose.IsValid()
                 || packed < 0 || (uint)packedProduct > (uint)Product.Bread
                 || packed > (packedProduct == Product.Wheat ? Capacity : 8) || (packed > 0 && carried > 0)
                 || stock == null || stock.Length != 4 || Array.Exists(stock, count => count < 0)
@@ -186,8 +203,8 @@ namespace WheatHarvest
                 || sowing == null || sowing.Length != 2
                 || Array.Exists(sowing, duration => !(duration >= 0f && duration <= 24f)))
                 return false;
-            return carried >= 0 && carried <= Capacity && tool >= 0 && tool <= 1
-                && (tool == 0 || Owns(Purchase.Scythe))
+            return carried >= 0 && carried <= Capacity && tool >= Stowed && tool <= 1
+                && (tool != 1 || Owns(Purchase.Scythe)) && (tool == Stowed || CanPickUp)
                 && (!Owns(Purchase.Bakery) || Owns(Purchase.Mill))
                 && ValidPlot(meadow, PlotSizes[0]) && ValidPlot(ridge, PlotSizes[1]);
         }
@@ -243,6 +260,7 @@ namespace WheatHarvest
             if (scytheDelivery != ScytheDelivery.AtDoor)
                 return false;
             scytheDelivery = ScytheDelivery.None;
+            parcelPose = default;
             unlocked[(int)Purchase.Scythe] = true;
             return true;
         }
@@ -264,14 +282,17 @@ namespace WheatHarvest
             if (toTrailer)
                 progress.trailerWheat++;
             else
+            {
                 carried++;
+                tool = Stowed;
+            }
             totalHarvested++;
             return true;
         }
 
         internal bool Pack(Product product)
         {
-            if (!FreeHands)
+            if (!CanPickUp)
                 return false;
             int index = (int)product;
             int amount = Math.Min(stock[index], product == Product.Wheat ? Capacity : 8);
@@ -280,6 +301,7 @@ namespace WheatHarvest
             packedProduct = product;
             packed = amount;
             stock[index] -= amount;
+            tool = Stowed;
             return true;
         }
 

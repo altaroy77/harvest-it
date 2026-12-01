@@ -6,6 +6,8 @@ namespace WheatHarvest
     internal sealed class HarvestTool
     {
         private readonly Transform pivot;
+        private readonly Transform boxAnchor;
+        internal const int OverlayLayer = 30;
         private readonly GameObject sickle, scythe;
         private readonly Transform[] held = new Transform[4];
         private float heldScale;
@@ -14,8 +16,7 @@ namespace WheatHarvest
 
         internal HarvestTool(Camera worldCamera, FarmWorld world)
         {
-            const int toolLayer = 30;
-            worldCamera.cullingMask &= ~(1 << toolLayer);
+            worldCamera.cullingMask &= ~(1 << OverlayLayer);
             GameObject cameraObject = new GameObject("Tool camera");
             cameraObject.transform.SetParent(worldCamera.transform, false);
             Camera camera = cameraObject.AddComponent<Camera>();
@@ -24,10 +25,13 @@ namespace WheatHarvest
             camera.fieldOfView = 50;
             camera.nearClipPlane = .03f;
             camera.farClipPlane = 4;
-            camera.cullingMask = 1 << toolLayer;
+            camera.cullingMask = 1 << OverlayLayer;
             camera.allowHDR = false;
             pivot = new GameObject("Tool pivot").transform;
             pivot.SetParent(cameraObject.transform, false);
+            boxAnchor = new GameObject("Held box position").transform;
+            boxAnchor.SetParent(cameraObject.transform,false);
+            boxAnchor.SetLocalPositionAndRotation(new Vector3(0,-.415f,1.14f),Quaternion.Euler(12f,-7f,0f));
 
             sickle = new GameObject("Sickle");
             sickle.transform.SetParent(pivot, false);
@@ -43,7 +47,7 @@ namespace WheatHarvest
                 held[i].localPosition=new Vector3(-.25f,-.41f,.84f);
                 held[i].localRotation=Quaternion.Euler(18f,-13f,19f);
                 foreach(Transform part in held[i].GetComponentsInChildren<Transform>(true))
-                    part.gameObject.layer=toolLayer;
+                    part.gameObject.layer=OverlayLayer;
                 foreach(Renderer part in held[i].GetComponentsInChildren<Renderer>(true))
                 {
                     part.shadowCastingMode=ShadowCastingMode.Off;
@@ -53,7 +57,7 @@ namespace WheatHarvest
             }
 
             foreach (Transform part in pivot.GetComponentsInChildren<Transform>(true))
-                part.gameObject.layer = toolLayer;
+                part.gameObject.layer = OverlayLayer;
             foreach (Renderer part in pivot.GetComponentsInChildren<Renderer>(true))
             {
                 part.shadowCastingMode = ShadowCastingMode.Off;
@@ -65,12 +69,15 @@ namespace WheatHarvest
 
         internal void Equip(int tool)
         {
+            if (equipped != tool)
+                timeLeft = 0f;
             equipped = tool;
             sickle.SetActive(tool == 0);
             scythe.SetActive(tool == 1);
         }
 
         internal void ShowOverlay(bool visible) => pivot.parent.GetComponent<Camera>().enabled = visible;
+        internal void HoldBox(FarmBox box) => box.Hold(boxAnchor);
 
         internal void Swing(float duration)
         {
@@ -83,9 +90,10 @@ namespace WheatHarvest
             timeLeft = Mathf.Max(0f, timeLeft - delta);
             float phase = timeLeft > 0 ? 1f - timeLeft / swingDuration : 0f;
             float step = walking ? Mathf.Sin(seconds * 10f) * .009f : Mathf.Sin(seconds * 1.4f) * .003f;
+            boxAnchor.localPosition = new Vector3(0,-.415f+step*.84f,1.14f);
             if (equipped == 0)
                 SicklePose(phase, step);
-            else
+            else if (equipped == 1)
                 ScythePose(phase, step);
         }
 

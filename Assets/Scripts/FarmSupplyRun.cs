@@ -12,6 +12,7 @@ namespace WheatHarvest
         private readonly Vector3 dropSite;
         private float time;
         private bool moving, launched, skidded, closed;
+        internal FarmBox Parcel { get; }
 
         internal FarmSupplyRun(FarmWorld world, Transform parent, FarmState state)
         {
@@ -47,7 +48,7 @@ namespace WheatHarvest
             box.interpolation=RigidbodyInterpolation.Interpolate;
             box.linearDamping=.25f;
             box.angularDamping=1.35f;
-            parcel.gameObject.AddComponent<FarmUse>().Action=FarmAction.Parcel;
+            Parcel=new FarmBox(box,collider,HandBox.ScytheParcel);
             for(int i=0;i<dust.Length;i++)
             {
                 dust[i]=world.Primitive(PrimitiveType.Sphere,parent,"Courtyard dust",Vector3.zero,Vector3.one,
@@ -55,7 +56,10 @@ namespace WheatHarvest
                 dust[i].gameObject.SetActive(false);
             }
             if(state.scytheDelivery == ScytheDelivery.AtDoor)
+            {
                 PlaceBox();
+                Parcel.Restore(state.parcelPose);
+            }
             else
                 parcel.gameObject.SetActive(false);
         }
@@ -125,6 +129,7 @@ namespace WheatHarvest
                 if(!box.gameObject.activeSelf)
                 {
                     box.gameObject.SetActive(true);
+                    box.collisionDetectionMode=CollisionDetectionMode.Discrete;
                     box.isKinematic=true;
                 }
                 box.position=courier.Body.TransformPoint(new Vector3(0,1.055f,Mathf.Lerp(-1.68f,-2.62f,slide)));
@@ -138,6 +143,7 @@ namespace WheatHarvest
                 box.rotation=courier.Body.rotation*Quaternion.Euler(8f,12f,-8f);
                 box.gameObject.SetActive(true);
                 box.isKinematic=false;
+                box.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
                 const float arc=.68f;
                 box.linearVelocity=(dropSite-start)/arc + Vector3.up*(.5f*9.81f*arc);
                 box.angularVelocity=new Vector3(1.45f,3.8f,1.0f);
@@ -160,8 +166,6 @@ namespace WheatHarvest
             return delivered;
         }
 
-        internal void RemoveBox() => box.gameObject.SetActive(false);
-
         internal void Mute(bool value) => engine.mute=effects.mute=value;
 
         internal void Pause(bool pause)
@@ -173,9 +177,7 @@ namespace WheatHarvest
         private void PlaceBox()
         {
             box.gameObject.SetActive(true);
-            box.isKinematic = true;
-            box.position = dropSite;
-            box.rotation = Quaternion.Euler(0,15f,0);
+            Parcel.Release(dropSite,Quaternion.Euler(0,15f,0),Vector3.zero);
         }
 
         private void Play(AudioClip clip,float volume)

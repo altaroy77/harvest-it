@@ -26,7 +26,16 @@ namespace WheatHarvest
             if (dx >= 3.5f || dz >= 3.5f)
                 return natural;
             float distance = Mathf.Sqrt(dx * dx + dz * dz);
-            return Mathf.Lerp(BarnGrade, natural, Mathf.SmoothStep(0f, 1f, (distance - .32f) / 3.18f));
+            float grade = Mathf.Lerp(BarnGrade, natural, Mathf.SmoothStep(0f, 1f, (distance - .32f) / 3.18f));
+            float localX = x-FarmPlan.Barn.x, localZ = z-FarmPlan.Barn.z;
+            // Let the ground fall away from the back and west walls without lowering either approach.
+            float behind = 1f-Mathf.SmoothStep(0f,1f,Mathf.Abs(localZ-FarmPlan.BarnBack+.40f)/2.95f);
+            float alongside = 1f-Mathf.SmoothStep(0f,1f,Mathf.Abs(localX-FarmPlan.BarnLeft+.37f)/2.65f);
+            float behindWidth = 1f-Mathf.SmoothStep(0f,1f,dx/2.8f);
+            float westLength = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.4f,-4.65f,localZ));
+            float rearFall = .235f*behind*behindWidth;
+            float sideFall = .172f*alongside*westLength*(1f-Mathf.SmoothStep(0f,1f,dz/2.6f));
+            return grade-Mathf.Max(rearFall,sideFall);
         }
 
         private static float NaturalHeight(float x, float z)

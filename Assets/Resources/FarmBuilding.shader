@@ -193,11 +193,27 @@ Shader "Wheat Harvest/Farm Building"
                     float fibers = Noise(w * float2(945.0,720.0));
                     value = .962 + cloud * .055 + (fibers-.5) * .041;
                 }
-                else
+                else if (_Finish < 12.5)
                 {
                     float oxide = Noise(w * float2(38.0,13.0) + i.world.xz*4.8);
                     baseTone = lerp(baseTone,float3(.41,.32,.25),smoothstep(.48,.85,oxide)*.21);
                     value = .91 + oxide*.16;
+                }
+                else if (_Finish < 13.5)
+                {
+                    float3 weights = abs(n) * abs(n);
+                    float layers = Noise(i.world.zy * float2(5.1,26.0))*weights.x
+                        + Noise(i.world.xz * 16.0)*weights.y + Noise(i.world.xy * float2(5.1,26.0))*weights.z;
+                    float mottling = Noise(i.world.zy * 8.7)*weights.x
+                        + Noise(i.world.xz * 8.7)*weights.y + Noise(i.world.xy * 8.7)*weights.z;
+                    float pores = Noise(i.world.xz*60.0 + i.world.y*float2(35.0,-52.0));
+                    value = .84 + (mottling-.5)*.24 + layers*.17 + pores*.15;
+                }
+                else
+                {
+                    float sand = Noise(i.world.xz*97.0 + i.world.y*float2(61.0,-73.0));
+                    float lime = Noise(w*19.0);
+                    value = .85 + sand*.18 + lime*.13;
                 }
                 half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
                 fixed4 color = fixed4(baseTone * value * light, 1);

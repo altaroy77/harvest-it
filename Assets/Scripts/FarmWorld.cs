@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
-    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass, BaledStraw, BarnShakes, LetterPaper, ForgedSteel }
+    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass,
+        BaledStraw, BarnShakes, LetterPaper, ForgedSteel, FoundationStone, FoundationMortar }
 
     internal sealed partial class FarmWorld
     {

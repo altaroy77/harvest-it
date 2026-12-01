@@ -18,16 +18,10 @@ namespace WheatHarvest
             barnFloorY = foundation.y + FarmPlan.BarnFloor;
             float left = FarmPlan.BarnLeft, right = FarmPlan.BarnRight;
             float back = FarmPlan.BarnBack, front = FarmPlan.BarnFront, mid = FarmPlan.BarnMid;
-            float low = FarmPlan.BarnFloor, depth = front - back, width = right - left;
+            float low = FarmPlan.BarnFloor;
             float gateLeft = mid - FarmPlan.BarnGateHalf, gateRight = mid + FarmPlan.BarnGateHalf;
 
-            float lowest = foundation.y;
-            foreach (float x in new[] { left, right, mid })
-                foreach (float z in new[] { back, front, (back + front) * .5f })
-                    lowest = Mathf.Min(lowest, FarmLandscape.Height(foundation.x + x, foundation.z + z));
-            float footing = lowest - foundation.y - .28f;
-            BuildingBox(barn, "Stone plinth", new Vector3(mid, (low + footing - .006f) * .5f, (back + front) * .5f),
-                new Vector3(width + .05f, low - footing - .006f, depth + .02f), Hex(0x9a8b73), BuildingFinish.Stone, true);
+            BuildBarnFoundation(barn);
             BarnDecking(barn,left,right,back,front,low + .006f,.046f,43,511);
 
             BuildBarnCladding(barn,gateLeft,gateRight);

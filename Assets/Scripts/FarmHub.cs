@@ -21,8 +21,7 @@ namespace WheatHarvest
         {
             farmHub = Group(barn,"Farm workshop annex",FarmPlan.WorkshopOffset);
             float w = FarmPlan.WorkshopHalfWidth, d = FarmPlan.WorkshopHalfDepth;
-            BuildingBox(farmHub,"Annex stone plinth",new Vector3(0,-.35f,0),
-                new Vector3(w*2+.13f,.90f,d*2+.12f),Hex(0x938577),BuildingFinish.Stone);
+            BuildAnnexFoundation(farmHub,w,d);
             Box(farmHub,"Workshop floor collider",new Vector3(0,HubFloor-.095f,0),
                 new Vector3(w*2+.025f,.19f,d*2+.055f),HubEndgrain,true);
             for (int i=0; i<20; i++)

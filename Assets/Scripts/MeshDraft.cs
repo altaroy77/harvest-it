@@ -12,6 +12,8 @@ namespace WheatHarvest
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<int> triangles = new List<int>();
 
+        internal int VertexCount => vertices.Count;
+
         internal void Clear()
         {
             vertices.Clear();

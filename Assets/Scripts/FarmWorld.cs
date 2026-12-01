@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace WheatHarvest
 {
-    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass }
+    internal enum BuildingFinish { Timber, Plaster, Stone, Shingles, BarnPaint, BarnWood, BarnIron, BarnCloth, BarnBrass, BaledStraw, BarnShakes }
 
     internal sealed partial class FarmWorld
     {
@@ -18,8 +18,8 @@ namespace WheatHarvest
         private readonly Material surface;
         private Material terrainFinish;
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
-        private readonly Dictionary<(Color, BuildingFinish, bool), Material> buildingFinishes =
-            new Dictionary<(Color, BuildingFinish, bool), Material>();
+        private readonly Dictionary<(Color, BuildingFinish, bool, bool), Material> buildingFinishes =
+            new Dictionary<(Color, BuildingFinish, bool, bool), Material>();
         private readonly Shader buildingShader;
         private readonly Texture woodGrain;
         private readonly Mesh boulder;
@@ -231,20 +231,22 @@ namespace WheatHarvest
             return part;
         }
 
-        private void Paint(Transform part, Color color, BuildingFinish finish, bool vertexTint = false)
+        private void Paint(Transform part, Color color, BuildingFinish finish, bool vertexTint = false, bool quietWoodGrain = false)
         {
-            if (!buildingFinishes.TryGetValue((color, finish, vertexTint), out Material material))
+            var profile = (color, finish, vertexTint, quietWoodGrain);
+            if (!buildingFinishes.TryGetValue(profile, out Material material))
             {
                 material = new Material(buildingShader);
                 material.SetColor("_Tint", color);
                 material.SetFloat("_Finish", (float)finish);
                 material.SetFloat("_VertexTint",vertexTint ? 1f : 0f);
+                material.SetFloat("_QuietWoodGrain",quietWoodGrain ? 1f : 0f);
                 if (vertexTint)
                     material.SetFloat("_Cull",(float)CullMode.Off);
                 if (woodGrain != null && (finish == BuildingFinish.Timber || finish == BuildingFinish.BarnPaint ||
                     finish == BuildingFinish.BarnWood))
                     material.SetTexture("_WoodGrain", woodGrain);
-                buildingFinishes.Add((color, finish, vertexTint), material);
+                buildingFinishes.Add(profile, material);
             }
             part.GetComponent<Renderer>().sharedMaterial = material;
         }

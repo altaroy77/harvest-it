@@ -5,6 +5,7 @@ Shader "Wheat Harvest/Farm Building"
         _Tint ("Surface color", Color) = (.67,.58,.46,1)
         _Finish ("Material", Float) = 0
         _VertexTint ("Use mesh board colors", Float) = 0
+        [HideInInspector] _QuietWoodGrain ("Quiet wood grain", Float) = 0
         [HideInInspector] _Cull ("Cull mode", Float) = 2
         _WoodGrain ("Weathered timber", 2D) = "gray" {}
     }
@@ -37,6 +38,7 @@ Shader "Wheat Harvest/Farm Building"
             };
             float _Finish;
             float _VertexTint;
+            float _QuietWoodGrain;
             fixed4 _Tint;
             sampler2D _WoodGrain;
             float Hash(float2 p)
@@ -131,6 +133,7 @@ Shader "Wheat Harvest/Farm Building"
                 }
                 else if (_Finish < 5.5)
                 {
+                    float3 woodTone = baseTone;
                     float offset = frac(dot(unity_ObjectToWorld._m03_m13_m23,float3(.147,.219,.386)));
                     float2 grainUV = i.timber.xy * float2(2.16,.52) + float2(offset,offset * 2.71);
                     float fibers = dot(tex2D(_WoodGrain,grainUV).rgb,float3(.27,.57,.16));
@@ -147,6 +150,8 @@ Shader "Wheat Harvest/Farm Building"
                     }
                     else
                         baseTone *= lerp(float3(.82,.83,.80),float3(1.06,1.05,1.0),stain);
+                    baseTone = lerp(baseTone, woodTone * (.95 + stain * .10), _QuietWoodGrain);
+                    value = lerp(value, .88 + fibers * .24, _QuietWoodGrain);
                 }
                 else if (_Finish < 6.5)
                 {
@@ -162,12 +167,22 @@ Shader "Wheat Harvest/Farm Building"
                     float weft = Noise(cloth*float2(34,116) + 2.4);
                     value = .75 + (warp+weft)*.24 + Noise(cloth*9.1)*.12;
                 }
-                else
+                else if (_Finish < 8.5)
                 {
                     float tarnish = Noise(w*13.8 + i.world.xz*6.6);
                     baseTone = lerp(baseTone*float3(.76,.72,.62),baseTone,tarnish);
                     half rim = 1 - saturate(abs(dot(n,normalize(_WorldSpaceCameraPos-i.world))));
                     value = .93 + .25*rim*rim;
+                }
+                else
+                {
+                    float2 surface = i.world.xz;
+                    value = .94 + .12 * Noise(surface * 3.2);
+                    if (_Finish < 9.5)
+                    {
+                        float2 fibers = float2(w.x*11.0 + i.world.z*7.0,w.y*67.0 + i.world.x*2.7);
+                        value += (Noise(fibers)-.5) * .073;
+                    }
                 }
                 half3 light = FarmDiffuse(n,SHADOW_ATTENUATION(i));
                 fixed4 color = fixed4(baseTone * value * light, 1);

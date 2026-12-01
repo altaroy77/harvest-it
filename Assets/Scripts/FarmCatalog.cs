@@ -6,17 +6,17 @@ namespace WheatHarvest
     internal sealed class FarmCatalog
     {
         private static readonly string[] Tabs = { "Орудия", "Оснащение", "Техника", "Хозяйство" };
-        private static readonly (Purchase Item, string Art, string Title, string Use, string Note, string Place, string Ready)[] Improvements =
+        private static readonly (Purchase Item, string Art, string Title, string Use, string Note, string Order, string Ready)[] Improvements =
         {
             (Purchase.Mill, "Mill", "Мельница", "После ремонта мелет пшеницу со склада в муку.",
                 "Ждал, что её починит ветер. Он приходил каждый день. Ни разу с инструментом.",
-                "Ремонт у жёлоба мельницы", "Мельница работает"),
+                "Починить за", "Мельница работает"),
             (Purchase.Bakery, "Oven", "Печь пекарни", "После ремонта можно печь хлеб из муки.",
                 "Первый хлеб у меня вышел крепкий. Два года держал дверь открытой.",
-                "Ремонт у печи пекарни", "Печь готова к выпечке"),
+                "Починить за", "Печь готова к выпечке"),
             (Purchase.Ridge, "Ridge", "Дальнее поле", "Открой ещё одно поле для покоса и посева.",
                 "Я называл его просто полем. Потом сходил туда с косой.",
-                "Открытие у ящика семян возле амбара", "Дальнее поле открыто")
+                "Открыть за", "Дальнее поле открыто")
         };
         private static readonly (string Art, string Title, string Use, string Note)[] TractorPlans =
         {
@@ -67,12 +67,14 @@ namespace WheatHarvest
             {
                 Rect tab = new Rect(21+i*148,0,139,36);
                 Fill(tab,page==i?FarmWorld.Hex(0xdac28e):FarmWorld.Hex(0xb7af89));
-                if(GUI.Button(tab,Tabs[i],button))
+                GUI.Label(tab,Tabs[i],button);
+                if(View.Click(tab))
                     page=i;
             }
             Rect close = new Rect(853,0,129,36);
             Fill(close,FarmWorld.Hex(0xc5b790));
-            if(GUI.Button(close,"Закрыть",button))
+            GUI.Label(close,"Закрыть",button);
+            if(View.Click(close))
                 game.CloseFarmBook();
 
             small.fontSize=19;
@@ -104,7 +106,7 @@ namespace WheatHarvest
                     float twineBottom = Describe(537,130,420,"Позволяет вязать снопы у верстака и носить больше колосьев.",
                         "Если узел развяжется, скажи, что проветривал колосья. Я так целое лето отчитывался.");
                     if(OrderButton(state.Owns(Purchase.Twine)?"Уже на верстаке":$"Взять за {FarmState.Cost(Purchase.Twine)} монет",
-                        !state.Owns(Purchase.Twine) && state.coins >= FarmState.Cost(Purchase.Twine),twineBottom))
+                        state.CanBuy(Purchase.Twine),twineBottom))
                         game.MakeCatalogOrder(Purchase.Twine);
                     break;
                 case 2:
@@ -115,7 +117,7 @@ namespace WheatHarvest
                     DrawMachineNotes(state.machine, pointer);
                     break;
                 case 3:
-                    DrawImprovements(state);
+                    DrawImprovements(game,state);
                     break;
             }
             GUI.matrix=old;
@@ -163,21 +165,24 @@ namespace WheatHarvest
                 Describe(543,410,409,TractorPlans[selected].Use,TractorPlans[selected].Note);
         }
 
-        private void DrawImprovements(FarmState state)
+        private void DrawImprovements(HarvestGame game,FarmState state)
         {
             for(int i=0;i<Improvements.Length;i++)
             {
                 var row = new Rect(30,130+i*76,428,57);
                 Fill(row,i==improvement?FarmWorld.Hex(0xdac28e):FarmWorld.Hex(0xdccda8));
-                if(GUI.Button(row,Improvements[i].Title,button))
+                GUI.Label(row,Improvements[i].Title,button);
+                if(View.Click(row))
                     improvement=i;
             }
             var entry = Improvements[improvement];
             GUI.DrawTexture(new Rect(39,350,410,239),improvementArt[improvement],ScaleMode.ScaleToFit);
             float bottom = Describe(537,130,420,entry.Use,entry.Note);
-            string place = entry.Item == Purchase.Bakery && !state.Owns(Purchase.Mill) ? "Сначала почини мельницу" : entry.Place;
-            string status = state.Owns(entry.Item) ? entry.Ready : $"{place}\n{FarmState.Cost(entry.Item)} монет";
-            GUI.Label(new Rect(537,Mathf.Max(323f,bottom+23f),420,60),status,small);
+            string status = state.Owns(entry.Item) ? entry.Ready
+                : entry.Item == Purchase.Bakery && !state.Owns(Purchase.Mill) ? "Сначала почини мельницу"
+                : $"{entry.Order} {FarmState.Cost(entry.Item)} монет";
+            if(OrderButton(status,state.CanBuy(entry.Item),bottom))
+                game.MakeCatalogOrder(entry.Item);
         }
 
         private float Describe(float x,float y,float width,string use,string remark)
@@ -196,10 +201,8 @@ namespace WheatHarvest
         {
             Rect rect = new Rect(537,Mathf.Max(310f,afterDescription+18f),390,60);
             Fill(rect,active?FarmWorld.Hex(0xbbbf95):FarmWorld.Hex(0xd9c69e));
-            if(active)
-                return GUI.Button(rect,text,button);
             GUI.Label(rect,text,button);
-            return false;
+            return active && View.Click(rect);
         }
 
     }

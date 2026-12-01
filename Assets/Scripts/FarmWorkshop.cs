@@ -143,9 +143,9 @@ namespace WheatHarvest
             return new FarmHandset(PhoneMount,body,colored,Hex(0x333632));
         }
 
-        private void BuildCatalogDesk(Transform barn)
+        private void BuildCatalogDesk(Transform room, Vector3 position)
         {
-            Transform desk = Group(barn,"Farm ordering desk",new Vector3(1.96f,.065f,-.55f));
+            Transform desk = Group(room,"Farm ordering desk",position);
             Color oak = Hex(0x896544), edge = Hex(0x4e4235), enamel = Hex(0x586952);
             BuildingBox(desk,"Desk top",new Vector3(0,.82f,0),new Vector3(2.12f,.12f,.83f),oak,BuildingFinish.Timber,true);
             foreach (float x in new[] {-.94f,.94f})

@@ -34,8 +34,6 @@ namespace WheatHarvest
         private readonly Texture2D[] art;
         private int selected;
         private bool showMilestones;
-        private Vector2 pointer;
-        private Rect pressed;
 
         internal FarmBookView View { get; }
 
@@ -58,11 +56,8 @@ namespace WheatHarvest
 
         internal void Draw(HarvestGame game, Camera camera, FarmState farm)
         {
-            if (!View.PageMatrix(camera,out Matrix4x4 matrix,out pointer))
+            if (!View.PageMatrix(camera,out Matrix4x4 matrix,out _))
                 return;
-            EventType input = Event.current.type;
-            if (input == EventType.MouseDown)
-                pressed = default;
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = matrix;
 
@@ -82,33 +77,13 @@ namespace WheatHarvest
             else
                 DrawSkills(game,farm);
             GUI.matrix = previous;
-            if (input == EventType.MouseUp)
-                pressed = default;
         }
 
         private bool Tab(Rect rect,string text,bool active)
         {
             Fill(rect,active?ActiveTag:PaperTag);
             GUI.Label(rect,text,button);
-            return Click(rect);
-        }
-
-        private bool Click(Rect rect)
-        {
-            Event input = Event.current;
-            if (input.button != 0 || !rect.Contains(pointer))
-                return false;
-            if (input.type == EventType.MouseDown)
-            {
-                pressed = rect;
-                input.Use();
-            }
-            else if (input.type == EventType.MouseUp && pressed == rect)
-            {
-                input.Use();
-                return true;
-            }
-            return false;
+            return View.Click(rect);
         }
 
         private void DrawSkills(HarvestGame game, FarmState farm)
@@ -122,7 +97,7 @@ namespace WheatHarvest
                 int rank = progress.Rank(skill);
                 var row = new Rect(36,166+i*80,418,60);
                 Fill(row,i==selected?ActiveTag:locked?FarmWorld.Hex(0xe4d7b8):PaperTag);
-                if (Click(row)) selected=i;
+                if (View.Click(row)) selected=i;
                 GUI.Label(new Rect(row.x+13,row.y+15,288,34),Skills[i].Title,body);
                 if (locked)
                     GUI.Label(new Rect(row.xMax-112,row.y+18,108,29),"Под замком",small);
@@ -154,7 +129,7 @@ namespace WheatHarvest
             Fill(buy,affordable?Checked:PaperTag);
             string price = cost == 1 ? "1 очко" : "2 очка";
             GUI.Label(buy,affordable?$"Освоить за {price}":$"Нужно {price}",button);
-            if (affordable && Click(buy))
+            if (affordable && View.Click(buy))
                 game.LearnFarmSkill(current);
         }
 

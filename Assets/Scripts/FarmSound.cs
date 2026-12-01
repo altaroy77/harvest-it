@@ -121,7 +121,8 @@ namespace WheatHarvest
         private static bool OnBarnBoards(Vector3 position)
         {
             Vector3 local = position - FarmPlan.Barn;
-            return Mathf.Abs(local.x) < 3.16f && local.z > -2.47f && local.z < 2.47f
+            return FarmPlan.InWorkshop(position)
+                || Mathf.Abs(local.x) < 3.30f && local.z > -2.47f && local.z < 2.47f
                 || Mathf.Abs(local.x) < 1.39f && local.z >= 2.47f && local.z < 3.9f;
         }
 

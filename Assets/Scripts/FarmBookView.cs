@@ -9,6 +9,8 @@ namespace WheatHarvest
         private Vector3 origin;
         private Quaternion orientation;
         private float blend;
+        private Vector2 pagePointer;
+        private Rect pressed;
 
         internal bool Open { get; private set; }
         internal bool HasCamera => Open || blend > 0f;
@@ -29,7 +31,11 @@ namespace WheatHarvest
             Open = true;
         }
 
-        internal void Close() => Open = false;
+        internal void Close()
+        {
+            Open = false;
+            pressed = default;
+        }
 
         internal void MoveCamera(Camera camera, float delta)
         {
@@ -57,8 +63,30 @@ namespace WheatHarvest
 
             var pageOrigin = new Vector2(upper.x, Screen.height - upper.y - scale * 36f);
             pointer = (Event.current.mousePosition - pageOrigin) / scale;
+            pagePointer = pointer;
+            if (Event.current.type == EventType.MouseDown)
+                pressed = default;
             matrix = Matrix4x4.TRS(pageOrigin, Quaternion.identity, new Vector3(scale, scale, 1f));
             return true;
+        }
+
+        internal bool Click(Rect rect)
+        {
+            Event input = Event.current;
+            if (input.button != 0 || !rect.Contains(pagePointer))
+                return false;
+            if (input.type == EventType.MouseDown)
+            {
+                pressed = rect;
+                input.Use();
+            }
+            else if (input.type == EventType.MouseUp && pressed == rect)
+            {
+                pressed = default;
+                input.Use();
+                return true;
+            }
+            return false;
         }
 
         internal static void Fill(Rect area, Color color)

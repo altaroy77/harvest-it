@@ -38,8 +38,8 @@ namespace WheatHarvest
             farm = save.Load();
             saveFailed = !save.CanWrite;
             Vector3 position = new Vector3(farm.x,0f,farm.z);
-            position = FarmLandscape.OnGround(farm.hasPosition && FarmPlan.Playable(position) ? position : FarmWorld.Spawn,.065f);
             world = new FarmWorld(farm);
+            position = world.FarmSpawn(farm.hasPosition && FarmPlan.Playable(position) ? position : FarmWorld.Spawn);
             var actor = new GameObject("Player");
             player = actor.AddComponent<CharacterController>();
             player.height = 1.71f;
@@ -468,12 +468,13 @@ namespace WheatHarvest
             }
         }
 
-        private void Buy(Purchase purchase)
+        private bool Buy(Purchase purchase)
         {
             if(!farm.Buy(purchase))
-                return;
+                return false;
             world.Renew(farm);
             sound.Unlock();
+            return true;
         }
 
         private bool Produce(Product product)
@@ -567,6 +568,7 @@ namespace WheatHarvest
             if(paused)
                 Time.timeScale=1f;
             world?.DisposeCrops();
+            world?.DisposeLettering();
             world?.Handset?.Dispose();
             save?.Dispose();
         }

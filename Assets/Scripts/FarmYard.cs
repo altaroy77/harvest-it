@@ -8,11 +8,11 @@ namespace WheatHarvest
     {
         private Mesh looseWheat;
         private Material looseFinish;
+        private readonly Dictionary<Font,Material> lettering = new Dictionary<Font,Material>();
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
         private readonly Transform[] storedWheat = new Transform[15];
         private readonly Transform[] stockProps = new Transform[3];
         private Transform foldedLetter, openLetter, twineDisplay;
-        private TextMesh ledger;
         private bool letterOpen;
         private int ledgerState = -1;
         private int shownWheat = -1, shownProducts = -1;
@@ -40,7 +40,7 @@ namespace WheatHarvest
             text.font = handwriting ? Resources.Load<Font>("Letters/Caveat") : null;
             if (text.font == null)
                 text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.GetComponent<MeshRenderer>().sharedMaterial = text.font.material;
+            text.GetComponent<MeshRenderer>().sharedMaterial = WorldInk(text.font);
             text.color = Hex(0x243849);
             text.fontSize = handwriting ? 91 : 76;
             text.characterSize = .1f;
@@ -49,6 +49,33 @@ namespace WheatHarvest
             text.lineSpacing = 1.16f;
             SetText(text, message, width, height);
             return text;
+        }
+
+        private Material WorldInk(Font font)
+        {
+            if (lettering.TryGetValue(font,out Material material))
+                return material;
+            if (lettering.Count == 0)
+                Font.textureRebuilt += RefreshWorldInk;
+            material = new Material(Resources.Load<Shader>("FarmLettering"))
+            {
+                mainTexture = font.material.mainTexture
+            };
+            lettering.Add(font,material);
+            return material;
+        }
+
+        private void RefreshWorldInk(Font font)
+        {
+            if (lettering.TryGetValue(font,out Material material))
+                material.mainTexture = font.material.mainTexture;
+        }
+
+        internal void DisposeLettering()
+        {
+            Font.textureRebuilt -= RefreshWorldInk;
+            foreach (Material material in lettering.Values)
+                UnityEngine.Object.Destroy(material);
         }
 
         private static void SetText(TextMesh text, string value, float width, float height)
@@ -94,7 +121,9 @@ namespace WheatHarvest
                 {
                     float z = -2.29f + i * .241f;
                     Color tone = Color.Lerp(boards,posts,WheatField.Noise(i+side*25,527)*.35f);
-                    BuildingBox(barn,"Side siding",new Vector3(side*3.23f,1.65f,z),new Vector3(.15f,3.24f,.236f),
+                    bool passage = side > 0 && Mathf.Abs(z - FarmPlan.WorkshopJoin) < FarmPlan.WorkshopPassage;
+                    BuildingBox(barn,"Side siding",new Vector3(side*3.23f,passage?2.79f:1.65f,z),
+                        new Vector3(.15f,passage?.96f:3.24f,.236f),
                         tone,BuildingFinish.Timber,true);
                 }
                 Box(barn,"Corner timber",new Vector3(side*3.21f,1.65f,2.42f),new Vector3(.23f,3.28f,.22f),posts);
@@ -143,6 +172,7 @@ namespace WheatHarvest
                 Box(ramp,"Ramp slat",new Vector3(-.444f+i*.111f,.509f,0),new Vector3(.011f,.023f,.98f),posts);
 
             BarnWork(barn, posts, floor);
+            BuildFarmHub(barn);
         }
 
         private void BarnWork(Transform barn, Color posts, Color floor)
@@ -177,28 +207,6 @@ namespace WheatHarvest
                 use.Product=(Product)(i+1);
             }
 
-            Transform bench = Group(barn,"Tools and farm ledger",new Vector3(1.97f,0,.79f));
-            Box(bench,"Workbench top",new Vector3(0,1.01f,0),new Vector3(1.92f,.12f,.73f),floor);
-            for(int side=-1;side<=1;side+=2)
-            {
-                Box(bench,"Workbench leg",new Vector3(side*.81f,.50f,.26f),new Vector3(.13f,1.02f,.13f),posts);
-                Box(bench,"Workbench back leg",new Vector3(side*.81f,.50f,-.26f),new Vector3(.13f,1.02f,.13f),posts);
-            }
-            Transform accountBook = Group(bench,"Open ledger",new Vector3(-.41f,1.37f,.12f));
-            accountBook.localRotation = Quaternion.Euler(18f,-13f,0f);
-            Box(accountBook,"Ledger spine",Vector3.zero,new Vector3(1.21f,.83f,.077f),Hex(0x395653));
-            Box(accountBook,"Left ledger page",new Vector3(-.286f,0,.041f),new Vector3(.557f,.77f,.024f),Hex(0xe4cf9e));
-            Box(accountBook,"Right ledger page",new Vector3(.286f,0,.041f),new Vector3(.557f,.77f,.024f),Hex(0xf3e1b5));
-            WorldText(accountBook,"Ledger heading",new Vector3(0,.346f,.062f),"Дневник хозяйства",.96f,.12f,true);
-            ledger=WorldText(accountBook,"Account and harvest",new Vector3(0,.172f,.064f),"0 монет",1.01f,.43f);
-            twineDisplay=Group(bench,"Twine and bundling station",new Vector3(.50f,1.14f,.22f));
-            Transform spool = Primitive(PrimitiveType.Cylinder,twineDisplay,"Twine spool",Vector3.zero,new Vector3(.24f,.073f,.24f),Hex(0xbfa675)).transform;
-            for(int i=0;i<6;i++)
-                Primitive(PrimitiveType.Cylinder,spool,"Wound cord",new Vector3(0,-.64f+i*.24f,0),
-                    new Vector3(1.035f,.055f,1.035f),Hex(i%2==0?0xc7b384:0xac9062));
-            Action(twineDisplay,"Work with twine",new Vector3(0,.018f,0),new Vector3(.40f,.26f,.39f),FarmAction.Tie);
-            BuildCatalogDesk(barn);
-
             Transform letter = Group(barn,"David's folded letter",new Vector3(-2.31f,1.61f,2.53f));
             letter.localRotation=Quaternion.Euler(0f,0f,4f);
             foldedLetter=Group(letter,"Folded letter",Vector3.forward*.104f);
@@ -209,7 +217,7 @@ namespace WheatHarvest
             Box(openLetter,"Opened paper",Vector3.zero,new Vector3(.98f,1.02f,.016f),Hex(0xf1dfb8));
             Box(openLetter,"Paper fold",new Vector3(0,.052f,.010f),new Vector3(.946f,.007f,.006f),Hex(0xdec89e));
             WorldText(openLetter,"David's handwriting",new Vector3(0,.445f,.013f),
-                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле увидишь\nсразу за колеёй. Урожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.",
+                "Привет!\nРад, что ты приехал. Спасибо, что\nсогласился помочь с уборкой.\nЯ собирался встретить тебя сам,\nда пришлось срочно уехать.\nСерп у двери амбара. Поле сразу за колеёй.\nКаталог и тетрадь оставил в мастерской.\nУрожай оставляю на тебя.\n\nДядюшка Дэвид\n\nP. S. Не рассиживайся, сезон скоро кончится.\nСвою половину работы я уже сделал - позвал тебя.",
                 .864f,.882f,true);
             openLetter.gameObject.SetActive(false);
             Action(letter,"Read the letter",new Vector3(0,-.19f,.161f),new Vector3(.93f,.73f,.18f),FarmAction.Letter);
@@ -312,15 +320,7 @@ namespace WheatHarvest
                 : state.delivery.phase == VanPhase.Approaching ? "Фургон подъезжает"
                 : state.delivery.phase == VanPhase.Leaving || state.delivery.phase == VanPhase.Delivering
                     ? $"В пути  +{state.delivery.Quote} монет" : "Амбар открыт";
-            if (state.machine == MachineStage.Ringing)
-                shipments = "Звонит телефон у дороги";
-            else if (state.machine == MachineStage.Heard)
-                shipments = "Ключ под синей коробкой у сарая";
-            else if (state.machine == MachineStage.BoxOpened)
-                shipments = "Ключ лежит на полке у сарая";
-            else if (state.machine == MachineStage.HasKey)
-                shipments = "Ключ от сарая найден";
-            SetText(ledger,$"Счёт  {state.coins} монет\nБлижнее поле  {lower:0.0}%\nДальнее поле  {upper:0.0}%\n{shipments}",1.02f,.432f);
+            RefreshFarmHub(state,lower,upper,shipments);
         }
 
         internal Transform Bundle(Transform parent,string name)

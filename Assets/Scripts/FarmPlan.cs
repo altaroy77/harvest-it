@@ -7,9 +7,18 @@ namespace WheatHarvest
     internal static class FarmPlan
     {
         internal static readonly Vector3 Barn = new Vector3(-58f, 0f, -32f);
+        internal static readonly Vector3 WorkshopOffset = new Vector3(5.47f, 0f, -.72f);
+        internal const float WorkshopHalfWidth = 2.24f, WorkshopHalfDepth = 2.30f;
+        internal const float WorkshopJoin = .45f, WorkshopPassage = .84f;
         internal static readonly Vector3 TrailerPad = Barn + new Vector3(4.9f,0f,3.8f);
         internal static readonly Vector3 Mill = new Vector3(-292f, 0f, 176f);
         internal static readonly Vector3 Bakery = new Vector3(-141f, 0f, -60f);
+
+        internal static bool InWorkshop(Vector3 point)
+        {
+            Vector3 local = point - Barn - WorkshopOffset;
+            return Mathf.Abs(local.x) <= WorkshopHalfWidth && Mathf.Abs(local.z) <= WorkshopHalfDepth;
+        }
 
         internal static readonly Parcel[] Plots =
         {

@@ -183,9 +183,10 @@ namespace WheatHarvest
                     return;
                 CloseFarmBook();
             }
-            else if(item == Purchase.Twine)
+            else
             {
-                Buy(Purchase.Twine);
+                if(!Buy(item))
+                    return;
                 world.ShowFarmStock(farm,Time.unscaledTime,true);
             }
             sound.ReadLetter();

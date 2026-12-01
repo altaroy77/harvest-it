@@ -306,10 +306,12 @@ namespace WheatHarvest
             if (amount > 0) progress.Mark(FarmMilestone.Stored);
         }
 
+        internal bool CanBuy(Purchase purchase) => purchase != Purchase.Scythe && !Owns(purchase) && coins >= Cost(purchase)
+            && (purchase != Purchase.Bakery || Owns(Purchase.Mill));
+
         internal bool Buy(Purchase purchase)
         {
-            if (purchase == Purchase.Scythe || Owns(purchase) || coins < Cost(purchase)
-                || (purchase == Purchase.Bakery && !Owns(Purchase.Mill)))
+            if (!CanBuy(purchase))
                 return false;
             coins -= Cost(purchase);
             unlocked[(int)purchase] = true;

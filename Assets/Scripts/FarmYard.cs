@@ -6,12 +6,13 @@ namespace WheatHarvest
 {
     internal sealed partial class FarmWorld
     {
-        private Mesh looseWheat, stockWheat;
+        private Mesh looseWheat, droppedWheat;
+        private Mesh[] barnWheatLoads;
+        private MeshFilter storedWheat;
         private Material looseFinish;
         private readonly Dictionary<Font,Material> lettering = new Dictionary<Font,Material>();
         private readonly List<FarmUse> looseProps = new List<FarmUse>();
         private FarmBox transportCrate;
-        private readonly Transform[] storedWheat = new Transform[15];
         private readonly Transform[] stockProps = new Transform[3];
         private Transform foldedLetter, openLetter, twineDisplay;
         private bool letterOpen;
@@ -97,15 +98,11 @@ namespace WheatHarvest
             foreach(int side in new[]{-1,1})
                 Box(barn,"Wheat bin rail",stall+new Vector3(side*.84f,.30f,-.03f),new Vector3(.08f,.36f,1.51f),posts);
             Box(barn,"Wheat bin back rail",stall+new Vector3(0,.30f,-.755f),new Vector3(1.71f,.36f,.076f),posts);
-            for (int i=0;i<storedWheat.Length;i++)
-            {
-                Transform part = WheatPile(barn,"Stored wheat");
-                part.localPosition = stall + new Vector3((i%3-1)*.40f, .152f + i/6*.152f,
-                    i<12 ? -.33f+(i/3%2)*.66f : -.02f);
-                part.localRotation = Quaternion.Euler(0f,27f+i*47f,0f);
-                part.gameObject.SetActive(false);
-                storedWheat[i]=part;
-            }
+            barnWheatLoads = canopy.BarnLoads();
+            Transform grainPile = WheatProp(barn,"Barn wheat pile",barnWheatLoads[0]);
+            grainPile.localPosition = stall+Vector3.up*.152f;
+            storedWheat = grainPile.GetComponent<MeshFilter>();
+            grainPile.gameObject.SetActive(false);
             Action(barn,"Loose wheat storage",stall+new Vector3(0,.36f,.18f),new Vector3(1.76f,.86f,1.71f),FarmAction.Store);
 
             Transform rack = Group(barn,"Stock rack",new Vector3(.89f,FarmPlan.BarnFloor,-4.04f));
@@ -167,18 +164,11 @@ namespace WheatHarvest
             if (shownWheat!=amount)
             {
                 shownWheat=amount;
-                float fullness=Mathf.Sqrt(amount)*.57f;
-                int visible=Mathf.Min(Mathf.CeilToInt(fullness),storedWheat.Length);
-                float layers=Mathf.Lerp(1f,1.14f,Mathf.InverseLerp(690f,4400f,amount));
-                for(int i=0;i<storedWheat.Length;i++)
+                storedWheat.gameObject.SetActive(amount>0);
+                if (amount>0)
                 {
-                    storedWheat[i].gameObject.SetActive(i<visible);
-                    if (i<visible)
-                    {
-                        float n=Mathf.Clamp01(fullness-i);
-                        storedWheat[i].localScale=new Vector3(.76f,1f,.81f)
-                            *(layers*Mathf.Lerp(.43f,1.26f,Mathf.Sqrt(n)));
-                    }
+                    int level = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(amount)*.37f),1,barnWheatLoads.Length);
+                    storedWheat.sharedMesh = barnWheatLoads[level-1];
                 }
             }
             int products=0;
@@ -214,7 +204,7 @@ namespace WheatHarvest
 
         internal Transform Bundle(Transform parent,string name) => WheatProp(parent,name,looseWheat);
 
-        internal Transform WheatPile(Transform parent,string name) => WheatProp(parent,name,stockWheat);
+        internal Transform LaidWheat(Transform parent,string name,int variety) => WheatProp(parent,name,canopy.Fallen(2,variety));
 
         private Transform WheatProp(Transform parent,string name,Mesh mesh)
         {
@@ -258,15 +248,25 @@ namespace WheatHarvest
 
         internal void SpawnCrop(LooseCrop crop,bool tossed)
         {
-            Transform item = ParcelModel(root,crop.product,"Loose farm goods");
-            bool wheat = crop.product == Product.Wheat || crop.product == Product.Bundle;
+            bool looseGrain = crop.product == Product.Wheat;
+            bool wheat = looseGrain || crop.product == Product.Bundle;
+            Transform item = looseGrain ? WheatProp(root,"Dropped wheat stalks",droppedWheat) : ParcelModel(root,crop.product,"Loose farm goods");
             item.localScale=Vector3.one*LooseCropScale(crop);
-            item.SetPositionAndRotation(crop.position,crop.rotation);
+            Quaternion rotation = !tossed && looseGrain ? Quaternion.Euler(0,crop.rotation.eulerAngles.y,0) : crop.rotation;
+            item.SetPositionAndRotation(crop.position,rotation);
             BoxCollider shape=item.gameObject.AddComponent<BoxCollider>();
-            shape.size=wheat ? new Vector3(.34f,.78f,.33f) : new Vector3(.43f,.39f,.33f);
+            if (looseGrain)
+            {
+                Bounds bounds = droppedWheat.bounds;
+                float height = Mathf.Max(bounds.size.y,.072f);
+                shape.center = new Vector3(bounds.center.x,bounds.min.y+height*.5f,bounds.center.z);
+                shape.size = new Vector3(bounds.size.x*.90f,height,bounds.size.z*.90f);
+            }
+            else
+                shape.size=wheat ? new Vector3(.34f,.78f,.33f) : new Vector3(.43f,.39f,.33f);
             if (!tossed && TryBarnSupport(crop.position,out float floor))
             {
-                float clearance = .5f * Vector3.Scale(shape.size, item.localScale).magnitude;
+                float clearance = looseGrain ? .014f : .5f * Vector3.Scale(shape.size,item.localScale).magnitude;
                 item.position = new Vector3(crop.position.x, Mathf.Max(crop.position.y, floor + clearance), crop.position.z);
             }
             FarmUse use = item.gameObject.AddComponent<FarmUse>();
@@ -277,8 +277,17 @@ namespace WheatHarvest
             if(tossed)
             {
                 use.Body.AddForce(item.forward*.52f+Vector3.up*.18f,ForceMode.VelocityChange);
-                use.Body.AddTorque(item.right*2.4f+item.up*.65f,ForceMode.VelocityChange);
+                use.Body.AddTorque(item.right*(looseGrain?.75f:2.4f)+item.up*.65f,ForceMode.VelocityChange);
             }
+        }
+
+        internal Vector3 DropClearance(LooseCrop crop)
+        {
+            if (crop.product != Product.Wheat)
+                return crop.product == Product.Bundle ? new Vector3(.26f,.49f,.26f) : new Vector3(.24f,.27f,.23f);
+            Bounds bounds = droppedWheat.bounds;
+            Vector3 center = bounds.center;
+            return (bounds.extents+new Vector3(Mathf.Abs(center.x),.08f,Mathf.Abs(center.z)))*LooseCropScale(crop);
         }
 
         internal static float LooseCropScale(LooseCrop crop)

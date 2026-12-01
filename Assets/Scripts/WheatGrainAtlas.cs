@@ -90,7 +90,7 @@ namespace WheatHarvest
         private static void PaintPackedStraw(Color[] pixels)
         {
             const int left = StrawSlice * SliceWidth;
-            Color shade = FarmWorld.Hex(0x9c7139), dry = FarmWorld.Hex(0xd0a361);
+            Color shade = FarmWorld.Hex(0xa57b43), dry = FarmWorld.Hex(0xdab170);
             for (int y = 0; y < Height; y++)
             for (int x = 0; x < SliceWidth; x++)
             {
@@ -105,7 +105,7 @@ namespace WheatHarvest
                 float length = 6f + WheatField.Noise(i, 248) * 58f;
                 Vector2 finish = start + new Vector2((WheatField.Noise(i, 249) - .46f) * length * .35f, length);
                 finish.x = Mathf.Clamp(finish.x, left + 3f, Width - 3f);
-                Color fibre = Color.Lerp(shade * .87f, FarmWorld.Hex(0xe4c084), WheatField.Noise(i, 250));
+                Color fibre = Color.Lerp(shade * .91f, FarmWorld.Hex(0xedca8c), WheatField.Noise(i, 250));
                 Stroke(pixels, start, finish, .56f + WheatField.Noise(i, 251) * .63f, .27f, fibre);
             }
         }

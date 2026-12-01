@@ -64,10 +64,10 @@ namespace WheatHarvest
             upperBoards=BuildUpperBoards(world,edge,steel);
             for (int i=0; i<wheat.Length; i++)
             {
-                wheat[i] = world.WheatPile(body,"Loose wheat in the trailer");
-                wheat[i].localPosition = new Vector3((i%3-1)*.29f,.545f+(i/6)*.165f,((i/3)%2-.5f)*.63f);
-                wheat[i].localRotation = Quaternion.Euler(0f,16f*(i%3-1)+i/6*67f,0f);
-                wheat[i].localScale = new Vector3(.60f,.91f,.86f);
+                wheat[i] = world.LaidWheat(body,"Loose wheat in the trailer",i%WheatCanopy.Varieties);
+                wheat[i].localPosition = new Vector3((i%3-1)*.399f,.546f+(i/BundlesPerLoad)*.036f,((i/3)%4-1.5f)*.416f);
+                wheat[i].localRotation = Quaternion.Euler(0f,16f*(i%3-1)+i/BundlesPerLoad*32f,0f);
+                wheat[i].localScale = new Vector3(.775f,.68f,.84f);
             }
             angle=tractor.eulerAngles.y;
             Follow(tractor,0f,0f);

@@ -134,19 +134,17 @@ namespace WheatHarvest
             else if (farm.HasGoods)
             {
                 Product product = farm.carried > 0 ? Product.Wheat : farm.packedProduct;
-                bool wheat = product == Product.Wheat || product == Product.Bundle;
-                Vector3 clearance = wheat ? new Vector3(.26f,.49f,.26f) : new Vector3(.24f,.27f,.23f);
                 if (farm.drops.Count >= FarmState.MaxDrops)
                     return CannotDrop("Подбери часть урожая с земли");
-                if (!FindDropPose(clearance,out Vector3 position,out Quaternion rotation))
-                    return CannotDrop("Найди место для урожая");
                 var crop = new LooseCrop
                 {
                     product = product,
-                    units = farm.carried > 0 ? farm.carried : farm.packed,
-                    position = position,
-                    rotation = rotation * Quaternion.Euler(29f,0f,17f)
+                    units = farm.carried > 0 ? farm.carried : farm.packed
                 };
+                if (!FindDropPose(world.DropClearance(crop),out Vector3 position,out Quaternion rotation))
+                    return CannotDrop("Найди место для урожая");
+                crop.position = position;
+                crop.rotation = rotation * (product==Product.Wheat ? Quaternion.Euler(9f,0f,7f) : Quaternion.Euler(29f,0f,17f));
                 farm.carried = 0;
                 farm.packed = 0;
                 world.SpawnCrop(crop,true);

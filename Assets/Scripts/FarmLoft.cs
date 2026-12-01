@@ -123,9 +123,6 @@ namespace WheatHarvest
                 collider.center = Vector3.up*.25f;
                 collider.size = new Vector3(1.41f,.50f,.79f);
             }
-            Transform loose = WheatPile(loft,"Loose straw beside the stack");
-            loose.localPosition = new Vector3(.66f,.016f,-6.99f);
-            loose.localScale = Vector3.one*.84f;
             var fallen = new MeshDraft();
             for (int i=0;i<94;i++)
             {

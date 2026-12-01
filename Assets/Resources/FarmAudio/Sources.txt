@@ -14,4 +14,5 @@ sack - detamine - https://freesound.org/people/detamine/sounds/458373/
 wood - Anthousai - https://freesound.org/people/Anthousai/sounds/398782/
 
 David speech - original invented phoneme sequences synthesized with Kokoro-82M v1.0 (Apache 2.0 model) - https://huggingface.co/hexgrad/Kokoro-82M
+David handset processing - narrowband voice in the style of ITU-T P.310 with a G.711 A-law pass - https://www.itu.int/rec/T-REC-P.310
 Booth idle signal - original game audio based on the 425 Hz Russian short-tone cadence documented by ITU-T - https://www.itu.int/ITU-T/inr/forms/files/tones-0203.pdf#page=21

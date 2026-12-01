@@ -136,7 +136,6 @@ namespace WheatHarvest
         private void OpenFarmBook(bool masterNotebook)
         {
             handTool.CancelSwing();
-            working=false;
             handTool.ShowOverlay(false);
             if(masterNotebook)
                 notebook.View.Begin(view);
@@ -189,7 +188,6 @@ namespace WheatHarvest
         {
             StowTool();
             driving=true;
-            working=false;
             handTool.ShowOverlay(false);
             player.enabled=false;
             yaw=world.Tractor.Body.eulerAngles.y;

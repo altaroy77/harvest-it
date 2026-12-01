@@ -14,7 +14,7 @@ namespace WheatHarvest
         private Camera view;
         private Rigidbody dragged;
         private float yaw, pitch, vertical, cutAgain, gatherAgain, tieAgain, footstepsAgain, saveAgain;
-        private bool paused, muted, saveFailed, toggleWork, working, showTools;
+        private bool paused, muted, saveFailed, showTools;
         private HarvestStroke swing;
         private FarmUse target;
         private string prompt;
@@ -70,7 +70,6 @@ namespace WheatHarvest
             sound.AttachVan(world.Van.Body);
             world.Van.Sync(farm.delivery,1f);
             muted = PlayerPrefs.GetInt("Muted",0) != 0;
-            toggleWork = PlayerPrefs.GetInt("ToggleWork",0) != 0;
             showTools = PlayerPrefs.GetInt("ShowHandTools",1) != 0;
             sound.SetMuted(muted);
             hud = new FarmHud();
@@ -169,9 +168,7 @@ namespace WheatHarvest
                 if(count>0)
                     sound.Cut(farm.tool==1,count);
             }
-            if(farm.tool!=FarmState.Stowed && toggleWork && Input.GetMouseButtonDown(0))
-                working=!working;
-            if (dragged==null && (toggleWork ? working : Input.GetMouseButton(0)) && now>=cutAgain)
+            if (dragged==null && Input.GetMouseButton(0) && now>=cutAgain)
                 StartStroke(now);
 
             handTool.ShowCargo(farm,now,delta,walking);
@@ -454,18 +451,9 @@ namespace WheatHarvest
             CaptureCursor(!pause && !CurrentBook.Open);
             if(pause)
             {
-                working=false;
                 handTool.CancelSwing();
                 Save();
             }
-        }
-
-        internal void ToggleWork()
-        {
-            toggleWork=!toggleWork;
-            working=false;
-            PlayerPrefs.SetInt("ToggleWork",toggleWork?1:0);
-            PlayerPrefs.Save();
         }
 
         internal void ToggleToolStrip()
@@ -561,7 +549,7 @@ namespace WheatHarvest
                 return;
             }
             string hint=Time.unscaledTime<dropHintUntil && dropHint!=null ? dropHint : prompt;
-            hud.Draw(this,farm,paused,muted,toggleWork,showTools && !driving && !AnsweringPhone,saveFailed,hint);
+            hud.Draw(this,farm,paused,muted,showTools && !driving && !AnsweringPhone,saveFailed,hint);
             if(!paused)
                 DrawDialogue(phone.Caption);
         }

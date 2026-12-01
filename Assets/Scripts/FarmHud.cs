@@ -31,7 +31,7 @@ namespace WheatHarvest
             scythe=ToolPicture(true);
         }
 
-        internal void Draw(HarvestGame game,FarmState state,bool paused,bool muted,bool toggle,bool tools,
+        internal void Draw(HarvestGame game,FarmState state,bool paused,bool muted,bool tools,
             bool saveFailed,string prompt)
         {
             Matrix4x4 old=GUI.matrix;
@@ -39,7 +39,7 @@ namespace WheatHarvest
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1f));
             float width=Screen.width/scale,height=Screen.height/scale;
             if(paused)
-                Pause(game,width,height,muted,toggle,tools,saveFailed);
+                Pause(game,width,height,muted,tools,saveFailed);
             else
             {
                 Fill(new Rect(width*.5f-2,height*.5f-2,4,4),new Color(.12f,.15f,.10f,.57f));
@@ -73,27 +73,26 @@ namespace WheatHarvest
             }
         }
 
-        private void Pause(HarvestGame game,float width,float height,bool muted,bool toggle,bool tools,bool saveFailed)
+        private void Pause(HarvestGame game,float width,float height,bool muted,bool tools,bool saveFailed)
         {
+            const float cardWidth=392f, cardHeight=400f;
             Fill(new Rect(0,0,width,height),new Color(.105f,.16f,.14f,.52f));
-            float x=(width-392)*.5f,y=(height-452)*.5f;
-            Fill(new Rect(x-3,y+13,405,451),new Color(.10f,.13f,.095f,.41f));
-            GUI.DrawTexture(new Rect(x,y,392,452),paper);
+            float x=(width-cardWidth)*.5f,y=(height-cardHeight)*.5f;
+            Fill(new Rect(x-3,y+13,cardWidth+13f,cardHeight-1f),new Color(.10f,.13f,.095f,.41f));
+            GUI.DrawTexture(new Rect(x,y,cardWidth,cardHeight),paper);
             Fill(new Rect(x+18,y+18,356,1),new Color(.49f,.42f,.29f,.38f));
-            Fill(new Rect(x+18,y+432,356,1),new Color(.49f,.42f,.29f,.38f));
+            Fill(new Rect(x+18,y+cardHeight-20f,356,1),new Color(.49f,.42f,.29f,.38f));
             GUI.Label(new Rect(x+29,y+26,334,85),"Передышка",pauseTitle);
             var button=new Rect(x+54,y+132,284,42);
             if(GUI.Button(button,"Продолжить",menuButton)) game.SetPause(false);
             button.y+=53;
             if(GUI.Button(button,muted?"Включить звук":"Выключить звук",menuButton)) game.Mute();
             button.y+=53;
-            if(GUI.Button(button,toggle?"Покос  ∙  Нажатие":"Покос  ∙  Удержание",menuButton)) game.ToggleWork();
-            button.y+=53;
             if(GUI.Button(button,tools?"Скрыть панель орудий":"Показать панель орудий",menuButton)) game.ToggleToolStrip();
             button.y+=53;
             if(GUI.Button(button,"Выйти из игры",menuButton)) Application.Quit();
             if(saveFailed)
-                GUI.Label(new Rect(x+20,y+408,352,21),"Сохранение недоступно",menuText);
+                GUI.Label(new Rect(x+20,y+cardHeight-44f,352,21),"Сохранение недоступно",menuText);
         }
 
         private static GUIStyle Style(Font font,int size,Color text,TextAnchor anchor) => new GUIStyle
@@ -133,7 +132,7 @@ namespace WheatHarvest
 
         private static Texture2D Notepaper()
         {
-            const int w=196,h=226;
+            const int w=196,h=200;
             var texture=new Texture2D(w,h,TextureFormat.RGBA32,false) { wrapMode=TextureWrapMode.Clamp };
             var pixels=new Color[w*h];
             Color warm=FarmWorld.Hex(0xf1dfae),dark=FarmWorld.Hex(0xcbb388);
